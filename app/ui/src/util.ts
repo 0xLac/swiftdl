@@ -135,19 +135,6 @@ export function fileIcon(name: string, category?: string, size = 36): string {
     <span class="glyph">${icon(c.icon)}</span>${e ? `<span class="ext">${e}</span>` : ""}</span>`;
 }
 
-
-// One progress bar for the whole file. Each connection fills its own part
-// of it, with a hairline where one part ends and the next begins, so the bar
-// shows both overall progress and how the parts are going.
-export function segBar(el: HTMLElement, size: number | null, segments: [number, number, number][] | undefined, pct: number) {
-  const segs = size ? (segments || []).filter(([s, , e]) => e > s) : [];
-  const fills: [number, number][] = segs.length ? segs.map(([s, p]) => [(s / size!) * 100, ((p - s) / size!) * 100]) : [[0, pct]];
-  const marks = segs.slice(1).map(([s]) => (s / size!) * 100);
-  if (el.childElementCount !== fills.length + marks.length) el.innerHTML = "<i></i>".repeat(fills.length) + "<b></b>".repeat(marks.length);
-  fills.forEach(([l, w], k) => { const i = el.children[k] as HTMLElement; i.style.left = `${l}%`; i.style.width = `${w}%`; });
-  marks.forEach((l, k) => { (el.children[fills.length + k] as HTMLElement).style.left = `${l}%`; });
-}
-
 /** How much of each equal part of the file is in, from 0 to 1. Exact when the
  *  engine says which bytes are left; otherwise it fills from the left. */
 export function slots(it: { size: number | null; downloaded: number; remaining?: [number, number][] }, n: number): number[] {
@@ -162,3 +149,6 @@ export function bars(el: HTMLElement, parts: number[]) {
   if (el.childElementCount !== parts.length) el.innerHTML = "<i></i>".repeat(parts.length);
   parts.forEach((p, n) => (el.children[n] as HTMLElement).style.setProperty("--p", p.toFixed(4)));
 }
+/** How many parts a download's bar is split into: one per connection it may use. */
+export const partCount = (it: { remaining?: [number, number][]; resumable: boolean; format: string | null; torrentFiles: number[] | null }, connections = 8): number =>
+  it.remaining?.length || (it.resumable && !it.format && !it.torrentFiles) ? Math.max(1, Math.min(16, connections)) : 1;

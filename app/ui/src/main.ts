@@ -4,7 +4,7 @@
 import "./styles.css";
 import { invoke, listen, currentWindow, $ } from "./api";
 import type { Item, Settings, IntegrationStatus, BrowserStatus, Incoming, ProbeInfo, Header, Status, Commands, UpdateInfo, PhoneLink } from "./api";
-import { icon, CATS, catOf, catDir, bytes, speed, dur, when, esc, host, defaultCategories, isAbsolute, slots, bars } from "./util";
+import { icon, CATS, catOf, catDir, bytes, speed, dur, when, esc, host, defaultCategories, isAbsolute, slots, partCount, bars } from "./util";
 import type { Category } from "./util";
 import { styledSelect } from "./select";
 import { calm, wait, glide, enter, leave, settled, reorder, EASE } from "./motion";
@@ -293,7 +293,7 @@ const rowEls = new Map<number, Row>(), headEls = new Map<string, HTMLDivElement>
 const ACTION: Record<Status, [string, string, string]> = {
   downloading: ["pause", "Pause", "pause"], queued: ["pause", "Pause", "pause"], paused: ["play", "Resume", "resume"], error: ["retry", "Retry", "resume"], completed: ["folder", "Show in folder", "folder"],
 };
-const slotCount = (it: Item) => (it.remaining?.length || (it.resumable && !it.format && !it.torrentFiles) ? Math.max(1, Math.min(16, settings()?.connections || 8)) : 1);
+const slotCount = (it: Item) => partCount(it, settings()?.connections);
 function makeRow(it: Item): Row {
   const el = document.createElement("div") as Row;
   el.dataset.id = String(it.id);
@@ -1852,6 +1852,8 @@ async function boot() {
   await migrateSkippedUpdate();
   scheduleUpdateChecks();
   await listen("downloads", (e) => { ingest(e.payload); });
+  // "See in SwiftDL" on a download's card.
+  await listen("reveal", (e) => reveal(e.payload));
   // A one-time setting finished (when-done fired, or the queue's start time came).
   await listen("settings", (e) => { state.settings = e.payload; scheduleUpdateChecks(); if ($("dlg-settings").open) openSettings(); });
   await listen("incoming", () => invoke("get_state").then((s) => { state.pending.push(...s.pending); nextPending(); }));

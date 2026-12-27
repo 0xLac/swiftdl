@@ -179,6 +179,10 @@ export interface Commands {
   confirm_info: [{ token: number }, Incoming | null];
   forget_confirm: [{ token: number }, void];
   show_main: [void, void];
+  /** Opens the main window at one download. */
+  show_item: [{ id: number }, void];
+  /** Makes a download's card window as tall as the card needs. */
+  fit_window: [{ height: number }, void];
   check_update: [void, UpdateInfo | null];
   set_skipped_update_version: [{ version: string }, void];
   install_update: [{ version: string }, void];
@@ -188,6 +192,7 @@ export interface Events {
   downloads: Item[];
   settings: Settings;
   incoming: unknown;
+  reveal: number;
   "update-progress": { phase: "downloading" | "verifying" | "starting"; downloaded: number; total: number | null };
 }
 
@@ -201,7 +206,6 @@ interface TauriWindow {
   show(): Promise<void>;
   setFocus(): Promise<void>;
   setTitle(t: string): Promise<void>;
-  setSize(s: unknown): Promise<void>;
   isMaximized(): Promise<boolean>;
   onResized(cb: () => void): Promise<() => void>;
   onDragDropEvent?(cb: (e: { payload: { type: string; paths?: string[] } }) => void): Promise<() => void>;
@@ -209,8 +213,7 @@ interface TauriWindow {
 interface TauriGlobal {
   core: { invoke(cmd: string, args?: unknown): Promise<unknown> };
   event: { listen(ev: string, cb: (e: { payload: unknown }) => void): Promise<() => void> };
-  window?: { getCurrentWindow?(): TauriWindow; LogicalSize?: new (w: number, h: number) => unknown };
-  dpi?: { LogicalSize?: new (w: number, h: number) => unknown };
+  window?: { getCurrentWindow?(): TauriWindow };
 }
 declare global {
   interface Window {
@@ -231,17 +234,7 @@ export function listen<K extends keyof Events>(ev: K, cb: (e: { payload: Events[
   return window.__TAURI__.event.listen(ev, cb as (e: { payload: unknown }) => void);
 }
 
-let missingLogicalSizeWarning = false;
 export const currentWindow = (): TauriWindow | undefined => window.__TAURI__.window?.getCurrentWindow?.();
-export const logicalSize = (): (new (w: number, h: number) => unknown) | undefined => {
-  const size = window.__TAURI__.dpi?.LogicalSize || window.__TAURI__.window?.LogicalSize;
-  if (!size && !missingLogicalSizeWarning) {
-    missingLogicalSizeWarning = true;
-    console.warn("SwiftDL: Tauri LogicalSize is unavailable; window fitting is disabled");
-  }
-  return size;
-};
-
 /** The page's elements by id. Every id passed is in the page's HTML, so the
  *  result is never null; the type covers the element kinds the pages use. */
 export type El = HTMLElement & HTMLInputElement & HTMLDialogElement & HTMLCanvasElement & HTMLSelectElement & HTMLFormElement;

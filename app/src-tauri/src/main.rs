@@ -191,6 +191,8 @@ fn main() {
             commands::confirm_info,
             commands::forget_confirm,
             commands::show_main,
+            commands::show_item,
+            commands::fit_window,
             commands::check_update,
             commands::install_update,
         ])
