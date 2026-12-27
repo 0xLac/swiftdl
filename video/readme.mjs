@@ -56,11 +56,14 @@ async function showcase(page) {
 async function app(theme) {
   const page = await open("index.html?video&uptodate", theme, { width: 1320, deviceScaleFactor: 2 });
   await showcase(page);
-  await page.screenshot({ path: join(assets, `app-${theme}.png`) });
+  await page.screenshot({ path: join(here, `../site/assets/app-${theme}.png`) }); // the site rounds its own
+  // The window's corners, drawn the way the app draws them on Linux.
+  await page.evaluate(() => { document.documentElement.dataset.corners = "own"; });
+  await page.screenshot({ path: join(assets, `app-${theme}.png`), omitBackground: true });
   if (theme === "dark") {
     await page.evaluate(() => document.getElementById("btn-palette").click());
     await wait(700);
-    await page.screenshot({ path: join(assets, "palette.png") });
+    await page.screenshot({ path: join(assets, "palette.png"), omitBackground: true });
   }
   await page.close();
 }
