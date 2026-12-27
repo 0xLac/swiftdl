@@ -16,7 +16,7 @@ import { TIME, calm } from "./motion";
 const root = $("root"), view = $("view");
 
 // ---------- the card's size ----------
-// The card sits at the bottom of its transparent window and its height
+// The card sits in the middle of its transparent window and its height
 // glides. The window is made taller before the card grows, and shorter once
 // it has shrunk, so the card is never cut off.
 const MARGIN = 32;

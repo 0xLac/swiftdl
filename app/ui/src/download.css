@@ -6,7 +6,8 @@ html, body.dlw { background: transparent; }
 body.dlw { overflow: hidden; --win-edge: rgba(15, 15, 25, .12); }
 :root[data-theme="dark"] body.dlw { --win-edge: rgba(255, 255, 255, .12); }
 #root {
-  position: absolute; right: 16px; bottom: 16px; width: min(400px, calc(100vw - 32px)); overflow: hidden;
+  /* In the middle of the window, which grows and shrinks around its middle too. */
+  position: absolute; right: 16px; inset-block: 0; margin-block: auto; width: min(400px, calc(100vw - 32px)); overflow: hidden;
   border-radius: 18px; background: var(--elev); opacity: 0;
   /* Every layer must stay inside the 16px margin: a shadow that reaches past
      the window edge is cut off there and shows as a faint box. Bottom reach

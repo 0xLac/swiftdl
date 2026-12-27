@@ -33,25 +33,25 @@ pub fn polish(window: &WebviewWindow) {
 const WINDOW_WIDTH: f64 = 400.0 + 2.0 * 16.0;
 /// The height a card's window opens at; the page then fits it to the card.
 const WINDOW_HEIGHT: f64 = 560.0;
-/// Each card opened while others are still up sits this much further in.
+/// Each card opened while others are still up sits this much further down and to the right.
 const CASCADE: f64 = 28.0;
 
-/// Where a card's window goes: the bottom right corner of `area` (x, y,
-/// width, height), `others` cards already there, never past its top left.
-fn corner(area: (i32, i32, u32, u32), size: (u32, u32), others: usize, scale: f64) -> (i32, i32) {
+/// Where a card's window goes: the middle of `area` (x, y, width, height),
+/// moved along for the `others` already there, never past its top left.
+fn center(area: (i32, i32, u32, u32), size: (u32, u32), others: usize, scale: f64) -> (i32, i32) {
     let step = ((others % 6) as f64 * CASCADE * scale) as i32;
-    let x = area.0 + area.2 as i32 - size.0 as i32 - step;
-    let y = area.1 + area.3 as i32 - size.1 as i32 - step;
+    let x = area.0 + (area.2 as i32 - size.0 as i32) / 2 + step;
+    let y = area.1 + (area.3 as i32 - size.1 as i32) / 2 + step;
     (x.max(area.0), y.max(area.1))
 }
 
-/// The top and height of a window that becomes `height` tall while its bottom
-/// edge stays put, kept between `top_limit` and the bottom edge.
-fn grow_up(top: i32, old_height: u32, height: u32, top_limit: i32) -> (i32, u32) {
+/// The top of a window that becomes `height` tall around its middle. One near
+/// an edge of the screen (`limits`: its top and bottom) grows the other way.
+fn resize_around_middle(top: i32, old_height: u32, height: u32, limits: (i32, i32)) -> i32 {
     let bottom = top + old_height as i32;
-    let new_top = bottom - height as i32;
-    // A window dragged near the top of the screen grows down instead.
-    (new_top.max(top_limit.min(top)), height)
+    let new_top = top + (old_height as i32 - height as i32) / 2;
+    // A window dragged partly off the screen isn't pulled back in.
+    new_top.min(limits.1.max(bottom) - height as i32).max(limits.0.min(top))
 }
 
 fn is_card(label: &str) -> bool {
@@ -66,15 +66,18 @@ fn current_monitor(app: &AppHandle) -> Option<Monitor> {
         .or_else(|| app.primary_monitor().ok().flatten())
 }
 
-/// Makes a card's window `height` tall (logical pixels). It grows upwards.
+/// Makes a card's window `height` tall (logical pixels), around its middle.
 pub fn fit(w: &WebviewWindow, height: f64) -> tauri::Result<()> {
     if !is_card(w.label()) {
         return Ok(());
     }
     let (scale, pos, size) = (w.scale_factor()?, w.outer_position()?, w.outer_size()?);
     let height = (height.clamp(120.0, 1200.0) * scale).round() as u32;
-    let top_limit = w.current_monitor()?.map_or(pos.y, |m| m.work_area().position.y);
-    let (top, height) = grow_up(pos.y, size.height, height, top_limit);
+    let limits = w.current_monitor()?.map_or((i32::MIN, i32::MAX), |m| {
+        let area = m.work_area();
+        (area.position.y, area.position.y + area.size.height as i32)
+    });
+    let top = resize_around_middle(pos.y, size.height, height, limits);
     // In one step on Windows, so the card is never seen jumping.
     #[cfg(windows)]
     {
@@ -125,8 +128,7 @@ fn bring_to_front(w: &WebviewWindow) {
     });
 }
 
-/// Moves a new card's window to the bottom right corner of the user's screen,
-/// above the taskbar. Where the system decides (Wayland), it stays put.
+/// Moves a new card's window to the middle of the user's screen. Where the system decides (Wayland), it stays put.
 fn place(app: &AppHandle, w: &WebviewWindow) {
     let Some(m) = current_monitor(app) else {
         let _ = w.center();
@@ -135,7 +137,7 @@ fn place(app: &AppHandle, w: &WebviewWindow) {
     let (area, scale) = (m.work_area(), m.scale_factor());
     let others = app.webview_windows().keys().filter(|l| is_card(l) && *l != w.label()).count();
     let size = ((WINDOW_WIDTH * scale).round() as u32, (WINDOW_HEIGHT * scale).round() as u32);
-    let (x, y) = corner((area.position.x, area.position.y, area.size.width, area.size.height), size, others, scale);
+    let (x, y) = center((area.position.x, area.position.y, area.size.width, area.size.height), size, others, scale);
     let _ = w.set_position(PhysicalPosition::new(x, y));
     // Again on the new screen, whose scale may differ from the first one's.
     let _ = w.set_size(PhysicalSize::new(size.0, size.1));
@@ -184,19 +186,27 @@ mod tests {
     use super::*;
 
     #[test]
-    fn cards_sit_in_the_corner_and_cascade() {
+    fn cards_sit_in_the_middle_and_cascade() {
         let area = (0, 0, 1920, 1040);
-        assert_eq!(corner(area, (432, 560), 0, 1.0), (1488, 480));
-        assert_eq!(corner(area, (432, 560), 1, 1.0), (1460, 452));
-        assert_eq!(corner(area, (432, 560), 6, 1.0), (1488, 480));
+        assert_eq!(center(area, (432, 560), 0, 1.0), (744, 240));
+        assert_eq!(center(area, (432, 560), 1, 1.0), (772, 268));
+        assert_eq!(center(area, (432, 560), 6, 1.0), (744, 240));
         // A second screen to the left, and a card taller than the screen.
-        assert_eq!(corner((-1280, 0, 1280, 500), (432, 560), 0, 1.0), (-432, 0));
+        assert_eq!(center((-1280, 0, 1280, 500), (432, 560), 0, 1.0), (-856, 0));
     }
 
     #[test]
-    fn cards_grow_upwards_within_the_screen() {
-        assert_eq!(grow_up(480, 560, 300, 0), (740, 300));
-        assert_eq!(grow_up(740, 300, 560, 0), (480, 560));
-        assert_eq!(grow_up(20, 300, 560, 0), (0, 560));
+    fn cards_grow_around_their_middle_within_the_screen() {
+        let screen = (0, 1040);
+        assert_eq!(resize_around_middle(240, 560, 300, screen), 370);
+        assert_eq!(resize_around_middle(370, 300, 560, screen), 240);
+        // Near the top or the bottom it grows into the screen.
+        assert_eq!(resize_around_middle(20, 300, 560, screen), 0);
+        assert_eq!(resize_around_middle(700, 300, 560, screen), 480);
+        // Dragged partly off the screen: that edge stays where it is.
+        assert_eq!(resize_around_middle(-50, 300, 560, screen), -50);
+        assert_eq!(resize_around_middle(900, 300, 560, screen), 640);
+        // An unknown screen.
+        assert_eq!(resize_around_middle(370, 300, 560, (i32::MIN, i32::MAX)), 240);
     }
 }
