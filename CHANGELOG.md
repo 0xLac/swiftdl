@@ -6,8 +6,12 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-27
+
 ### Fixed
 - **New download** opens empty and waits for you to paste a link. It used to take whatever link was on the clipboard and look it up at once, and a video link even replaced the box with another window. **Watch the clipboard** in Settings still offers copied links, if you turn it on.
+- The download card no longer flashes when a download finishes. Thanks to @bimoalfarrabi (#70).
+- Settings and New download settle when their opening animation has really ended, not on a timer. Thanks to @bimoalfarrabi (#70).
 
 ## [0.8.0] - 2026-12-27
 
