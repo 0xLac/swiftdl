@@ -1,5 +1,25 @@
 {
   "$name": "Русский",
+  "All downloads are finished. Save your work, or cancel to keep your computer on.": "Все загрузки завершены. Сохраните свою работу или нажмите «Отмена», чтобы компьютер остался включённым.",
+  "Cancelled. Your computer stays on.": "Отменено. Компьютер останется включённым.",
+  "Going to sleep in {n} seconds": {
+    "one": "Спящий режим через {n} секунду",
+    "few": "Спящий режим через {n} секунды",
+    "many": "Спящий режим через {n} секунд",
+    "other": "Спящий режим через {n} секунды"
+  },
+  "Happens once, then goes back to doing nothing. Before sleeping or shutting down you get 60 seconds to cancel.": "Сработает один раз, затем снова ничего. Перед спящим режимом или выключением есть 60 секунд, чтобы отменить.",
+  "Shutting down in {n} seconds": {
+    "one": "Выключение через {n} секунду",
+    "few": "Выключение через {n} секунды",
+    "many": "Выключение через {n} секунд",
+    "other": "Выключение через {n} секунды"
+  },
+  "SwiftDL quits when all downloads finish": "SwiftDL закроется, когда все загрузки завершатся",
+  "Your computer goes to sleep in 60 seconds. You can cancel this in SwiftDL.": "Компьютер перейдёт в спящий режим через 60 секунд. Это можно отменить в SwiftDL.",
+  "Your computer goes to sleep when all downloads finish": "Компьютер перейдёт в спящий режим, когда все загрузки завершатся",
+  "Your computer shuts down in 60 seconds. You can cancel this in SwiftDL.": "Компьютер выключится через 60 секунд. Это можно отменить в SwiftDL.",
+  "Your computer shuts down when all downloads finish": "Компьютер выключится, когда все загрузки завершатся",
   "“{name}” will be deleted from your computer and removed from SwiftDL.": "«{name}» будет удалён с компьютера и из SwiftDL.",
   "{done} of {total}": "{done} из {total}",
   "{done} so far": "Загружено {done}",
@@ -247,8 +267,6 @@
   "Getting {tool}": "Загрузка {tool}",
   "Getting video details": "Получаем сведения о видео",
   "Go to {name}": "Перейти: {name}",
-  "Going to sleep in a few seconds.": "Компьютер перейдёт в спящий режим через несколько секунд.",
-  "Happens once, then goes back to doing nothing": "Сработает один раз, затем снова ничего",
   "Hold Alt while clicking to download in the browser": "Удерживайте Alt при нажатии, чтобы загрузить в браузере",
   "How often to look for a newer release": "Как часто искать новую версию",
   "Idle": "Нет активности",
@@ -444,7 +462,6 @@
   "Show in folder": "Показать в папке",
   "Show New download before a download from the browser starts": "Показывать окно «Новая загрузка» перед началом загрузки из браузера",
   "Shut down": "Выключить",
-  "Shutting down in 60 seconds. To cancel, run: shutdown /a": "Компьютер выключится через 60 секунд. Чтобы отменить, выполните: shutdown /a",
   "Simultaneous downloads": "Одновременных загрузок",
   "Size": "Размер",
   "Skip files under": "Пропускать файлы меньше",

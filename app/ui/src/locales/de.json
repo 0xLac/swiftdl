@@ -1,5 +1,21 @@
 {
   "$name": "Deutsch",
+  "All downloads are finished. Save your work, or cancel to keep your computer on.": "Alle Downloads sind fertig. Speichere deine Arbeit oder brich ab, damit der Computer anbleibt.",
+  "Cancelled. Your computer stays on.": "Abgebrochen. Der Computer bleibt an.",
+  "Going to sleep in {n} seconds": {
+    "one": "Ruhezustand in {n} Sekunde",
+    "other": "Ruhezustand in {n} Sekunden"
+  },
+  "Happens once, then goes back to doing nothing. Before sleeping or shutting down you get 60 seconds to cancel.": "Passiert einmal, danach geschieht wieder nichts. Vor dem Ruhezustand oder Herunterfahren hast du 60 Sekunden zum Abbrechen.",
+  "Shutting down in {n} seconds": {
+    "one": "Herunterfahren in {n} Sekunde",
+    "other": "Herunterfahren in {n} Sekunden"
+  },
+  "SwiftDL quits when all downloads finish": "SwiftDL wird beendet, wenn alle Downloads fertig sind",
+  "Your computer goes to sleep in 60 seconds. You can cancel this in SwiftDL.": "Der Computer geht in 60 Sekunden in den Ruhezustand. Du kannst das in SwiftDL abbrechen.",
+  "Your computer goes to sleep when all downloads finish": "Der Computer geht in den Ruhezustand, wenn alle Downloads fertig sind",
+  "Your computer shuts down in 60 seconds. You can cancel this in SwiftDL.": "Der Computer fährt in 60 Sekunden herunter. Du kannst das in SwiftDL abbrechen.",
+  "Your computer shuts down when all downloads finish": "Der Computer fährt herunter, wenn alle Downloads fertig sind",
   "“{name}” will be deleted from your computer and removed from SwiftDL.": "„{name}“ wird von deinem Computer gelöscht und aus SwiftDL entfernt.",
   "{done} of {total}": "{done} von {total}",
   "{done} so far": "bisher {done}",
@@ -225,8 +241,6 @@
   "Getting {tool}": "{tool} wird geladen",
   "Getting video details": "Videodetails werden geladen",
   "Go to {name}": "Gehe zu {name}",
-  "Going to sleep in a few seconds.": "Der Computer geht in wenigen Sekunden in den Ruhezustand.",
-  "Happens once, then goes back to doing nothing": "Passiert einmal, danach geschieht wieder nichts",
   "Hold Alt while clicking to download in the browser": "Halte beim Klicken Alt gedrückt, um im Browser herunterzuladen",
   "How often to look for a newer release": "Wie oft nach einer neueren Version gesucht wird",
   "Idle": "Inaktiv",
@@ -420,7 +434,6 @@
   "Show in folder": "Im Ordner anzeigen",
   "Show New download before a download from the browser starts": "„Neuer Download“ anzeigen, bevor ein Download aus dem Browser beginnt",
   "Shut down": "Herunterfahren",
-  "Shutting down in 60 seconds. To cancel, run: shutdown /a": "Der Computer fährt in 60 Sekunden herunter. Zum Abbrechen ausführen: shutdown /a",
   "Simultaneous downloads": "Gleichzeitige Downloads",
   "Size": "Größe",
   "Skip files under": "Dateien überspringen unter",

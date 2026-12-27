@@ -1,5 +1,21 @@
 {
   "$name": "Français",
+  "All downloads are finished. Save your work, or cancel to keep your computer on.": "Tous les téléchargements sont terminés. Enregistrez votre travail, ou annulez pour garder l'ordinateur allumé.",
+  "Cancelled. Your computer stays on.": "Annulé. L'ordinateur reste allumé.",
+  "Going to sleep in {n} seconds": {
+    "one": "Mise en veille dans {n} seconde",
+    "other": "Mise en veille dans {n} secondes"
+  },
+  "Happens once, then goes back to doing nothing. Before sleeping or shutting down you get 60 seconds to cancel.": "Se produit une fois, puis plus rien. Avant la mise en veille ou l'arrêt, vous avez 60 secondes pour annuler.",
+  "Shutting down in {n} seconds": {
+    "one": "Arrêt dans {n} seconde",
+    "other": "Arrêt dans {n} secondes"
+  },
+  "SwiftDL quits when all downloads finish": "SwiftDL se fermera quand tous les téléchargements seront terminés",
+  "Your computer goes to sleep in 60 seconds. You can cancel this in SwiftDL.": "Mise en veille dans 60 secondes. Vous pouvez l'annuler dans SwiftDL.",
+  "Your computer goes to sleep when all downloads finish": "L'ordinateur se mettra en veille quand tous les téléchargements seront terminés",
+  "Your computer shuts down in 60 seconds. You can cancel this in SwiftDL.": "Arrêt dans 60 secondes. Vous pouvez l'annuler dans SwiftDL.",
+  "Your computer shuts down when all downloads finish": "L'ordinateur s'éteindra quand tous les téléchargements seront terminés",
   "“{name}” will be deleted from your computer and removed from SwiftDL.": "« {name} » sera supprimé de votre ordinateur et retiré de SwiftDL.",
   "{done} of {total}": "{done} sur {total}",
   "{done} so far": "{done} pour l'instant",
@@ -225,8 +241,6 @@
   "Getting {tool}": "Récupération de {tool}",
   "Getting video details": "Récupération des détails de la vidéo",
   "Go to {name}": "Aller à {name}",
-  "Going to sleep in a few seconds.": "Mise en veille dans quelques secondes.",
-  "Happens once, then goes back to doing nothing": "Se produit une fois, puis plus rien",
   "Hold Alt while clicking to download in the browser": "Maintenez Alt en cliquant pour télécharger dans le navigateur",
   "How often to look for a newer release": "À quelle fréquence chercher une nouvelle version",
   "Idle": "Inactif",
@@ -420,7 +434,6 @@
   "Show in folder": "Afficher dans le dossier",
   "Show New download before a download from the browser starts": "Afficher Nouveau téléchargement avant qu'un téléchargement du navigateur ne démarre",
   "Shut down": "Éteindre",
-  "Shutting down in 60 seconds. To cancel, run: shutdown /a": "Arrêt dans 60 secondes. Pour annuler, exécutez : shutdown /a",
   "Simultaneous downloads": "Téléchargements simultanés",
   "Size": "Taille",
   "Skip files under": "Ignorer les fichiers de moins de",
