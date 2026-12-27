@@ -189,7 +189,7 @@ kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; b
 .completed .names b { font-weight: 500; }
 .completed .end { display: flex; }
 .completed .end b { width: 74px; font-weight: 450; font-size: 12.5px; color: var(--muted); }
-.completed .end span { width: 84px; }
+.completed .end span { width: 92px; }
 .completed .act { opacity: .55; }
 .item:hover .act, .act:focus-visible { opacity: 1; }
 .open .strip { height: 22px; margin: 4px 12px 12px; }
