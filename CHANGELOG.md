@@ -6,6 +6,14 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- An opened download is calmer: its details line up under the name, the buttons are smaller, and it stays part of the list instead of turning into a raised card.
+- The progress bar keeps one thickness and stays in place when you open a download.
+- Selected downloads are marked with a black tick and no colored background.
+
+### Fixed
+- A download opened near the bottom of the list is no longer cut off: the list scrolls to show all of it.
+
 ## [0.8.1] - 2026-12-27
 
 ### Fixed

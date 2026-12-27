@@ -358,7 +358,6 @@ function updateDetails(el: Row, box: HTMLElement, it: Item) {
     const main = it.status === "completed" ? ["open", t("Open")] : it.status === "error" ? ["resume", t("Retry")] : isActive(it) ? ["pause", t("Pause")] : ["resume", t("Resume")];
     const locked = it.status === "downloading" || it.status === "completed";
     box.innerHTML = `
-      <canvas class="graph" hidden></canvas>
       <div class="opts">
         ${it.status === "error" ? `<div class="opt wrap"><span>${t("Problem")}</span><span class="val err">${esc(tm(it.error) || t("Failed"))}</span></div>` : ""}
         <div class="opt"><span>${t("Saved to")}</span><button type="button" class="val link" data-ins="folder" title="${esc(it.path)}">${esc(dir)}</button><button type="button" class="act" data-ins="copy-path" title="${t("Copy path")}" aria-label="${t("Copy path")}">${icon("copy")}</button></div>
@@ -367,17 +366,18 @@ function updateDetails(el: Row, box: HTMLElement, it: Item) {
       </div>
       <div class="facts num">
         ${it.status === "downloading" ? fact(it.torrentFiles ? t("Peers") : t("Connections"), "", "conns") + fact(t("Fastest"), "", "peak") : ""}
-        ${it.status === "completed" ? "" : fact(t("Pause and resume"), it.resumable ? t("Yes") : t("Not on this server"))}
+        ${it.status === "completed" || it.resumable ? "" : fact(t("Pause and resume"), t("Not on this server"))}
         ${fact(t("Added"), new Date(it.addedAt).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" }))}
         ${it.completedAt ? fact(t("Finished"), new Date(it.completedAt).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" })) : ""}
         ${it.verified ? fact(t("Checksum"), t("SHA-256 matches")) : ""}
+        <canvas class="graph" hidden></canvas>
       </div>
       <div class="btns">
-        <button type="button" class="btn primary" data-ins="${main[0]}">${main[1]}</button>
-        ${it.status === "error" ? `<button type="button" class="btn" data-ins="browser" title="${t("Open the link in your browser, which downloads it with your own session")}">${t("Download in browser")}</button>` : ""}
-        <button type="button" class="btn" data-ins="folder">${t("Show in folder")}</button>
-        <button type="button" class="btn" data-ins="more">${t("More")}</button>
-        <span class="grow"></span><button type="button" class="btn quiet" data-ins="remove">${t("Remove")}</button>
+        <button type="button" class="btn sm" data-ins="${main[0]}">${main[1]}</button>
+        ${it.status === "error" ? `<button type="button" class="btn sm" data-ins="browser" title="${t("Open the link in your browser, which downloads it with your own session")}">${t("Download in browser")}</button>` : ""}
+        <button type="button" class="btn sm" data-ins="folder">${t("Show in folder")}</button>
+        <button type="button" class="btn sm" data-ins="more">${t("More")}</button>
+        <span class="grow"></span><button type="button" class="btn sm quiet" data-ins="remove">${t("Remove")}</button>
       </div>`;
   }
   if (it.status !== "downloading") return;
@@ -421,7 +421,22 @@ function renderList(still: boolean) {
   scheduleRefreshMissing();
   return list;
 }
-function toggleOpen(id: number) { state.open = state.open === id ? null : id; render(); }
+function toggleOpen(id: number) { state.open = state.open === id ? null : id; render(); if (state.open != null) follow(id); }
+/** Keeps a row in view while it unfolds, so one opened near the bottom isn't cut off. */
+function follow(id: number) {
+  const list = $("list"), row = rowEls.get(id), end = performance.now() + 480;
+  let at = list.scrollTop;
+  const step = () => {
+    // Scrolled by hand meanwhile, or closed again: leave it.
+    if (!row?.isConnected || state.open !== id || Math.abs(list.scrollTop - at) > 2) return;
+    const l = list.getBoundingClientRect(), r = row.getBoundingClientRect();
+    const move = Math.min(r.bottom + 8 - l.bottom, r.top - l.top);
+    if (move > 0) list.scrollTop += move;
+    at = list.scrollTop;
+    if (performance.now() < end) requestAnimationFrame(step);
+  };
+  step();
+}
 
 // ---------- browser integration ----------
 let loadedOnce = false;
