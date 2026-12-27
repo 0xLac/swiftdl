@@ -317,7 +317,10 @@ function describe(it: Item): [string, string, string] {
       return [at > Date.now() ? `Starts ${new Date(at).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}` : `Waiting, number ${queuePos(it)} in line`, size, ""];
     }
     case "paused": return [it.downloaded ? `Paused at ${bytes(it.downloaded)}${size ? ` of ${size}` : ""}` : "Paused", size, ""];
-    case "error": return [it.error || "Failed", size, when(it.addedAt)];
+    case "error": {
+      const why = it.error || "Failed", done = it.size ? Math.floor((it.downloaded / it.size) * 100) : 0;
+      return [why[0].toUpperCase() + why.slice(1) + (done ? ` · stopped at ${done}%` : ""), size, when(it.addedAt)];
+    }
     default: return [missingIds.has(it.id) ? "This file was moved or deleted" : it.category, size, when(it.completedAt)];
   }
 }

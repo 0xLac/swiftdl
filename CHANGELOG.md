@@ -6,6 +6,14 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- The main window opens smaller (860 × 560) and can be made smaller too.
+- Finished downloads take one line each. Failed ones say what happened and how far they got, without a red bar.
+
+### Fixed
+- The main window no longer shows a second set of rounded corners inside its own.
+- Opening New download or Settings no longer shrinks the page behind it, and the dialog no longer fades out and jumps as it settles.
+
 ## [0.7.0] - 2026-12-27
 
 ### Added
