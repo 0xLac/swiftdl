@@ -1,149 +1,177 @@
-// The per-download window, like IDM's:
+// The small card that opens over whatever you are doing, like IDM's windows:
 //   download.html?confirm=<token>  "New download": a file caught from the
-//                                  browser, waiting for Start / Later / Cancel
+//                                  browser, waiting for an answer
 //   download.html?id=<id>          live progress, then "Download complete"
 
 import "./styles.css";
 import "./download.css";
-import { invoke, listen, currentWindow, logicalSize, $ } from "./api";
-import type { Item, Incoming, Header, MediaInfo, TorrentInfo, AddRequest, ProbeInfo, Settings, Quality } from "./api";
-import { icon, CATS, catOf, catDir, bytes, speed, dur, when, esc, host, catInfo, segBar } from "./util";
+import { invoke, listen, currentWindow, $ } from "./api";
+import type { Item, Incoming, Header, MediaInfo, TorrentInfo, AddRequest, Settings, Quality } from "./api";
+import { icon, CATS, catOf, catDir, bytes, speed, dur, when, esc, host, catInfo, slots, partCount, bars } from "./util";
 import { styledSelect } from "./select";
+import { TIME } from "./motion";
 
-const glyph = (cat: string, _name = "") => `<span class="glyph">${icon(catInfo(cat).icon)}</span>`;
-// Download windows show the full date for anything older than an hour.
-const whenFull = (ms: number | null) => {
-  if (!ms) return "";
-  return Date.now() - ms < 3600_000 ? when(ms) : new Date(ms).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
-};
+const root = $("root"), view = $("view");
 
-const view = $("view");
-
-// The window grows and shrinks to fit what it shows.
-let lastMeasuredHeight = 0;
-const fit = () => {
-  const win = currentWindow(), Size = logicalSize();
-  if (!win || !Size) return;
-  const bar = document.querySelector<HTMLElement>(".w-bar");
-  const measured = Math.ceil(view.scrollHeight + (bar?.offsetHeight || 0) + 32);
-  if (measured === lastMeasuredHeight) return;
-  lastMeasuredHeight = measured;
-  const available = typeof screen?.availHeight === "number" && screen.availHeight > 0 ? screen.availHeight - 32 : 780;
-  const height = Math.min(780, Math.max(240, available), measured);
-  Promise.resolve(win.setSize(new Size(552, height))).catch(() => { lastMeasuredHeight = 0; setTimeout(fit, 400); });
-};
-const resizeObserver = new ResizeObserver(fit);
-resizeObserver.observe($("root"));
-resizeObserver.observe(view);
-// Again once the page and fonts have settled; some screens report their size late.
+// ---------- the card's size ----------
+// The card sits at the bottom of its transparent window and its height
+// glides. The window is made taller before the card grows, and shorter once
+// it has shrunk, so the card is never cut off.
+const MARGIN = 32;
+let shown = 0, shrinkTimer = 0;
+async function fit() {
+  const screenHeight = screen?.availHeight > 0 ? screen.availHeight : 812;
+  const max = Math.max(208, Math.min(748, screenHeight - 2 * MARGIN));
+  view.style.maxHeight = `${max}px`;
+  const height = view.offsetHeight;
+  if (!height || height === shown) return;
+  const first = !shown, grows = height > shown;
+  shown = height;
+  clearTimeout(shrinkTimer);
+  const resize = () => invoke("fit_window", { height: height + MARGIN }).catch(() => { shown = 0; setTimeout(fit, 400); });
+  if (first || grows) await resize();
+  if (shown && shown !== height) return;
+  root.style.height = `${height}px`;
+  if (first) requestAnimationFrame(() => root.classList.add("ready"));
+  else if (!grows) shrinkTimer = window.setTimeout(resize, TIME + 40);
+}
+new ResizeObserver(fit).observe(view);
+// Again once the page has settled; some screens report their size late.
 window.addEventListener("load", () => [100, 400, 1200].forEach((t) => setTimeout(fit, t)));
-const setTitle = (t: string) => { $("w-title").textContent = t; document.title = t; currentWindow()?.setTitle(t); };
 
-$("w-min").onclick = () => currentWindow()?.minimize();
-$("w-close").onclick = () => (currentWindow() ? currentWindow()!.close() : window.close());
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("w-close").click(); });
-document.addEventListener("contextmenu", (e) => { if (!(e.target as HTMLElement & HTMLInputElement).closest<HTMLElement>("input")) e.preventDefault(); });
+const setTitle = (t: string) => { if (document.title === t) return; document.title = t; currentWindow()?.setTitle(t); };
+const closeWindow = () => (currentWindow() ? currentWindow()!.close() : window.close());
+/** What closing the card means right now: only a question is given up. */
+let onClose = () => {};
+const close = () => { onClose(); closeWindow(); };
 
 const params = new URLSearchParams(location.search);
 
-// Adds the download, or shows why it couldn't be added above the buttons
-// (a failed click must never just do nothing). Returns its id, or null.
+// ---------- pieces ----------
+const put = (el: HTMLElement, text: string) => { if (el.textContent !== text) el.textContent = text; };
+const top = (title: string) => `<div class="card-top" data-tauri-drag-region>
+  <img src="logo.svg" alt="" width="36" height="36" data-tauri-drag-region><strong class="num" id="w-title" data-tauri-drag-region>${title}</strong>
+  <button type="button" class="act" id="w-close" title="Close (Esc)" aria-label="Close">${icon("x")}</button></div>`;
+const tile = (cat: string, badge = "") => `<span class="tile" style="--c:${catInfo(cat).color}">${icon(catInfo(cat).icon)}${badge}</span>`;
+const row = (label: string, value: string, button = "") => `<div class="opt"><span>${label}</span>${value}${button}</div>`;
+const text = (v: string, cls = "") => `<span class="val ${cls}" title="${esc(v)}">${cls === "path" ? `<bdi>${esc(v)}</bdi>` : esc(v)}</span>`;
+const copyBtn = `<button type="button" class="act" data-a="copy" title="Copy link" aria-label="Copy link">${icon("copy")}</button>`;
+const moreBtn = (label: string, id: string, on = false) => `<button type="button" class="morebtn" data-more="${id}" aria-expanded="${on}" aria-controls="${id}">${label} ${icon("chevDown")}</button>`;
+const swap = (html: string) => { view.innerHTML = `<div class="swap">${html}</div>`; };
 
-async function addDownload(req: AddRequest): Promise<number | null> {
-  view.querySelector<HTMLElement>(".add-err")?.remove();
-  try {
-    return await invoke("add_download", { req });
-  } catch (e) {
-    view.querySelector<HTMLElement>(".d-foot")?.insertAdjacentHTML("beforebegin", `<p class="err add-err">Couldn't add the download: ${esc(String(e))}</p>`);
-    return null;
-  }
+// ---------- New download ----------
+/** The question every kind of download starts with. */
+function ask(o: { cat: string; name: string; sub: string; url: string; quality?: boolean; files?: boolean; extra?: string }) {
+  swap(`${top("New download")}
+    <div class="filebox"><span id="c-tile">${tile(o.cat)}</span><span class="fbody">
+      <input id="c-name" class="fname" spellcheck="false" autocomplete="off" aria-label="File name" title="Click to rename" placeholder="${esc(o.name)}" ${o.files ? "readonly" : ""}>
+      <small class="num" id="c-sub">${o.sub}</small></span></div>
+    <p class="err" id="c-err" role="alert" hidden></p>
+    ${o.files ? `<div class="t-files" id="t-files" hidden></div>` : ""}
+    <div class="opts">
+      ${o.quality ? row("Quality", `<span class="val muted" id="c-q">Checking…</span>`) : ""}
+      ${row("Save to", text("", "path").replace("<span ", `<span id="c-dir" `), `<button type="button" class="btn sm" id="c-browse">Change</button>`)}
+      ${moreBtn("More options", "c-extra")}
+      <div class="unfold" id="c-extra" inert><div>${o.extra || ""}${row("Address", text(o.url), copyBtn)}</div></div>
+    </div>
+    <div class="two"><button type="button" class="btn" id="c-later" disabled>Download later</button><button type="button" class="btn primary" id="c-start" disabled>Download</button></div>`);
+}
+const fail = (message: string) => { $("c-err").textContent = message; $("c-err").hidden = !message; };
+const SPIN = `<span class="spinner"></span>`;
+function allow(on: boolean) {
+  $("c-start").disabled = $("c-later").disabled = !on;
+  if (on && (document.activeElement === document.body || !document.activeElement)) $("c-start").focus({ preventScroll: true });
+}
+/** The folder: follows the file type until the user picks one. */
+function folder(settings: Settings) {
+  let dir = settings.downloadDir, touched = false;
+  const set = (d: string) => { dir = d; $("c-dir").firstElementChild!.textContent = d; $("c-dir").title = d; };
+  set(dir);
+  $("c-browse").onclick = async () => { const d = await invoke("pick_folder", { start: dir }); if (d) { touched = true; set(d); } };
+  return { get dir() { return dir; }, follow: (d: string) => { if (!touched) set(d); } };
+}
+/** Wires the two buttons. A failed click says why instead of doing nothing. */
+function answer(token: number, request: () => Omit<AddRequest, "start" | "window"> | null) {
+  let busy = false;
+  const add = async (start: boolean) => {
+    const req = busy ? null : request();
+    if (!req) return;
+    busy = true;
+    fail("");
+    try {
+      const id = await invoke("add_download", { req: { ...req, start, window: currentWindow()?.label } });
+      invoke("forget_confirm", { token });
+      onClose = () => {};
+      if (!start) return void closeWindow();
+      history.replaceState(null, "", `?id=${id}`);
+      await progressView(id);
+    } catch (e) {
+      if ($("c-err")) fail(`Couldn't add the download: ${e}`);
+    } finally { busy = false; }
+  };
+  $("c-later").onclick = () => add(false);
+  $("c-start").onclick = () => add(true);
 }
 
-// ---------- New download (caught from the browser) ----------
 async function confirmView(token: number) {
   setTitle("New download");
   const inc = await invoke("confirm_info", { token });
-  if (!inc) { view.innerHTML = `<p class="muted">This download is no longer available.</p>`; fit(); return; }
+  if (!inc) { swap(`${top("New download")}<p class="muted gone">This download is no longer available.</p>`); return; }
+  onClose = () => { invoke("forget_confirm", { token }); };
   const { settings } = await invoke("get_state");
   const headers: Header[] = [];
   if (inc.cookies) headers.push(["Cookie", inc.cookies]);
   if (inc.referrer) headers.push(["Referer", inc.referrer]);
   if (inc.userAgent) headers.push(["User-Agent", inc.userAgent]);
-  let dir = settings.downloadDir, dirTouched = false, info: ProbeInfo | null = null;
   if (await invoke("is_media_url", { url: inc.url })) return mediaView(token, inc, settings, headers);
   if (await invoke("is_torrent_url", { url: inc.url, filename: inc.filename || null })) return torrentView(token, inc, settings, headers);
+  return fileView(token, inc, settings, headers);
+}
 
-  const dirFor = (cat: string) => catDir(settings, cat);
-  view.innerHTML = `
-    <div class="d-head"><span id="c-tile">${glyph("Other")}</span><div class="d-name"><input id="c-name" spellcheck="false" placeholder="Getting file details…"><div class="d-sub"><span class="st">${esc(host(inc.url))}</span></div></div></div>
-    <div class="kv">
-      <span class="k">Address</span><span class="v"><span title="${esc(inc.url)}">${esc(inc.url)}</span></span>
-      <span class="k">Size</span><span class="v" id="c-size"><span class="spinner"></span><span class="muted">Checking…</span></span>
-      <span class="k">Category</span><span class="v"><select id="c-cat">${Object.keys(CATS).map((c) => `<option>${c}</option>`).join("")}</select></span>
-      <span class="k">Save to</span><span class="v"><span class="path" id="c-dir" title=""></span><button class="btn sm" id="c-browse">Change</button></span>
-      <span class="k">Mirrors</span><span class="v"><input id="c-mirrors" spellcheck="false" title="Other addresses of the same file. The parts are shared between all of them, and a failing one is skipped." placeholder="Optional: other links to the same file"></span>
-      <span class="k">SHA-256</span><span class="v"><input id="c-sum" spellcheck="false" placeholder="Optional: paste it to check the file"></span>
-    </div>
-    <div class="d-foot">
-      <button class="btn" id="c-later">Download later</button>
-      <span class="grow"></span>
-      <button class="btn" id="c-cancel">Cancel</button>
-      <button class="btn primary" id="c-start" disabled>Start download</button>
-    </div>`;
-  fit();
-  const setDir = (d: string) => { dir = d; $("c-dir").textContent = d; $("c-dir").title = d; };
-  setDir(dir);
-  $("c-start").focus({ preventScroll: true });
-
-  try {
-    info = await invoke("probe_url", { url: inc.url, headers });
-    const suggested = /\.[a-z0-9]{2,5}$/i.test(inc.filename || "") ? inc.filename!.split(/[\\/]/).pop() : "";
-    const name = suggested || info.filename;
-    const category = suggested ? catOf(name, settings.categories) : info.category;
-    $("c-name").value = name;
-    $("c-cat").value = category;
-    $("c-tile").innerHTML = glyph(category, name);
-    setDir(suggested ? dirFor(category) : info.dir);
-    $("c-size").innerHTML = `<span>${info.size != null ? bytes(info.size) : "Unknown size"}</span><span class="muted">${info.resumable ? `Resumable · up to ${settings.connections} connections` : "Can't resume · 1 connection"}</span>`;
-    fit();
-    $("c-start").disabled = false;
-  } catch (e) {
-    let fallback = (inc.filename || "").split(/[\\/]/).pop() || "";
-    if (!fallback) {
-      try { fallback = decodeURIComponent(new URL(inc.url).pathname.split("/").filter(Boolean).pop() || ""); } catch {}
-    }
-    fallback = fallback || "download";
-    $("c-name").value = fallback;
-    const category = catOf(fallback, settings.categories);
-    $("c-cat").value = category;
-    $("c-tile").innerHTML = glyph(category, fallback);
-    setDir(dirFor(category));
-    $("c-size").innerHTML = `<span>Unknown size</span><span class="err">Couldn't check the file: ${esc(String(e))}</span>`;
-    $("c-start").disabled = false;
-  }
-  styledSelect($("c-cat") as HTMLSelectElement);
-  $("c-cat").onchange = () => { $("c-tile").innerHTML = glyph($("c-cat").value, $("c-name").value); if (!dirTouched) setDir(dirFor($("c-cat").value)); };
-  $("c-browse").onclick = async () => { const d = await invoke("pick_folder", { start: dir }); if (d) { setDir(d); dirTouched = true; } };
-  $("c-sum").addEventListener("input", () => $("c-sum").classList.remove("bad"));
-  $("c-mirrors").addEventListener("input", () => $("c-mirrors").classList.remove("bad"));
-  $("c-cancel").onclick = () => { invoke("forget_confirm", { token }); $("w-close").click(); };
-  const add = async (start: boolean) => {
-    const filename = $("c-name").value.trim();
-    if (!filename) return;
-    const sum = $("c-sum").value.trim().toLowerCase();
-    if (sum && !/^[a-f0-9]{64}$/.test(sum)) { $("c-sum").classList.add("bad"); $("c-sum").title = "A SHA-256 is 64 letters and digits"; $("c-sum").focus({ preventScroll: true }); return; }
+async function fileView(token: number, inc: Incoming, settings: Settings, headers: Header[]) {
+  const from = esc(host(inc.url));
+  ask({ cat: "Other", name: "Getting file details…", sub: `${SPIN}Checking… · ${from}`, url: inc.url, extra:
+    row("Type", `<select id="c-cat" aria-label="Type">${Object.keys(CATS).map((c) => `<option>${c}</option>`).join("")}</select>`) +
+    row("Mirrors", `<input id="c-mirrors" aria-label="Mirrors" spellcheck="false" autocomplete="off" title="Other addresses of the same file. The parts are shared between all of them, and a failing one is skipped." placeholder="Other links to the same file">`) +
+    row("SHA-256", `<input id="c-sum" aria-label="SHA-256" spellcheck="false" autocomplete="off" placeholder="Paste it to check the file">`) });
+  const to = folder(settings);
+  let typed = false;
+  const setCat = (c: string) => { $("c-cat").value = c; $("c-tile").innerHTML = tile(c); };
+  styledSelect($("c-cat") as unknown as HTMLSelectElement);
+  $("c-cat").onchange = () => { setCat($("c-cat").value); to.follow(catDir(settings, $("c-cat").value)); };
+  $("c-name").oninput = () => { typed = true; $("c-start").disabled = $("c-later").disabled = !$("c-name").value.trim(); };
+  const bad = (id: string, why: string) => { $(id).classList.add("bad"); fail(why); unfold("c-extra", true); $(id).focus({ preventScroll: true }); return null; };
+  for (const id of ["c-sum", "c-mirrors"]) $(id).addEventListener("input", () => { $(id).classList.remove("bad"); fail(""); });
+  answer(token, () => {
+    const filename = $("c-name").value.trim(), sum = $("c-sum").value.trim().toLowerCase();
+    if (!filename) return null;
+    if (sum && !/^[a-f0-9]{64}$/.test(sum)) return bad("c-sum", "A SHA-256 is 64 letters and digits.");
     const mirrors = $("c-mirrors").value.split(/[\s,]+/).filter(Boolean);
-    if (mirrors.some((m) => !/^https?:\/\/\S+$/i.test(m))) { $("c-mirrors").classList.add("bad"); $("c-mirrors").title = "Mirrors are http(s) links, separated by spaces or commas"; $("c-mirrors").focus({ preventScroll: true }); return; }
-    const id = await addDownload({ url: inc.url, filename, dir, headers, start, window: currentWindow()?.label, checksum: sum || null, mirrors });
-    if (id == null) return;
-    invoke("forget_confirm", { token });
-    if (!start) { $("w-close").click(); return; }
-    history.replaceState(null, "", `?id=${id}`);
-    progressView(id);
-  };
-  $("c-later").onclick = () => add(false);
-  $("c-start").onclick = () => add(true);
-  document.addEventListener("keydown", (e) => { if (e.key === "Enter" && !$("c-start").disabled && !(e.target as HTMLElement & HTMLInputElement).matches("select")) { e.preventDefault(); $("c-start").click(); } });
+    if (mirrors.some((m) => !/^https?:\/\/\S+$/i.test(m))) return bad("c-mirrors", "Mirrors are http(s) links, separated by spaces or commas.");
+    return { url: inc.url, filename, dir: to.dir, headers, checksum: sum || null, mirrors };
+  });
+
+  const own = (inc.filename || "").split(/[\\/]/).pop() || "";
+  try {
+    const info = await invoke("probe_url", { url: inc.url, headers });
+    const suggested = /\.[a-z0-9]{2,5}$/i.test(own) ? own : "";
+    const name = suggested || info.filename, cat = suggested ? catOf(name, settings.categories) : info.category;
+    if (!typed) $("c-name").value = name;
+    setCat(cat);
+    to.follow(suggested ? catDir(settings, cat) : info.dir);
+    $("c-sub").textContent = `${info.size != null ? bytes(info.size) : "Unknown size"} · ${host(inc.url)} · ${info.resumable ? "can pause and resume" : "can't resume"}`;
+  } catch (e) {
+    let name = own;
+    if (!name) try { name = decodeURIComponent(new URL(inc.url).pathname.split("/").filter(Boolean).pop() || ""); } catch {}
+    name ||= "download";
+    if (!typed) $("c-name").value = name;
+    const cat = catOf(name, settings.categories);
+    setCat(cat);
+    to.follow(catDir(settings, cat));
+    $("c-sub").textContent = `Unknown size · ${host(inc.url)}`;
+    fail(`Couldn't check the file: ${e}`);
+  }
+  allow(!!$("c-name").value.trim());
 }
 
 // ---------- New download from a video site (YouTube and others) ----------
@@ -157,43 +185,35 @@ const safeFileName = (s: string, ext: string) => {
   return `${safeName(stem!)}.${own}`;
 };
 async function mediaView(token: number, inc: Incoming, settings: Settings, headers: Header[]) {
-  let dir = settings.downloadDir, dirTouched = false, info: MediaInfo | null = null;
-  const dirFor = (cat: string) => catDir(settings, cat);
-  view.innerHTML = `
-    <div class="d-head"><span id="c-tile">${glyph("Video")}</span><div class="d-name"><input id="c-name" spellcheck="false" placeholder="Getting video details…"><div class="d-sub"><span class="st">${esc(host(inc.url))}</span></div></div></div>
-    <div class="kv">
-      <span class="k">Address</span><span class="v"><span title="${esc(inc.url)}">${esc(inc.url)}</span></span>
-      <span class="k">Quality</span><span class="v" id="c-q"><span class="spinner"></span><span class="muted" id="c-status">Getting video details…</span></span>
-      <span class="k">Save to</span><span class="v"><span class="path" id="c-dir" title=""></span><button class="btn sm" id="c-browse">Change</button></span>
-    </div>
-    <div class="d-foot">
-      <button class="btn" id="c-later" disabled>Download later</button>
-      <span class="grow"></span>
-      <button class="btn" id="c-cancel">Cancel</button>
-      <button class="btn primary" id="c-start" disabled>Start download</button>
-    </div>`;
-  fit();
-  const setDir = (d: string) => { dir = d; $("c-dir").textContent = d; $("c-dir").title = d; };
-  setDir(dirFor("Video"));
+  const from = host(inc.url);
+  ask({ cat: "Video", name: "Getting video details…", sub: `${SPIN}<span id="c-status">Checking…</span>`, url: inc.url, quality: true });
+  const to = folder(settings);
+  to.follow(catDir(settings, "Video"));
+  let info: MediaInfo | null = null;
   // Say what is actually happening, with the seconds so far: fetching the
   // video tools the first time, otherwise waiting on the site.
-  const site = host(inc.url).replace(/^www\./, "");
   const started = Date.now();
   const status = setInterval(async () => {
+    const note = await invoke("probe_note").catch(() => null);
     const el = document.getElementById("c-status");
     if (!el) return;
-    const note = await invoke("probe_note").catch(() => null);
     const s = Math.round((Date.now() - started) / 1000);
     el.textContent = note ? `${note.replace(" · ", "… ")}${note.includes("%") ? "" : "…"}`
-      : s < 3 ? "Getting video details…" : `Asking ${site} about this video… ${s} s`;
+      : s < 3 ? "Checking…" : `Asking ${from} about this video… ${s} s`;
   }, 500);
   const quality = (): Quality => info!.qualities[Number($("c-qs").value) || 0];
-  const applyQuality = () => {
+  const apply = () => {
     const q = quality(), cat = q.ext === "mp4" || q.ext === "webm" ? "Video" : "Music";
     $("c-name").value = $("c-name").value.replace(/\.[a-z0-9]{2,4}$/i, "") + `.${q.ext}`;
-    $("c-tile").innerHTML = glyph(cat, $("c-name").value);
-    if (!dirTouched) setDir(dirFor(cat));
+    $("c-tile").innerHTML = tile(cat);
+    $("c-sub").textContent = [q.size ? bytes(q.size) : "", from, info!.duration ? dur(info!.duration) : ""].filter(Boolean).join(" · ");
+    to.follow(catDir(settings, cat));
   };
+  answer(token, () => {
+    if (!info) return null;
+    const q = quality();
+    return { url: inc.url, filename: safeFileName($("c-name").value, q.ext), dir: to.dir, headers, format: q.format, size: q.size ?? null };
+  });
   try {
     // The extension may have read the qualities from the page already: then
     // there is nothing to wait for.
@@ -206,112 +226,88 @@ async function mediaView(token: number, inc: Incoming, settings: Settings, heade
     const stream = /\.(m3u8|mpd)(?:$|[?#])/i.test(inc.url);
     const title = stream && inc.filename ? inc.filename.replace(/\.[a-z0-9]{2,4}$/i, "") : info.title;
     $("c-name").value = `${safeName(title)}.${info.qualities[0].ext}`;
-    $("c-q").innerHTML = `<select id="c-qs">${info.qualities.map((q, i) => `<option value="${i}">${esc(q.label)}${q.size ? ` · ${bytes(q.size)}` : ""}</option>`).join("")}</select>`;
+    $("c-q").outerHTML = `<select id="c-qs" aria-label="Quality">${info.qualities.map((q, i) => `<option value="${i}">${esc(q.label)}${q.size ? ` · ${bytes(q.size)}` : ""}</option>`).join("")}</select>`;
+    styledSelect($("c-qs") as unknown as HTMLSelectElement);
     // Default to the best quality up to 1080p: 4K files are huge, and
     // they're one click away.
     const preferred = known && inc.pick != null ? inc.pick : info.qualities.findIndex((q) => /^\d+p/.test(q.label) && parseInt(q.label) <= 1080 && !/HDR/.test(q.label));
     $("c-qs").value = String(Math.max(0, preferred));
-    $("c-qs").onchange = applyQuality;
-    styledSelect($("c-qs") as HTMLSelectElement);
-    applyQuality();
-    $("c-start").disabled = $("c-later").disabled = false;
-    $("c-start").focus({ preventScroll: true });
+    $("c-qs").onchange = apply;
+    apply();
+    allow(true);
   } catch (e) {
-    $("c-name").value = "";
-    $("c-q").innerHTML = `<span class="err">${esc(String(e))}</span>`;
+    info = null;
+    $("c-name").placeholder = "No video found";
+    $("c-sub").textContent = from;
+    if ($("c-q")) $("c-q").textContent = "—";
+    fail(String(e));
   } finally {
     clearInterval(status);
   }
-  $("c-browse").onclick = async () => { const d = await invoke("pick_folder", { start: dir }); if (d) { setDir(d); dirTouched = true; } };
-  $("c-cancel").onclick = () => { invoke("forget_confirm", { token }); $("w-close").click(); };
-  const add = async (start: boolean) => {
-    if (!info) return;
-    const q = quality();
-    const filename = safeFileName($("c-name").value, q.ext);
-    const id = await addDownload({ url: inc.url, filename, dir, headers, start, window: currentWindow()?.label, format: q.format, size: q.size ?? null });
-    if (id == null) return;
-    invoke("forget_confirm", { token });
-    if (!start) { $("w-close").click(); return; }
-    history.replaceState(null, "", `?id=${id}`);
-    progressView(id);
-  };
-  $("c-later").onclick = () => add(false);
-  $("c-start").onclick = () => add(true);
-  document.addEventListener("keydown", (e) => { if (e.key === "Enter" && !$("c-start").disabled && !(e.target as HTMLElement & HTMLInputElement).matches("select")) { e.preventDefault(); $("c-start").click(); } });
 }
 
 // ---------- New download from a torrent or magnet link ----------
 // The torrent is read for its files; the user picks which to download.
 async function torrentView(token: number, inc: Incoming, settings: Settings, headers: Header[]) {
-  let dir = settings.downloadDir, info: TorrentInfo | null = null;
-  const magnet = inc.url.startsWith("magnet:");
-  view.innerHTML = `
-    <div class="d-head">${glyph("Compressed")}<div class="d-name"><input id="c-name" spellcheck="false" placeholder="${magnet ? "Asking peers for the details…" : "Reading the torrent…"}" readonly><div class="d-sub"><span class="st">${magnet ? "Magnet link" : "Torrent"}</span></div></div></div>
-    <div class="t-files" id="t-files"><div class="t-wait"><span class="spinner"></span><span class="muted">${magnet ? "Finding peers who share it. This can take a few seconds." : "Reading the file list…"}</span></div></div>
-    <div class="kv">
-      <span class="k">Selected</span><span class="v" id="t-sel">—</span>
-      <span class="k">Save to</span><span class="v"><span class="path" id="c-dir" title=""></span><button class="btn sm" id="c-browse">Change</button></span>
-    </div>
-    <div class="d-foot">
-      <button class="btn" id="c-later" disabled>Download later</button>
-      <span class="grow"></span>
-      <button class="btn" id="c-cancel">Cancel</button>
-      <button class="btn primary" id="c-start" disabled>Start download</button>
-    </div>`;
-  fit();
-  const setDir = (d: string) => { dir = d; $("c-dir").textContent = d; $("c-dir").title = d; };
-  setDir(dir);
-  const chosen = (): number[] => [...view.querySelectorAll<HTMLInputElement>(".t-file input[data-i]:checked")].map((c) => Number(c.dataset.i));
+  const magnet = inc.url.startsWith("magnet:"), kind = magnet ? "Magnet link" : "Torrent";
+  ask({ cat: "Compressed", name: magnet ? "Asking peers for the details…" : "Reading the torrent…", sub: `${SPIN}${magnet ? "This can take a few seconds" : "Reading the file list"}`, url: inc.url, files: true });
+  const to = folder(settings), list = $("t-files");
+  let info: TorrentInfo | null = null;
+  const boxes = () => [...list.querySelectorAll<HTMLInputElement>("input[data-i]")];
+  const chosen = () => boxes().filter((c) => c.checked).map((c) => Number(c.dataset.i));
+  const sum = (sel: number[]) => sel.reduce((a, i) => a + info!.files[i].size, 0);
   const update = () => {
-    const sel = chosen(), size = sel.reduce((a, i) => a + info!.files[i].size, 0);
-    $("t-sel").textContent = `${sel.length} of ${info!.files.length} file${info!.files.length === 1 ? "" : "s"} · ${bytes(size)}`;
-    $("c-start").disabled = $("c-later").disabled = sel.length === 0;
-    const all = $("t-all"); if (all) all.checked = sel.length === info!.files.length;
+    const sel = chosen(), n = info!.files.length;
+    $("c-sub").textContent = `${n > 1 ? `${sel.length} of ${n} files · ` : ""}${bytes(sum(sel))} · ${kind}`;
+    allow(sel.length > 0);
+    const all = document.getElementById("t-all") as HTMLInputElement | null;
+    if (all) { all.checked = sel.length === n; all.indeterminate = sel.length > 0 && sel.length < n; }
   };
+  list.addEventListener("change", (e) => {
+    const box = e.target as HTMLInputElement;
+    if (box.id === "t-all") boxes().forEach((c) => (c.checked = box.checked));
+    update();
+  });
+  answer(token, () => {
+    const sel = info ? chosen() : [];
+    if (!info || !sel.length) return null;
+    return { url: inc.url, filename: info.name, dir: to.dir, headers, size: sum(sel), torrentFiles: sel.length === info.files.length ? [] : sel };
+  });
   try {
     info = await invoke("probe_torrent", { url: inc.url, headers });
     $("c-name").value = info.name;
-    const many = info.files.length > 1;
-    $("t-files").innerHTML = (many ? `<label class="t-file t-allrow"><input type="checkbox" id="t-all" checked><span>All files</span><span class="muted">${bytes(info.size)}</span></label>` : "") +
+    list.innerHTML = (info.files.length > 1 ? `<label class="t-file t-allrow"><input type="checkbox" id="t-all" checked><span>All files</span><span class="muted">${bytes(info.size)}</span></label>` : "") +
       info.files.map((f, i) => `<label class="t-file"><input type="checkbox" data-i="${i}" checked><span title="${esc(f.path)}">${esc(f.path)}</span><span class="muted">${bytes(f.size)}</span></label>`).join("");
-    $("t-files").addEventListener("change", (e) => {
-      if ((e.target as HTMLElement & HTMLInputElement).id === "t-all") view.querySelectorAll<HTMLInputElement>(".t-file input[data-i]").forEach((c) => (c.checked = (e.target as HTMLElement & HTMLInputElement).checked));
-      update();
-    });
+    list.hidden = false;
     update();
-    fit();
-    $("c-start").focus({ preventScroll: true });
   } catch (e) {
-    $("t-files").innerHTML = `<div class="t-wait"><span class="err">${esc(String(e))}</span></div>`;
+    $("c-name").placeholder = "Couldn't read the torrent";
+    $("c-sub").textContent = kind;
+    fail(String(e));
   }
-  $("c-browse").onclick = async () => { const d = await invoke("pick_folder", { start: dir }); if (d) setDir(d); };
-  $("c-cancel").onclick = () => { invoke("forget_confirm", { token }); $("w-close").click(); };
-  const add = async (start: boolean) => {
-    if (!info) return;
-    const sel = chosen();
-    if (!sel.length) return;
-    const files = sel.length === info.files.length ? [] : sel;
-    const size = sel.reduce((a, i) => a + info!.files[i].size, 0);
-    const id = await addDownload({ url: inc.url, filename: info.name, dir, headers, start, window: currentWindow()?.label, size, torrentFiles: files });
-    if (id == null) return;
-    invoke("forget_confirm", { token });
-    if (!start) { $("w-close").click(); return; }
-    history.replaceState(null, "", `?id=${id}`);
-    progressView(id);
-  };
-  $("c-later").onclick = () => add(false);
-  $("c-start").onclick = () => add(true);
 }
 
-// ---------- progress / complete ----------
-let current: Item | null = null, details = false, armedTimer = 0, unlisten: (() => void) | null = null;
+// ---------- progress, then complete ----------
+let connections = 8;
+const slotCount = (it: Item) => partCount(it, connections);
+let current: Item | null = null, armedTimer = 0, unlisten: (() => void) | null = null;
+// How long the download has really been running. Only known when this card
+// saw it start; otherwise the time and average speed are left out.
+let activeMs: number | null = null, lastTick = 0;
 async function progressView(id: number) {
   current = await invoke("get_item", { id });
+  connections = await invoke("get_state").then((s) => s.settings.connections).catch(() => 8);
+  if (!current) return close();
+  lastTick = Date.now();
+  activeMs = current.status !== "completed" && (!current.downloaded || (!!current.size && current.downloaded < current.size * .02)) ? 0 : null;
   render();
   unlisten?.();
   unlisten = await listen("downloads", (e) => {
     const it = e.payload.find((i) => i.id === id);
-    if (!it) { $("w-close").click(); return; }
+    if (!it) return void close();
+    const now = Date.now();
+    if (activeMs != null && current!.status === "downloading") activeMs += Math.min(2000, now - lastTick);
+    lastTick = now;
     current = it;
     render();
   });
@@ -321,72 +317,75 @@ let layout = "";
 function render() {
   const it = current;
   if (!it) return;
-  const cat = it.category || catOf(it.filename);
-  const pct = it.size ? Math.min(100, (it.downloaded / it.size) * 100) : it.status === "completed" ? 100 : 0;
-  const eta = it.speed > 0 && it.size ? (it.size - it.downloaded) / it.speed : Infinity;
-
-  // One card for every state; only the status line, bar colour, stats and
-  // buttons change, so finishing a download feels like the same window.
-  const state = it.status === "completed" ? "done" : it.status === "error" ? "error" : it.status === "downloading" ? "run" : "paused";
-  const paused = state === "paused";
-  const torrent = Array.isArray(it.torrentFiles);
-  const media = !!it.format || torrent;
-  const showDetails = details && !media && (state === "run" || state === "paused");
-  const key = `${state}:${showDetails}`;
+  const cat = it.category || catOf(it.filename), dir = it.path.replace(/[\\/][^\\/]*$/, "");
+  const state = it.status === "completed" ? "done" : it.status === "error" ? "error" : "live";
+  const torrent = Array.isArray(it.torrentFiles), media = !!it.format || torrent;
+  const names = (sub: string) => `<span class="names num"><b title="${esc(it.filename)}">${esc(it.filename)}</b><small id="p-sub">${sub}</small></span>`;
+  // The name can change once the server has answered.
+  const key = `${state}|${it.filename}|${cat}|${dir}`;
   if (layout !== key) {
+    const focus = !layout.startsWith(state);
     layout = key;
-    const buttons = {
-      run: `<button class="btn" data-a="cancel">Cancel</button><button class="btn" data-a="pause">Pause</button>`,
-      paused: `<button class="btn" data-a="cancel">Cancel</button><button class="btn primary" data-a="resume">Resume</button>`,
-      done: `<button class="btn" data-a="folder">Show in folder</button><button class="btn" data-a="close">Close</button><button class="btn primary" data-a="open">Open</button>`,
-      error: `<button class="btn" data-a="close">Close</button><button class="btn primary" data-a="resume">Retry</button>`,
-    }[state];
-    view.innerHTML = `
-      <div class="d-head">${glyph(cat, it.filename)}<div class="d-name"><b title="${esc(it.filename)}">${esc(it.filename)}</b><div class="d-sub" id="p-sub"></div></div></div>
-      <div class="p-top"><span id="p-left"></span><span class="p-pct" id="p-pct"></span></div>
-      <div class="segbar" id="p-bar"></div>
-      <div class="p-meta" id="p-right"></div>
-      <div class="kv" id="p-kv"></div>
-      ${showDetails ? `<div class="conn"><div class="cscroll"><table class="ctable"><thead><tr><th>Part</th><th>Size</th><th>Received</th><th>Status</th></tr></thead><tbody id="p-rows"></tbody></table></div></div>` : ""}
-      <div class="d-foot">
-        ${!media && (state === "run" || state === "paused") ? `<button class="ghost-btn" data-a="details">${icon(showDetails ? "chevUp" : "chevDown")}${showDetails ? "Hide details" : "Show details"}</button>` : ""}
-        <span class="grow"></span>${buttons}
-      </div>`;
-    fit();
+    if (state === "live") {
+      const facts = torrent ? row("Files", text(it.torrentFiles!.length ? `${it.torrentFiles!.length} selected` : "All")) : media ? row("Quality", text(qualityLabel(it.format))) : row("Resume", text(it.resumable ? "Supported" : "Not supported by this server"));
+      const open = view.querySelector("#p-more")?.classList.contains("on") || false;
+      swap(`${top("")}
+        <div class="filebox tall"><div class="who">${tile(cat)}${names("")}</div><div class="strip" id="p-bar"></div></div>
+        <div class="opts">${row("Save to", text(dir, "path"))}${row("From", text(host(it.url) || (torrent ? "Torrent" : it.url)))}
+          <button type="button" class="morebtn" data-a="details" data-more="p-more" aria-expanded="${open}" aria-controls="p-more">Details ${icon("chevDown")}</button>
+          <div class="unfold${open ? " on" : ""}" id="p-more" ${open ? "" : "inert"}><div>${facts}${row("Address", text(it.url), copyBtn)}
+            ${media ? "" : `<div class="cscroll"><table class="ctable num"><thead><tr><th>Part</th><th>Size</th><th>Received</th><th>Status</th></tr></thead><tbody id="p-rows"></tbody></table></div>`}
+            <button type="button" class="btn quiet stop" data-a="cancel">Cancel download</button></div></div>
+        </div>
+        <div class="two"><button type="button" class="btn" id="p-toggle"></button><button type="button" class="btn" data-a="show">See in SwiftDL</button></div>`);
+    } else if (state === "done") {
+      const secs = activeMs != null && activeMs >= 1000 ? activeMs / 1000 : 0;
+      const stat = (k: string, v: string) => `<span><small>${k}</small>${esc(v)}</span>`;
+      swap(`${top("Download complete")}
+        <div class="filebox tall"><div class="who">${tile(cat, `<span class="badge">${icon("check")}</span>`)}${names(esc(dir))}</div><div class="strip whole"></div></div>
+        <div class="stats num">${stat("Size", bytes(it.size ?? it.downloaded))}${secs ? stat("Time", dur(secs)) + stat("Average speed", speed((it.size ?? it.downloaded) / secs)) : stat("Finished", when(it.completedAt))}</div>
+        <div class="two"><button type="button" class="btn" data-a="folder">${icon("folder")}Show in folder</button><button type="button" class="btn primary" data-a="open">Open</button></div>`);
+      bars(view.querySelector<HTMLElement>(".strip")!, Array(slotCount(it)).fill(1));
+    } else {
+      swap(`${top("Download failed")}
+        <div class="filebox tall error"><div class="who">${tile(cat)}${names("")}</div><div class="strip" id="p-bar"></div></div>
+        <p class="err" id="p-err" role="alert"></p>
+        <div class="two"><button type="button" class="btn" data-a="show">See in SwiftDL</button><button type="button" class="btn primary" data-a="resume">Try again</button></div>`);
+    }
+    if (focus) (view.querySelector<HTMLElement>(".primary") || view.querySelector<HTMLElement>("#p-toggle"))?.focus({ preventScroll: true });
   }
+  if (state === "done") return setTitle("Download complete");
 
-  const dir = it.path.replace(/[\\/][^\\/]*$/, "");
+  const amount = it.size ? `${bytes(it.downloaded)} of ${bytes(it.size)}` : bytes(it.downloaded);
+  bars($("p-bar"), slots(it, slotCount(it)));
+  if (state === "error") {
+    setTitle("Download failed");
+    put($("p-sub"), amount);
+    put($("p-err"), it.error || "Something went wrong.");
+    return;
+  }
+  const running = it.status === "downloading";
   // Every byte is in but the file is still being put together or checked.
-  const finishing = state === "run" && !!it.size && it.downloaded >= it.size;
-  const status = {
-    run: [it.note || (finishing ? "Finishing…" : media ? (it.downloaded ? "Downloading" : "Starting…") : it.connections ? "Downloading" : "Connecting…"), "var(--accent)"],
-    paused: [it.status === "queued" ? "Waiting in queue" : "Paused", "var(--amber)"],
-    done: ["Completed", "var(--green)"],
-    error: [it.error || "Failed", "var(--red)"],
-  }[state];
-  setTitle(state === "done" ? "Download complete" : state === "error" ? "Download failed" : `${Math.floor(pct)}% · ${it.filename}`);
-  $("p-sub").innerHTML = `<span class="st ${state === "error" ? "err" : ""}" title="${esc(status[0])}">${esc(status[0])}</span><span class="from">from ${esc(host(it.url))}</span>`;
-  $("p-pct").textContent = it.size || state === "done" ? `${Math.floor(pct)}%` : "";
+  const finishing = running && !!it.size && it.downloaded >= it.size;
   // Still preparing (fetching the video tools): no numbers to show yet.
-  const preparing = state === "run" && !!it.note && !it.downloaded;
-  $("p-left").textContent = preparing ? "" : state === "done" ? bytes(it.size) : it.size ? `${bytes(it.downloaded)} of ${bytes(it.size)}` : bytes(it.downloaded);
-  const conns = it.connections ? `${it.connections} connection${it.connections === 1 ? "" : "s"}` : "";
-  $("p-right").textContent = state === "run" && !finishing && !preparing ? [speed(it.speed), `${dur(eta)} left`, conns].filter(Boolean).join("   ·   ")
-    : state === "done" ? `Finished ${whenFull(it.completedAt)}` : "";
-  const bar = $("p-bar");
-  bar.className = `segbar ${state} ${!it.size && state === "run" ? "indet" : ""}`;
-  segBar(bar, null, undefined, pct);
-  const row = (k: string, v: string, cls = "") => `<span class="k">${k}</span><span class="v"><span class="${cls}" title="${esc(v)}">${esc(v)}</span></span>`;
-  const kv = row("Location", dir, "path") +
-    (state === "done" ? "" : torrent ? row("Files", it.torrentFiles!.length ? `${it.torrentFiles!.length} selected` : "All") : media ? row("Quality", qualityLabel(it.format)) : row("Resume", it.resumable ? "Supported" : "Not supported by this server")) +
-    row("Address", it.url);
-  if ($("p-kv").innerHTML !== kv) $("p-kv").innerHTML = kv;
+  const preparing = running && !!it.note && !it.downloaded;
+  const eta = running && it.speed > 0 && it.size ? (it.size - it.downloaded) / it.speed : 0;
+  put($("w-title"), !running ? (it.status === "queued" ? "Waiting in line" : "Paused") : finishing ? "Finishing…" : it.speed > 0 ? speed(it.speed) : "Starting…");
+  put($("p-sub"), preparing ? it.note! : finishing ? it.note || amount : [amount, eta ? `${dur(eta)} left` : "", media && it.note ? it.note : ""].filter(Boolean).join(" · "));
+  const box = view.querySelector(".filebox")!;
+  box.classList.toggle("paused", !running);
+  box.classList.toggle("indet", running && !it.size);
+  const toggle = $("p-toggle"), paused = it.status === "paused";
+  toggle.dataset.a = paused ? "resume" : "pause";
+  put(toggle, paused ? "Resume" : "Pause");
+  setTitle(`${it.size ? `${Math.floor(Math.min(100, (it.downloaded / it.size) * 100))}% · ` : ""}${it.filename}`);
 
-  if (showDetails) {
+  const rows = document.getElementById("p-rows");
+  if (rows) {
     const segs = (it.segments || []).filter(([s, , e]) => e > s);
-    $("p-rows").innerHTML = segs.map(([s, p, e], n) => {
+    rows.innerHTML = segs.map(([s, p, e], n) => {
       const done = p >= e;
-      return `<tr class="${done ? "done" : ""}"><td>${n + 1}</td><td>${bytes(e - s)}</td><td>${Math.floor(((p - s) / Math.max(1, e - s)) * 100)}%</td><td>${done ? "Done" : paused ? "Paused" : "Receiving"}</td></tr>`;
+      return `<tr class="${done ? "done" : ""}"><td>${n + 1}</td><td>${bytes(e - s)}</td><td>${Math.floor(((p - s) / (e - s)) * 100)}%</td><td>${done ? "Done" : running ? "Receiving" : it.status === "queued" ? "Waiting" : "Paused"}</td></tr>`;
     }).join("") || `<tr><td colspan="4" class="muted">Parts appear once the download starts.</td></tr>`;
   }
 }
@@ -396,30 +395,55 @@ function qualityLabel(format: string | null) {
   return h ? `${h[1]}p` : /^ba/.test(format || "") ? "Audio only" : /^hls/.test(format || "") ? "Chosen in the browser" : "Best available";
 }
 
+function unfold(id: string, on: boolean) {
+  const box = $(id), button = view.querySelector<HTMLElement>(`[data-more="${id}"]`)!;
+  box.classList.toggle("on", on);
+  box.inert = !on;
+  button.setAttribute("aria-expanded", String(on));
+}
+
 view.addEventListener("click", async (e) => {
-  const b = (e.target as HTMLElement & HTMLInputElement).closest<HTMLElement>("[data-a]");
-  if (!b || !current) return;
+  const b = (e.target as HTMLElement).closest<HTMLElement>("button");
+  if (!b) return;
+  if (b.id === "w-close") return close();
+  if (b.dataset.more) return unfold(b.dataset.more, !$(b.dataset.more).classList.contains("on"));
+  if (b.dataset.a === "copy") {
+    await navigator.clipboard.writeText(b.previousElementSibling!.textContent || "");
+    b.innerHTML = icon("check");
+    setTimeout(() => (b.innerHTML = icon("copy")), 1200);
+    return;
+  }
+  if (!current) return;
   const id = current.id;
   switch (b.dataset.a) {
-    case "details": details = !details; render(); break;
     case "pause": invoke("pause", { ids: [id] }); break;
-    case "resume": layout = ""; invoke("resume", { ids: [id] }); break;
-    case "open": invoke("open_file", { id }); $("w-close").click(); break;
-    case "folder": invoke("open_folder", { id }); break;
-    case "close": $("w-close").click(); break;
+    case "resume": invoke("resume", { ids: [id] }); break;
+    case "open": invoke("open_file", { id }); close(); break;
+    case "folder": invoke("open_folder", { id }); close(); break;
+    case "show": await invoke("show_item", { id }); close(); break;
     case "cancel":
       // Ask twice instead of a second dialog: the button arms for 3 s.
       if (!b.classList.contains("armed")) {
-        b.classList.add("armed"); b.textContent = "Cancel download?";
+        b.classList.add("armed"); b.textContent = "Click again to cancel it";
         clearTimeout(armedTimer);
-        armedTimer = window.setTimeout(() => { b.classList.remove("armed"); b.textContent = "Cancel"; }, 3000);
+        armedTimer = window.setTimeout(() => { b.classList.remove("armed"); b.textContent = "Cancel download"; }, 3000);
       } else {
         await invoke("remove", { ids: [id], deleteFiles: false });
-        $("w-close").click();
+        close();
       }
       break;
   }
 });
+document.addEventListener("keydown", (e) => {
+  const menu = document.querySelector(".dd-menu");
+  if (e.key === "Escape") { if (menu) document.body.click(); else close(); }
+  // Enter answers yes from anywhere but another button.
+  else if (e.key === "Enter" && !menu && !(e.target as HTMLElement).closest("button")) {
+    const yes = view.querySelector<HTMLButtonElement>(".primary:enabled");
+    if (yes) { e.preventDefault(); yes.click(); }
+  }
+});
+document.addEventListener("contextmenu", (e) => { if (!(e.target as HTMLElement).closest("input")) e.preventDefault(); });
 
 // Theme: the saved choice, and any change made in Settings while open.
 invoke("get_state").then((s) => window.setTheme(s.settings.theme)).catch(() => {});

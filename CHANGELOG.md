@@ -17,6 +17,9 @@ uses [Semantic Versioning](https://semver.org/).
 - Each download shows its progress in parts, one per connection. Click a download to open its details in place instead of a side panel.
 - Click a file's icon to select several, instead of a separate Select button.
 - The speed limit is in Settings → Speed; the Network box is gone. The line under the name shows the total speed.
+- New card for downloads from the browser. It opens in the bottom right corner instead of the middle of the screen, starts with just the name, size, quality and folder, and keeps the rest under **More options**. When the file is ready it shows the time and average speed.
+- **See in SwiftDL** on the card opens the main window at that download.
+- Closing the card before downloading cancels it, so there is no separate Cancel button. While downloading, **Cancel download** is under **Details**.
 
 ## [0.6.8] - 2026-12-25
 

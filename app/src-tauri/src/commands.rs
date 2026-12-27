@@ -244,6 +244,20 @@ pub fn show_main(m: Mgr) {
     crate::show_main_window(m.app_handle());
 }
 
+/// "See in SwiftDL" on a download's card.
+#[tauri::command]
+pub fn show_item(m: Mgr, id: u64) {
+    use tauri::Emitter as _;
+    crate::show_main_window(m.app_handle());
+    let _ = m.app_handle().emit_to("main", "reveal", id);
+}
+
+/// Makes a download's card window as tall as its card, keeping its bottom edge.
+#[tauri::command]
+pub fn fit_window(window: tauri::WebviewWindow, height: f64) -> Result<(), String> {
+    crate::windows::fit(&window, height).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub fn integration_status() -> crate::browser::IntegrationStatus {
     crate::browser::status()
