@@ -1,0 +1,21 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "SwiftDL",
+        "width": 860,
+        "height": 560,
+        "minWidth": 640,
+        "minHeight": 440,
+        "center": true,
+        "decorations": false,
+        "shadow": false,
+        "backgroundColor": "#00000000",
+        "visible": false,
+        "transparent": true
+      }
+    ]
+  }
+}
