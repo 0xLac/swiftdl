@@ -6,7 +6,7 @@
 
 ### Every download, at full speed.
 
-The free, open-source download manager for Windows, macOS and Linux.
+A free, open-source IDM alternative for Windows, macOS and Linux.
 
 [![Latest release](https://img.shields.io/github/v/release/harshsinghsv/swiftdl?style=flat-square&color=007aff&label=release)](https://github.com/harshsinghsv/swiftdl/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/harshsinghsv/swiftdl/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/harshsinghsv/swiftdl/actions/workflows/ci.yml)
@@ -232,7 +232,7 @@ When the server limits each connection, which many do, yes, by roughly the numbe
 <details>
 <summary><b>How is it different from IDM?</b></summary>
 
-It's free, open source and runs on Windows, macOS and Linux. It also never merges: download managers like IDM save each part as a separate file and assemble them at the end, which takes time and briefly needs twice the disk space. SwiftDL writes every part straight into the final file.
+It's free, open source and runs on Windows, macOS and Linux. It also never merges: download managers like IDM save each part as a separate file and assemble them at the end, which takes time and briefly needs twice the disk space. SwiftDL writes every part straight into the final file. SwiftDL is an independent project and isn't affiliated with Internet Download Manager.
 </details>
 
 <details>
