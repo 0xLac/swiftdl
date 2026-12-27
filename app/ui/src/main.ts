@@ -1,12 +1,14 @@
 // SwiftDL main window. Talks to the Rust backend through api.ts; opened
 // in a normal browser, mock.ts stands in for the backend.
 
+import "./language";
 import "./styles.css";
 import { invoke, listen, currentWindow, $ } from "./api";
 import type { Item, Settings, IntegrationStatus, BrowserStatus, Incoming, ProbeInfo, Header, Status, Commands, UpdateInfo, PhoneLink } from "./api";
 import { icon, CATS, catOf, catDir, bytes, speed, dur, when, esc, host, defaultCategories, isAbsolute, slots, partCount, bars } from "./util";
 import type { Category } from "./util";
 import { styledSelect } from "./select";
+import { t, tm, rtl, locale, LANGUAGES, isolate } from "./i18n";
 import { calm, wait, glide, enter, leave, settled, reorder, EASE } from "./motion";
 
 const appWindow = currentWindow();
@@ -47,7 +49,6 @@ const eta = (it: Item) => (it.speed > 0 && it.size ? (it.size - it.downloaded) /
 // Place in the waiting line (1 = next).
 const queuePos = (it: Item) => state.items.filter((i) => i.status === "queued").findIndex((i) => i.id === it.id) + 1;
 const isActive = (it: Item) => it.status === "downloading" || it.status === "queued";
-const STATUS: Record<Status, string> = { downloading: "Downloading", queued: "Queued", paused: "Paused", completed: "Completed", error: "Failed" };
 
 // ---------- state ----------
 const HISTORY = 120;
@@ -68,10 +69,10 @@ let missingFetchTimer: number | null = null;
 const settings = (): Settings => state.settings as Settings;
 interface View { name: string; icon: string; test: (i: Item) => boolean }
 const VIEWS: Record<string, View> = {
-  all: { name: "All", icon: "inbox", test: () => true },
-  active: { name: "In progress", icon: "arrowDown", test: (i) => i.status !== "completed" && i.status !== "error" },
-  completed: { name: "Completed", icon: "doneCircle", test: (i) => i.status === "completed" },
-  failed: { name: "Failed", icon: "alert", test: (i) => i.status === "error" },
+  all: { name: t("All"), icon: "inbox", test: () => true },
+  active: { name: t("In progress"), icon: "arrowDown", test: (i) => i.status !== "completed" && i.status !== "error" },
+  completed: { name: t("Completed"), icon: "doneCircle", test: (i) => i.status === "completed" },
+  failed: { name: t("Failed"), icon: "alert", test: (i) => i.status === "error" },
 };
 const byId = (id: number | null) => state.items.find((i) => i.id === id);
 function visible() {
@@ -81,7 +82,7 @@ function visible() {
     (!q || it.filename.toLowerCase().includes(q) || it.url.toLowerCase().includes(q)));
 }
 const GROUPS: [Status, string][] = [
-  ["downloading", "Downloading"], ["queued", "Waiting"], ["paused", "Paused"], ["error", "Failed"], ["completed", "Completed"],
+  ["downloading", t("Downloading")], ["queued", t("Waiting")], ["paused", t("Paused")], ["error", t("Failed")], ["completed", t("Completed")],
 ];
 function grouped(list: Item[]) {
   const sort = settings()?.listSortBy || "date";
@@ -200,7 +201,7 @@ function buildTabs() {
   };
   for (const [k, v] of Object.entries(VIEWS)) add(k, v.name);
   nav.append(document.createElement("hr"));
-  for (const name of Object.keys(CATS)) add(name, name, true);
+  for (const name of Object.keys(CATS)) add(name, t(name), true);
   glide(nav);
   // In a very narrow window the last tabs are off the edge: the wheel reaches them.
   nav.addEventListener("wheel", (e) => { if (!e.deltaX) nav.scrollLeft += e.deltaY; }, { passive: true });
@@ -235,7 +236,7 @@ function fitTabs() {
 let turn = 0;
 async function turnTo(v: string) {
   if (v === tab) return;
-  const my = ++turn, way = ORDER().indexOf(v) > ORDER().indexOf(tab) ? 1 : -1, page = [$("rows"), $("empty")];
+  const my = ++turn, way = ORDER().indexOf(v) > ORDER().indexOf(tab) !== rtl() ? 1 : -1, page = [$("rows"), $("empty")];
   tab = v;
   renderNav();
   if (!calm()) {
@@ -259,20 +260,20 @@ function show(v: string) {
 function renderHeader(list: Item[]) {
   const live = state.items.filter((i) => i.status === "downloading"), waiting = state.items.filter((i) => i.status === "queued").length;
   const total = live.reduce((s, i) => s + (i.speed || 0), 0), lim = state.settings?.speedLimitKib || 0;
-  put($("sub"), (live.length ? `${live.length} downloading${total > 0 ? ` at ${speed(total)}` : ""}` : waiting ? `${waiting} waiting` : "Nothing is downloading")
-    + (lim && live.length ? ` · limited to ${bytes(lim * 1024)}/s` : ""));
+  put($("sub"), (live.length ? (total > 0 ? t("{n} downloading at {speed}", { n: live.length, speed: speed(total) }) : t("{n} downloading", { n: live.length })) : waiting ? t("{n} waiting", { n: waiting }) : t("Nothing is downloading"))
+    + (lim && live.length ? ` · ${t("Speed limit: {speed}", { speed: speed(lim * 1024) })}` : ""));
   // One button: pause while anything is going, resume otherwise.
   const all = $("btn-all"), going = list.some(isActive), can = going || list.some(canResume);
   all.hidden = !can;
-  const label = going ? "Pause all" : "Resume all";
+  const label = going ? t("Pause all") : t("Resume all");
   if (can && all.title !== label) { all.title = label; all.setAttribute("aria-label", label); all.innerHTML = `${icon(going ? "pause" : "play")}<span>${label}</span>`; }
 
   const items = list.filter((i) => state.picked.has(i.id)), n = items.length, bar = $("bulk-bar");
   bar.classList.toggle("on", n > 0); bar.inert = !n;
   document.body.classList.toggle("picking", n > 0);
   if (n) {
-    put($("bulk-count"), `${n} selected`);
-    put($("bulk-all"), n === list.length ? "Select none" : "Select all");
+    put($("bulk-count"), t("{n} selected", { n }));
+    put($("bulk-all"), n === list.length ? t("Select none") : t("Select all"));
     $("bulk-pause").hidden = !items.some(isActive);
     $("bulk-resume").hidden = !items.some(canResume);
     $("bulk-delete").hidden = !items.some((i) => i.status === "completed");
@@ -291,13 +292,13 @@ function renderHeader(list: Item[]) {
 interface Row extends HTMLDivElement { key: string; more: string }
 const rowEls = new Map<number, Row>(), headEls = new Map<string, HTMLDivElement>();
 const ACTION: Record<Status, [string, string, string]> = {
-  downloading: ["pause", "Pause", "pause"], queued: ["pause", "Pause", "pause"], paused: ["play", "Resume", "resume"], error: ["retry", "Retry", "resume"], completed: ["folder", "Show in folder", "folder"],
+  downloading: ["pause", t("Pause"), "pause"], queued: ["pause", t("Pause"), "pause"], paused: ["play", t("Resume"), "resume"], error: ["retry", t("Retry"), "resume"], completed: ["folder", t("Show in folder"), "folder"],
 };
 const slotCount = (it: Item) => partCount(it, settings()?.connections);
 function makeRow(it: Item): Row {
   const el = document.createElement("div") as Row;
   el.dataset.id = String(it.id);
-  el.innerHTML = `<div class="top"><button class="hit" type="button"></button><button class="tile" type="button" title="Select"></button>
+  el.innerHTML = `<div class="top"><button class="hit" type="button"></button><button class="tile" type="button" title="${t("Select")}"></button>
     <span class="names"><b></b><small class="num"></small></span><span class="end num"><b></b><span></span></span><button class="act" type="button"></button></div>
     <div class="strip"></div><div class="more"><div></div></div>`;
   el.key = el.more = "";
@@ -308,20 +309,20 @@ function describe(it: Item): [string, string, string] {
   switch (it.status) {
     case "downloading": {
       const finishing = !!it.size && it.downloaded >= it.size;
-      const what = it.note || (finishing ? "Finishing…" : !it.downloaded && !it.speed ? "Connecting…" : it.size ? `${bytes(it.downloaded)} of ${size}` : `${bytes(it.downloaded)} so far`);
+      const what = tm(it.note) || (finishing ? t("Finishing…") : !it.downloaded && !it.speed ? t("Connecting…") : it.size ? t("{done} of {total}", { done: bytes(it.downloaded), total: size }) : t("{done} so far", { done: bytes(it.downloaded) }));
       const left = eta(it);
-      return [what, it.speed > 0 && !finishing ? speed(it.speed) : "", isFinite(left) && left > 0 ? `${dur(left)} left` : ""];
+      return [what, it.speed > 0 && !finishing ? speed(it.speed) : "", isFinite(left) && left > 0 ? t("{time} left", { time: dur(left) }) : ""];
     }
     case "queued": {
       const at = settings()?.startAt || 0;
-      return [at > Date.now() ? `Starts ${new Date(at).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}` : `Waiting, number ${queuePos(it)} in line`, size, ""];
+      return [at > Date.now() ? t("Starts {time}", { time: new Date(at).toLocaleString(locale(), { weekday: "short", hour: "numeric", minute: "2-digit" }) }) : t("Waiting, number {place} in line", { place: queuePos(it) }), size, ""];
     }
-    case "paused": return [it.downloaded ? `Paused at ${bytes(it.downloaded)}${size ? ` of ${size}` : ""}` : "Paused", size, ""];
+    case "paused": return [it.downloaded ? t("Paused at {done}", { done: size ? t("{done} of {total}", { done: bytes(it.downloaded), total: size }) : bytes(it.downloaded) }) : t("Paused"), size, ""];
     case "error": {
-      const why = it.error || "Failed", done = it.size ? Math.floor((it.downloaded / it.size) * 100) : 0;
-      return [why[0].toUpperCase() + why.slice(1) + (done ? ` · stopped at ${done}%` : ""), size, when(it.addedAt)];
+      const why = tm(it.error) || t("Failed"), done = it.size ? Math.floor((it.downloaded / it.size) * 100) : 0;
+      return [why[0].toUpperCase() + why.slice(1) + (done ? ` · ${t("stopped at {percent}%", { percent: done })}` : ""), size, when(it.addedAt)];
     }
-    default: return [missingIds.has(it.id) ? "This file was moved or deleted" : it.category, size, when(it.completedAt)];
+    default: return [missingIds.has(it.id) ? t("This file was moved or deleted") : t(it.category), size, when(it.completedAt)];
   }
 }
 function updateRow(el: Row, it: Item) {
@@ -334,7 +335,7 @@ function updateRow(el: Row, it: Item) {
   el.className = `item ${it.status}${open ? " open" : ""}${picked ? " sel" : ""}${state.selected === it.id ? " cur" : ""}${missingIds.has(it.id) && it.status === "completed" ? " missing" : ""}${live && !it.size ? " indet" : ""}`;
   const [top, strip, more] = el.children as unknown as HTMLElement[];
   const [hit, tile, names, end, act] = top.children as unknown as HTMLElement[];
-  if (hit.title !== it.filename) { hit.title = it.filename; hit.setAttribute("aria-label", it.filename); tile.setAttribute("aria-label", `Select ${it.filename}`); }
+  if (hit.title !== it.filename) { hit.title = it.filename; hit.setAttribute("aria-label", it.filename); tile.setAttribute("aria-label", t("Select {name}", { name: it.filename })); }
   hit.setAttribute("aria-expanded", String(open));
   tile.setAttribute("aria-pressed", String(picked));
   if (tile.dataset.cat !== it.category) { tile.dataset.cat = it.category; tile.style.setProperty("--c", cat(it).color); tile.innerHTML = icon(cat(it).icon) + icon("check"); }
@@ -354,33 +355,33 @@ function updateDetails(el: Row, box: HTMLElement, it: Item) {
     el.more = key;
     const dir = it.path.replace(/[\\/][^\\/]*$/, "");
     const fact = (k: string, v: string, id = "") => `<span><small>${k}</small><span${id ? ` data-f="${id}"` : ""}>${v}</span></span>`;
-    const main = it.status === "completed" ? ["open", "Open"] : it.status === "error" ? ["resume", "Retry"] : isActive(it) ? ["pause", "Pause"] : ["resume", "Resume"];
+    const main = it.status === "completed" ? ["open", t("Open")] : it.status === "error" ? ["resume", t("Retry")] : isActive(it) ? ["pause", t("Pause")] : ["resume", t("Resume")];
     const locked = it.status === "downloading" || it.status === "completed";
     box.innerHTML = `
       <canvas class="graph" hidden></canvas>
       <div class="opts">
-        ${it.status === "error" ? `<div class="opt wrap"><span>Problem</span><span class="val err">${esc(it.error || "Failed")}</span></div>` : ""}
-        <div class="opt"><span>Saved to</span><button type="button" class="val link" data-ins="folder" title="${esc(it.path)}">${esc(dir)}</button><button type="button" class="act" data-ins="copy-path" title="Copy path" aria-label="Copy path">${icon("copy")}</button></div>
-        <div class="opt"><span>Address</span><span class="val" title="${esc(it.url)}">${esc(it.url)}</span><button type="button" class="act" data-ins="copy" title="Copy link (C)" aria-label="Copy link">${icon("copy")}</button></div>
-        ${queues.length ? `<div class="opt"><span>Queue</span><select class="queue-select" data-queue aria-label="Download queue" ${locked ? "disabled" : ""}><option value="">Default</option>${queues.map((q) => `<option value="${esc(q)}"${q === it.queue ? " selected" : ""}>${esc(q)}</option>`).join("")}</select></div>` : ""}
+        ${it.status === "error" ? `<div class="opt wrap"><span>${t("Problem")}</span><span class="val err">${esc(tm(it.error) || t("Failed"))}</span></div>` : ""}
+        <div class="opt"><span>${t("Saved to")}</span><button type="button" class="val link" data-ins="folder" title="${esc(it.path)}">${esc(dir)}</button><button type="button" class="act" data-ins="copy-path" title="${t("Copy path")}" aria-label="${t("Copy path")}">${icon("copy")}</button></div>
+        <div class="opt"><span>${t("Address")}</span><span class="val" title="${esc(it.url)}">${esc(it.url)}</span><button type="button" class="act" data-ins="copy" title="${t("Copy link")} (C)" aria-label="${t("Copy link")}">${icon("copy")}</button></div>
+        ${queues.length ? `<div class="opt"><span>${t("Queue")}</span><select class="queue-select" data-queue aria-label="${t("Queue")}" ${locked ? "disabled" : ""}><option value="">${t("Default")}</option>${queues.map((q) => `<option value="${esc(q)}"${q === it.queue ? " selected" : ""}>${esc(q)}</option>`).join("")}</select></div>` : ""}
       </div>
       <div class="facts num">
-        ${it.status === "downloading" ? fact(it.torrentFiles ? "Peers" : "Connections", "", "conns") + fact("Fastest", "", "peak") : ""}
-        ${it.status === "completed" ? "" : fact("Pause and resume", it.resumable ? "Yes" : "Not on this server")}
-        ${fact("Added", new Date(it.addedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }))}
-        ${it.completedAt ? fact("Finished", new Date(it.completedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })) : ""}
-        ${it.verified ? fact("Checksum", "SHA-256 matches") : ""}
+        ${it.status === "downloading" ? fact(it.torrentFiles ? t("Peers") : t("Connections"), "", "conns") + fact(t("Fastest"), "", "peak") : ""}
+        ${it.status === "completed" ? "" : fact(t("Pause and resume"), it.resumable ? t("Yes") : t("Not on this server"))}
+        ${fact(t("Added"), new Date(it.addedAt).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" }))}
+        ${it.completedAt ? fact(t("Finished"), new Date(it.completedAt).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" })) : ""}
+        ${it.verified ? fact(t("Checksum"), t("SHA-256 matches")) : ""}
       </div>
       <div class="btns">
         <button type="button" class="btn primary" data-ins="${main[0]}">${main[1]}</button>
-        ${it.status === "error" ? `<button type="button" class="btn" data-ins="browser" title="Open the link in your browser, which downloads it with your own session">Download in browser</button>` : ""}
-        <button type="button" class="btn" data-ins="folder">Show in folder</button>
-        <button type="button" class="btn" data-ins="more">More</button>
-        <span class="grow"></span><button type="button" class="btn quiet" data-ins="remove">Remove</button>
+        ${it.status === "error" ? `<button type="button" class="btn" data-ins="browser" title="${t("Open the link in your browser, which downloads it with your own session")}">${t("Download in browser")}</button>` : ""}
+        <button type="button" class="btn" data-ins="folder">${t("Show in folder")}</button>
+        <button type="button" class="btn" data-ins="more">${t("More")}</button>
+        <span class="grow"></span><button type="button" class="btn quiet" data-ins="remove">${t("Remove")}</button>
       </div>`;
   }
   if (it.status !== "downloading") return;
-  put(box.querySelector("[data-f=conns]"), String((it.torrentFiles ? it.peers : it.connections) || "None yet"));
+  put(box.querySelector("[data-f=conns]"), String((it.torrentFiles ? it.peers : it.connections) || t("None yet")));
   const hist = state.speedHist.get(it.id) || [], graph = box.querySelector<HTMLCanvasElement>(".graph")!;
   put(box.querySelector("[data-f=peak]"), speed(Math.max(0, ...hist)));
   graph.hidden = hist.length < 4 || !hist.some((v) => v > 0);
@@ -393,7 +394,7 @@ function renderList(still: boolean) {
     let h = headEls.get(g.s);
     if (!h) {
       h = document.createElement("div"); h.className = "ghead num";
-      h.innerHTML = `<span>${g.title}</span><span></span>${g.s === "completed" ? `<button type="button" class="btn quiet" data-clear title="Remove finished downloads from the list (the files stay)">Clear</button>` : ""}`;
+      h.innerHTML = `<span>${g.title}</span><span></span>${g.s === "completed" ? `<button type="button" class="btn quiet" data-clear title="${t("Remove finished downloads from the list (the files stay)")}">${t("Clear")}</button>` : ""}`;
       headEls.set(g.s, h);
     }
     put(h.children[1], g.s === "completed" ? `${g.items.length} · ${bytes(g.items.reduce((s, i) => s + (i.size || 0), 0))}` : String(g.items.length));
@@ -413,8 +414,8 @@ function renderList(still: boolean) {
   $("empty").hidden = !none;
   if (none) {
     const q = state.search.trim(), first = !q && !state.items.length;
-    put($("empty-title"), q ? "No results" : first ? "No downloads yet" : "Nothing here");
-    put($("empty-text"), q ? `Nothing matches “${q}”.` : first ? "Paste a link, drop one onto this window, or start a download in your browser." : "Downloads that belong here will show up on their own.");
+    put($("empty-title"), q ? t("Nothing here") : first ? t("No downloads yet") : t("Nothing here"));
+    put($("empty-text"), q ? t("No results for “{text}”", { text: q }) : first ? t("Paste a link, drop one onto this window, or start a download in your browser.") : t("Downloads that belong here will show up on their own."));
     $("empty-actions").hidden = !first;
   }
   scheduleRefreshMissing();
@@ -432,7 +433,7 @@ async function loadIntegration() {
   if (now?.lastSeen && now.lastSeen > before && (!before || $("dlg-ext").open)) {
     const who = now.browsers.filter((x) => x.lastSeen).sort((x, y) => (y.lastSeen || 0) - (x.lastSeen || 0))[0];
     if ($("dlg-ext").open) $("dlg-ext").close();
-    if (loadedOnce) toast(`Connected in ${who?.name || "your browser"}`, "ok");
+    if (loadedOnce) toast(t("Connected in {browser}", { browser: who?.name || "SwiftDL" }), "ok");
   }
   loadedOnce = true;
   renderOnboard();
@@ -448,11 +449,11 @@ function renderOnboard() {
   // Until the extension is on the Chrome Web Store, store buttons would lead
   // to a missing page, so offer the guided manual install instead.
   const actions = i.storeAvailable
-    ? installedBrowsers().slice(0, 3).map((b) => `<button class="link-btn" data-store="${b.id}">Add to ${b.name}</button>`).join("")
-    : `<button class="link-btn" data-guide>Add the extension</button>`;
+    ? installedBrowsers().slice(0, 3).map((b) => `<button class="link-btn" data-store="${b.id}">${t("Add to {browser}", { browser: b.name })}</button>`).join("")
+    : `<button class="link-btn" data-guide>${t("Add the browser extension")}</button>`;
   const html = `<span class="ob-icon">${icon("globe")}</span>
-    <span class="ob-text"><b>Connect your browser</b>Catch downloads automatically and get a download button on videos</span>
-    <span class="ob-actions">${actions}<button class="sq-btn" data-dismiss title="Dismiss">${icon("x")}</button></span>`;
+    <span class="ob-text"><b>${t("Connect your browser")}</b>${t("Catch downloads automatically and get a download button on videos")}</span>
+    <span class="ob-actions">${actions}<button class="sq-btn" data-dismiss title="${t("Dismiss")}">${icon("x")}</button></span>`;
   // innerHTML never reads back identical, so compare with what we wrote last;
   // rebuilding it on every poll replaced the button mid-click.
   if (card.dataset.html !== html) { card.innerHTML = html; card.dataset.html = html; }
@@ -472,11 +473,11 @@ async function openExtensionGuide(browserId?: string) {
   $("ext-path").title = path;
   const b = installedBrowsers().find((x) => x.id === browserId);
   $("ext-step1").innerHTML = ff
-    ? "Firefox: open <code>about:debugging</code>, choose This Firefox, then Load Temporary Add-on and pick <code>manifest.json</code> in the folder below"
-    : `Type <code>${EXT_PAGE[browserId || ""] || "chrome://extensions"}</code> in the address bar${b ? `, or open it in ${b.name}:` : ""}`;
+    ? "Firefox: <code>about:debugging</code> → This Firefox → Load Temporary Add-on → <code>manifest.json</code>"
+    : t("Type {address} in the address bar", { address: `<code>${EXT_PAGE[browserId || ""] || "chrome://extensions"}</code>` });
   const choices = b ? [b] : installedBrowsers().filter((x) => x.id !== "firefox");
-  $("ext-browsers").innerHTML = choices.map((x) => `<button type="button" class="btn sm" data-open-ext="${x.id}"><img class="blogo sm" src="browsers/${x.id}.svg" alt="">Open in ${x.name}</button>`).join("");
-  $("ext-wait").textContent = "Waiting for the extension to connect…";
+  $("ext-browsers").innerHTML = choices.map((x) => `<button type="button" class="btn sm" data-open-ext="${x.id}"><img class="blogo sm" src="browsers/${x.id}.svg" alt="">${t("Open in {browser}", { browser: x.name })}</button>`).join("");
+  $("ext-wait").textContent = t("Waiting for the extension to connect…");
   if (!$("dlg-ext").open) $("dlg-ext").showModal();
   if (b) openExtPage(b.id);
   // Check often while the guide is open, so it notices the connection at once.
@@ -487,13 +488,13 @@ async function openExtensionGuide(browserId?: string) {
   }, 1500);
 }
 async function openExtPage(id: string) {
-  copy($("ext-path").textContent || "", "Folder path copied, paste it into the picker");
+  copy($("ext-path").textContent || "", t("Folder path copied, paste it into the picker"));
   try { await invoke("open_extensions_page", { browser: id }); }
-  catch (e) { toast(esc(String(e)), "err"); }
+  catch (e) { toast(esc(tm(e)), "err"); }
 }
 $("ext-browsers").addEventListener("click", (e) => { const b = target(e).closest<HTMLElement>("[data-open-ext]"); if (b) openExtPage(b.dataset.openExt!); });
 $("ext-copy").innerHTML = icon("copy");
-$("ext-copy").onclick = () => copy($("ext-path").textContent || "", "Folder path copied");
+$("ext-copy").onclick = () => copy($("ext-path").textContent || "", t("Folder path copied"));
 $("ext-open").onclick = () => call("open_extension_folder");
 $("ext-ff-store").onclick = (e) => { e.preventDefault(); openStore("firefox"); };
 $("onboard").addEventListener("click", async (e) => {
@@ -507,27 +508,27 @@ $("onboard").addEventListener("click", async (e) => {
 });
 async function openStore(browser: string) {
   await call("open_store", { browser });
-  toast(browser === "firefox" ? "Opened Firefox Add-ons. Click “Add to Firefox” there." : "Opened the extension page. Click “Add to browser” there.", "ok");
+  toast(t("The extension's page is open. Add it to your browser there."), "ok");
 }
 function renderBrowserPanel() {
   const i = state.integration;
   if (!i) return;
   const store = i.storeAvailable;
-  const hint = "Click Add next to a browser below";
+  const hint = t("Click Add next to a browser below");
   const connected = i.browsers.filter((b) => b.lastSeen).sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
   const logo = (b: BrowserStatus, cls = "") => `<img class="blogo ${cls}" src="browsers/${b.id}.svg" alt="" width="28" height="28">`;
   $("ext-status").innerHTML = connected.length
-    ? `${logo(connected[0])}<div class="sr-text"><b>Connected in ${connected.map((b) => b.name).join(", ").replace(/, ([^,]*)$/, " and $1")}</b><span>Last active ${when(connected[0].lastSeen).toLowerCase()}</span></div>`
-    : `<div class="sr-text"><b>Not connected yet</b><span>${hint}</span></div>`;
+    ? `${logo(connected[0])}<div class="sr-text"><b>${t("Connected in {browser}", { browser: new Intl.ListFormat(locale()).format(connected.map((b) => b.name)) })}</b><span>${t("Last active: {time}", { time: when(connected[0].lastSeen) })}</span></div>`
+    : `<div class="sr-text"><b>${t("Not connected")}</b><span>${hint}</span></div>`;
   const rank = (b: BrowserStatus) => (b.lastSeen ? 2 : b.installed ? 1 : 0);
   $("browser-list").innerHTML = [...i.browsers].sort((a, b) => rank(b) - rank(a)).map((b) => {
-    const sub = b.lastSeen ? `Connected · last active ${when(b.lastSeen).toLowerCase()}`
-      : !b.installed ? "Not installed"
-      : store && b.autoOffer ? "Installed · asks to enable the extension on next start" : "Installed";
+    const sub = b.lastSeen ? `${t("Connected")} · ${when(b.lastSeen)}`
+      : !b.installed ? t("Not installed")
+      : store && b.autoOffer ? t("Installed. Asks to turn on the extension the next time it starts.") : t("Installed");
     return `<div class="set-row">
       ${logo(b, b.installed || b.lastSeen ? "" : "off")}
       <div class="sr-text"><b>${b.name}</b><span>${sub}</span></div>
-      ${!b.lastSeen && b.installed ? `<button type="button" class="btn sm" data-add="${b.id}">Add to ${b.name}</button>` : ""}</div>`;
+      ${!b.lastSeen && b.installed ? `<button type="button" class="btn sm" data-add="${b.id}">${t("Add to {browser}", { browser: b.name })}</button>` : ""}</div>`;
   }).join("");
   $("ext-saveas").hidden = !connected.length;
   // The automatic offer only works once the extension is on the store.
@@ -570,15 +571,15 @@ function finishedToast(it: Item) {
   const el = document.createElement("div"), took = activeMs.get(it.id) || 0;
   el.className = "toast rich";
   el.innerHTML = `<span class="tile" style="--c:${cat(it).color}">${icon(cat(it).icon)}<span class="badge">${icon("check")}</span></span>
-    <span class="names"><b title="${esc(it.filename)}">${esc(it.filename)}</b><small class="num">Finished · ${bytes(it.size)}${took >= 1000 ? ` in ${dur(took / 1000)}` : ""}</small></span>
-    <button type="button" class="act" title="Show in folder" aria-label="Show in folder">${icon("folder")}</button><button type="button" class="btn">Open</button>`;
+    <span class="names"><b title="${esc(it.filename)}">${esc(it.filename)}</b><small class="num">${t("Finished")} · ${bytes(it.size)}${took >= 1000 ? ` · ${dur(took / 1000)}` : ""}</small></span>
+    <button type="button" class="act" title="${t("Show in folder")}" aria-label="${t("Show in folder")}">${icon("folder")}</button><button type="button" class="btn">${t("Open")}</button>`;
   el.querySelector<HTMLElement>(".act")!.onclick = () => act("folder", it);
   el.querySelector<HTMLElement>(".btn")!.onclick = () => act("open", it);
   pushToast(el, 6000);
 }
 /** invoke(), with any error shown as a toast. */
 async function call<K extends keyof Commands>(cmd: K, ...args: Commands[K][0] extends void ? [] : [Commands[K][0]]): Promise<Commands[K][1]> {
-  try { return await invoke(cmd, ...args); } catch (e) { toast(esc(String(e)), "err"); throw e; }
+  try { return await invoke(cmd, ...args); } catch (e) { toast(esc(tm(e)), "err"); throw e; }
 }
 
 // ---------- actions ----------
@@ -606,12 +607,12 @@ function remove(items: Item[]) {
   const commit = () => {
     if (!open) return;
     open = false; unsaved.delete(commit);
-    invoke("remove", { ids, deleteFiles: false }).catch((e) => { ids.forEach((id) => removing.delete(id)); toast(esc(String(e)), "err"); });
+    invoke("remove", { ids, deleteFiles: false }).catch((e) => { ids.forEach((id) => removing.delete(id)); toast(esc(tm(e)), "err"); });
   };
   const timer = setTimeout(commit, UNDO_MS);
   unsaved.add(commit);
-  toast(items.length === 1 ? `Removed ${esc(items[0].filename)}` : `Removed ${items.length} downloads`, "ok", {
-    label: "Undo",
+  toast(items.length === 1 ? t("Removed {name}", { name: esc(items[0].filename) }) : t("Removed {n} downloads", { n: items.length }), "ok", {
+    label: t("Undo"),
     run: async () => {
       if (!open) return;
       open = false; clearTimeout(timer); unsaved.delete(commit);
@@ -627,15 +628,15 @@ addEventListener("pagehide", () => [...unsaved].forEach((commit) => commit()));
 function askDelete(items: Item[]) {
   if (!items.length) return;
   const dlg = $("dlg-delete"), files = items.filter((i) => i.status === "completed").length, rest = items.length - files;
-  put($("del-title"), files === 1 ? "Delete this file?" : `Delete ${files} files?`);
-  put($("del-text"), `${items.length === 1 ? `“${items[0].filename}” will be deleted from your computer` : `${files === 1 ? "The file" : "The files"} will be deleted from your computer`} and removed from SwiftDL.${rest ? ` ${rest} unfinished download${rest === 1 ? "" : "s"} will be cancelled too.` : ""} This can't be undone.`);
-  put($("del-ok"), files === 1 ? "Delete file" : `Delete ${files} files`);
+  put($("del-title"), t("Delete {n} files?", { n: files }));
+  put($("del-text"), [items.length === 1 ? t("“{name}” will be deleted from your computer and removed from SwiftDL.", { name: items[0].filename }) : t("The files will be deleted from your computer and removed from SwiftDL."), rest ? t("{n} unfinished downloads will be cancelled too.", { n: rest }) : "", t("This can't be undone.")].filter(Boolean).join(" "));
+  put($("del-ok"), t("Delete {n} files", { n: files }));
   dlg.returnValue = "";
   dlg.onclose = () => {
     if (dlg.returnValue !== "ok") return;
     call("remove", { ids: items.map((i) => i.id), deleteFiles: true });
     state.picked.clear();
-    toast(items.length === 1 ? "File deleted" : `Deleted ${items.length} downloads`, "ok");
+    toast(t("Deleted {n} files", { n: files }), "ok");
   };
   dlg.showModal();
 }
@@ -645,12 +646,12 @@ const chosen = (): Item[] => (state.picked.size ? visible().filter((i) => state.
 function manyMenu(items: Item[], x: number, y: number) {
   const ids = items.map((i) => i.id);
   showMenu(x, y, [
-    { title: `${items.length} downloads selected` },
-    { icon: "pause", label: `Pause ${items.length}`, run: () => pause(ids) },
-    { icon: "play", label: `Resume ${items.length}`, run: () => resume(ids) },
+    { title: t("{n} selected", { n: items.length }) },
+    { icon: "pause", label: t("Pause"), run: () => pause(ids) },
+    { icon: "play", label: t("Resume"), run: () => resume(ids) },
     "-",
-    { icon: "x", label: `Remove ${items.length}`, keys: ["Del"], run: () => remove(items) },
-    { icon: "trash", label: "Delete files…", danger: true, enabled: items.some((i) => i.status === "completed"), run: () => askDelete(items) },
+    { icon: "x", label: t("Remove"), keys: ["Del"], run: () => remove(items) },
+    { icon: "trash", label: t("Delete files…"), danger: true, enabled: items.some((i) => i.status === "completed"), run: () => askDelete(items) },
   ]);
 }
 function act(name: string, it: Item | null | undefined, anchor?: HTMLElement) {
@@ -661,8 +662,8 @@ function act(name: string, it: Item | null | undefined, anchor?: HTMLElement) {
     case "pause": return pause([it.id]);
     case "resume": return resume([it.id]);
     case "browser": return void call("open_in_browser", { url: it.url });
-    case "copy": return void copy(it.url, "Link copied");
-    case "copy-path": return void copy(it.path, "Path copied");
+    case "copy": return void copy(it.url, t("Link copied"));
+    case "copy-path": return void copy(it.path, t("Path copied"));
     case "remove": return remove([it]);
     case "more": { const r = anchor!.getBoundingClientRect(); return itemMenu(it, r.left, r.top - 8, true); }
   }
@@ -707,31 +708,31 @@ function showMenu(x: number, y: number, entries: MenuLine[], above = false) {
 }
 async function downloadNext(it: Item) {
   const ok = await invoke("download_next", { id: it.id }).catch(() => false);
-  toast(ok ? "Will download next" : "It's not waiting in the queue", ok ? "ok" : undefined);
+  toast(ok ? t("Will download next") : t("It's not waiting in the queue"), ok ? "ok" : undefined);
 }
 // A link that expired: copy the fresh one, then this carries on where it stopped.
 async function replaceLink(it: Item) {
   const url = await readClip();
-  if (!url) return toast("Copy the new link first, then choose this again");
-  try { await invoke("set_url", { id: it.id, url }); toast("Link replaced, resuming", "ok"); }
-  catch (e) { toast(esc(String(e)), "err"); }
+  if (!url) return toast(t("Copy the new link first, then choose this again"));
+  try { await invoke("set_url", { id: it.id, url }); toast(t("Link replaced, resuming"), "ok"); }
+  catch (e) { toast(esc(tm(e)), "err"); }
 }
 function itemMenu(it: Item, x: number, y: number, above = false) {
   showMenu(x, y, [
-    { icon: "open", label: "Open", keys: ["Enter"], enabled: it.status === "completed", run: () => act("open", it) },
-    { icon: "folder", label: "Show in folder", keys: ["O"], run: () => act("folder", it) },
+    { icon: "open", label: t("Open"), keys: ["Enter"], enabled: it.status === "completed", run: () => act("open", it) },
+    { icon: "folder", label: t("Show in folder"), keys: ["O"], run: () => act("folder", it) },
     "-",
-    isActive(it) ? { icon: "pause", label: "Pause", keys: ["Space"], run: () => pause([it.id]) }
-      : { icon: it.status === "error" ? "retry" : "play", label: it.status === "error" ? "Retry" : "Resume", keys: ["Space"], enabled: it.status !== "completed", run: () => resume([it.id]) },
-    { icon: "retry", label: "Start over", enabled: it.status === "error" && !it.format && !it.torrentFiles, run: () => restart([it.id]) },
-    { icon: "play", label: "Download next", enabled: it.status === "queued", run: () => downloadNext(it) },
-    { icon: "open", label: "Download in browser", enabled: it.status === "error", run: () => act("browser", it) },
-    { icon: "link", label: "Replace link from clipboard", enabled: it.status === "error" || it.status === "paused", run: () => replaceLink(it) },
-    { icon: "link", label: "Copy link", keys: ["C"], run: () => act("copy", it) },
+    isActive(it) ? { icon: "pause", label: t("Pause"), keys: ["Space"], run: () => pause([it.id]) }
+      : { icon: it.status === "error" ? "retry" : "play", label: it.status === "error" ? t("Retry") : t("Resume"), keys: ["Space"], enabled: it.status !== "completed", run: () => resume([it.id]) },
+    { icon: "retry", label: t("Start over"), enabled: it.status === "error" && !it.format && !it.torrentFiles, run: () => restart([it.id]) },
+    { icon: "play", label: t("Download next"), enabled: it.status === "queued", run: () => downloadNext(it) },
+    { icon: "open", label: t("Download in browser"), enabled: it.status === "error", run: () => act("browser", it) },
+    { icon: "link", label: t("Replace link from clipboard"), enabled: it.status === "error" || it.status === "paused", run: () => replaceLink(it) },
+    { icon: "link", label: t("Copy link"), keys: ["C"], run: () => act("copy", it) },
     "-",
-    { icon: "check", label: state.picked.has(it.id) ? "Unselect" : "Select", run: () => { if (state.picked.has(it.id)) state.picked.delete(it.id); else state.picked.add(it.id); render(); } },
-    { icon: "x", label: "Remove", keys: ["Del"], run: () => remove([it]) },
-    { icon: "trash", label: "Delete file…", danger: true, enabled: it.status === "completed", run: () => askDelete([it]) },
+    { icon: "check", label: state.picked.has(it.id) ? t("Unselect") : t("Select"), run: () => { if (state.picked.has(it.id)) state.picked.delete(it.id); else state.picked.add(it.id); render(); } },
+    { icon: "x", label: t("Remove"), keys: ["Del"], run: () => remove([it]) },
+    { icon: "trash", label: t("Delete file…"), danger: true, enabled: it.status === "completed", run: () => askDelete([it]) },
   ], above);
 }
 document.addEventListener("mousedown", (e) => { if (!target(e).closest<HTMLElement>("#menu") && !target(e).closest<HTMLElement>("[data-ins=more], #btn-sort")) $("menu").hidden = true; });
@@ -770,7 +771,7 @@ $("rows").addEventListener("change", async (e) => {
   const input = target(e) as HTMLSelectElement, it = byId(Number(input.closest<HTMLElement>(".item")?.dataset.id));
   if (!("queue" in input.dataset) || !it) return;
   try { await invoke("set_queue", { id: it.id, queue: input.value }); }
-  catch (error) { toast(esc(String(error)), "err"); input.value = it.queue; }
+  catch (error) { toast(esc(tm(error)), "err"); input.value = it.queue; }
 });
 $("rows").addEventListener("contextmenu", (e) => {
   const r = target(e).closest<HTMLElement>(".item"), it = r ? byId(Number(r.dataset.id)) : undefined;
@@ -795,7 +796,7 @@ const sortBy = (v: string) => { if (["date", "name", "size"].includes(v) && sett
 $("sort-list").addEventListener("click", (e) => { const b = target(e).closest<HTMLElement>("[data-v]"); if (b) sortBy(b.dataset.v!); });
 $("btn-sort").onclick = () => {
   const r = $("btn-sort").getBoundingClientRect();
-  showMenu(r.right - 220, r.bottom + 6, [{ title: "Sort by" }, ...["name", "date", "size"].map((v): MenuEntry => ({ label: v[0].toUpperCase() + v.slice(1), checked: v === (settings().listSortBy || "date"), run: () => sortBy(v) }))]);
+  showMenu(rtl() ? r.left : r.right - 220, r.bottom + 6, [{ title: t("Sort by") }, ...["name", "date", "size"].map((v): MenuEntry => ({ label: { name: t("Name"), date: t("Date"), size: t("Size") }[v]!, checked: v === (settings().listSortBy || "date"), run: () => sortBy(v) }))]);
 };
 $("q").addEventListener("input", () => { state.search = $("q").value; render(); });
 $("q").addEventListener("keydown", (e) => {
@@ -817,7 +818,7 @@ for (const [id, close] of [["dlg-add", () => leave($("dlg-add"))], ["dlg-setting
 
 async function setLimit(k: number) {
   await saveSettings({ ...settings(), speedLimitKib: k });
-  toast(k ? `Speed limited to ${bytes(k * 1024)}/s` : "Speed limit removed", "ok");
+  toast(k ? t("Speed limit: {speed}", { speed: speed(k * 1024) }) : t("Speed limit removed"), "ok");
 }
 
 document.addEventListener("keydown", (e) => {
@@ -909,23 +910,23 @@ function paletteItems(q: string): PalLine[] {
   const match = (s: string) => !q || s.toLowerCase().includes(q);
   const out: PalLine[] = [];
   const actions: PalItem[] = [
-    { icon: "plus", label: "New download", keys: ["Ctrl", "N"], run: () => openComposer() },
-    { icon: "pause", label: "Pause all downloads", run: () => pause(state.items.filter(isActive).map((i) => i.id)) },
-    { icon: "play", label: "Resume all downloads", run: () => resume(state.items.filter((i) => i.status === "paused" || i.status === "error").map((i) => i.id)) },
-    ...LIMITS.map((k): PalItem => ({ icon: "gauge", label: k ? `Limit speed to ${bytes(k * 1024)}/s` : "Remove speed limit", run: () => setLimit(k) })),
-    { icon: "settings", label: "Open settings", keys: ["Ctrl", ","], run: () => openSettings() },
-    { icon: "globe", label: "Set up browser extension", run: () => openExtensionGuide() },
+    { icon: "plus", label: t("New download"), keys: ["Ctrl", "N"], run: () => openComposer() },
+    { icon: "pause", label: t("Pause all"), run: () => pause(state.items.filter(isActive).map((i) => i.id)) },
+    { icon: "play", label: t("Resume all"), run: () => resume(state.items.filter((i) => i.status === "paused" || i.status === "error").map((i) => i.id)) },
+    ...LIMITS.map((k): PalItem => ({ icon: "gauge", label: k ? t("Speed limit: {speed}", { speed: speed(k * 1024) }) : t("Remove speed limit"), run: () => setLimit(k) })),
+    { icon: "settings", label: t("Open settings"), keys: ["Ctrl", ","], run: () => openSettings() },
+    { icon: "globe", label: t("Add the browser extension"), run: () => openExtensionGuide() },
   ].filter((a) => match(a.label));
   const views: PalItem[] = [
-    ...Object.entries(VIEWS).map(([k, v]): PalItem => ({ icon: v.icon, label: `Go to ${v.name}`, run: () => show(k) })),
-    ...Object.keys(CATS).map((c): PalItem => ({ type: c, label: `Go to ${c}`, run: () => show(c) })),
+    ...Object.entries(VIEWS).map(([k, v]): PalItem => ({ icon: v.icon, label: t("Go to {name}", { name: v.name }), run: () => show(k) })),
+    ...Object.keys(CATS).map((c): PalItem => ({ type: c, label: t("Go to {name}", { name: t(c) }), run: () => show(c) })),
   ].filter((a) => match(a.label));
   const dls = state.items.filter((i) => q && (i.filename.toLowerCase().includes(q) || i.url.toLowerCase().includes(q))).slice(0, 8)
-    .map((i): PalItem => ({ status: i, label: i.filename, sub: STATUS[i.status], run: () => { reveal(i.id); if (state.open !== i.id) toggleOpen(i.id); } }));
-  if (dls.length) out.push({ title: "Downloads" }, ...dls);
-  if (actions.length) out.push({ title: "Actions" }, ...actions);
-  if (views.length && q) out.push({ title: "Navigation" }, ...views);
-  else if (!q) out.push({ title: "Navigation" }, ...views.slice(0, 4));
+    .map((i): PalItem => ({ status: i, label: i.filename, sub: GROUPS.find(([s]) => s === i.status)![1], run: () => { reveal(i.id); if (state.open !== i.id) toggleOpen(i.id); } }));
+  if (dls.length) out.push({ title: t("Downloads") }, ...dls);
+  if (actions.length) out.push({ title: t("Actions") }, ...actions);
+  if (views.length && q) out.push({ title: t("Navigation") }, ...views);
+  else if (!q) out.push({ title: t("Navigation") }, ...views.slice(0, 4));
   return out;
 }
 function renderPalette() {
@@ -939,7 +940,7 @@ function renderPalette() {
     n++;
     const ic = i.status ? statusIcon(i.status) : i.type ? typeIcon(i.type) : icon(i.icon || "file");
     return `<button class="pal-item ${n === pal.sel ? "on" : ""}" data-n="${n}"><span class="pi-ic">${ic}</span><span class="pi-label">${esc(i.label)}${i.sub ? `<span class="pi-sub">${i.sub}</span>` : ""}</span>${i.keys ? `<span class="pi-right">${i.keys.map((k) => `<kbd>${k}</kbd>`).join("")}</span>` : ""}</button>`;
-  }).join("") : `<div class="pal-empty">No results for “${esc(q)}”</div>`;
+  }).join("") : `<div class="pal-empty">${t("No results for “{text}”", { text: esc(q) })}</div>`;
   $("pal-list").querySelector(".pal-item.on")?.scrollIntoView({ block: "nearest" });
 }
 function openPalette() {
@@ -1004,7 +1005,7 @@ const readClip = (): Promise<string | undefined> => (navigator.clipboard?.readTe
 function setState(kind: "idle" | "loading" | "error" | "done", msg = "") {
   const el = $("add-state");
   el.className = `comp-state ${kind === "error" ? "err" : ""}`;
-  el.innerHTML = kind === "loading" ? `<span class="spinner"></span>Checking the file…` : kind === "error" ? `${icon("alert")}<span>${esc(msg)}</span>` : kind === "idle" ? "You'll see the file's name and size before anything downloads." : "";
+  el.innerHTML = kind === "loading" ? `<span class="spinner"></span>${t("Checking the file…")}` : kind === "error" ? `${icon("alert")}<span>${esc(msg)}</span>` : kind === "idle" ? t("You'll see the file's name and size before anything downloads.") : "";
   el.hidden = kind === "done";
   $("add-start").disabled = $("add-later").disabled = kind !== "done";
   $("add-paste").hidden = !!$("add-url").value;
@@ -1017,7 +1018,7 @@ function setInfo(info: ProbeInfo | null) {
   if (!info) return;
   $("add-filename").value = info.filename;
   $("add-type").value = info.category;
-  put($("add-sub"), [info.size != null ? bytes(info.size) : "Unknown size", host($("add-url").value), info.resumable ? "can pause and resume" : "can't pause and resume"].filter(Boolean).join(" · "));
+  put($("add-sub"), [info.size != null ? bytes(info.size) : t("Unknown size"), host($("add-url").value), info.resumable ? t("can pause and resume") : t("can't pause and resume")].filter(Boolean).map(isolate).join(" · "));
   if (!add.dirTouched) setAddDir(info.dir);
   setAddType(info.category);
 }
@@ -1032,7 +1033,7 @@ for (const id of ["add-mirrors", "add-sum"]) $(id).addEventListener("input", () 
 async function probe() {
   const url = $("add-url").value.trim();
   setInfo(null);
-  if (!/^(https?:\/\/|ftp:\/\/|magnet:\?)\S+/i.test(url)) { add.seq++; if (url) setState("error", "Paste a web link (http://, https:// or ftp://) or a magnet link"); else setState("idle"); return; }
+  if (!/^(https?:\/\/|ftp:\/\/|magnet:\?)\S+/i.test(url)) { add.seq++; if (url) setState("error", t("Paste a web link (http://, https:// or ftp://) or a magnet link")); else setState("idle"); return; }
   // A playlist page: choose which videos, and video or audio.
   if (await invoke("is_playlist_url", { url }).catch(() => false)) {
     $("dlg-add").close();
@@ -1045,8 +1046,8 @@ async function probe() {
       const [name, n] = await invoke("add_metalink", { url });
       $("dlg-add").close();
       if (state.view !== "all" && state.view !== "active") show("all");
-      toast(`Downloading ${esc(name)} from ${n} address${n === 1 ? "" : "es"}`, "dl");
-    } catch (e) { setState("error", `Couldn't read that Metalink: ${e}`); }
+      toast(t("Downloading {name}", { name: esc(name) }) + (n > 1 ? ` (${n})` : ""), "dl");
+    } catch (e) { setState("error", t("Couldn't read that link: {error}", { error: tm(e) })); }
     return;
   }
   const seq = ++add.seq;
@@ -1073,7 +1074,7 @@ async function probe() {
     setState("done");
   } catch (e) {
     if (seq !== add.seq) return;
-    setState("error", `Couldn't reach that link: ${e}`);
+    setState("error", t("Couldn't read that link: {error}", { error: tm(e) }));
   }
 }
 // ---------- playlists ----------
@@ -1085,22 +1086,22 @@ function renderPlaylist() {
   $("pl-list").innerHTML = pl.items.map((f) => `<label class="grab-row"><input type="checkbox" data-u="${esc(f.url)}"${pl.picked.has(f.url) ? " checked" : ""}><span class="gn" title="${esc(f.title)}">${esc(f.title)}</span><span class="gh">${length(f.duration)}</span></label>`).join("");
   const n = pl.picked.size;
   $("pl-go").disabled = !n;
-  $("pl-go").textContent = n ? `Download ${n} video${n === 1 ? "" : "s"}` : "Download";
-  $("pl-all").textContent = pl.items.length && pl.picked.size === pl.items.length ? "Select none" : "Select all";
+  $("pl-go").textContent = n ? t("Download {n} videos", { n }) : t("Download");
+  $("pl-all").textContent = pl.items.length && pl.picked.size === pl.items.length ? t("Select none") : t("Select all");
 }
 async function openPlaylist(url: string) {
   pl.items = []; pl.picked.clear(); pl.mode = "high";
   $("pl-title").textContent = "";
-  $("pl-state").textContent = "Reading the playlist…";
+  $("pl-state").textContent = t("Reading the page…");
   renderPlaylist();
   enter($("dlg-playlist"));
   try {
     const info = await invoke("probe_playlist", { url });
     pl.items = info.entries; pl.picked = new Set(info.entries.map((e) => e.url));
     $("pl-title").textContent = info.title;
-    $("pl-state").textContent = `${info.entries.length} videos`;
+    $("pl-state").textContent = t("{n} videos", { n: info.entries.length });
     renderPlaylist();
-  } catch (e) { $("pl-state").textContent = `Couldn't read that playlist: ${e}`; }
+  } catch (e) { $("pl-state").textContent = t("Couldn't read that link: {error}", { error: tm(e) }); }
 }
 $("pl-x").onclick = () => leave($("dlg-playlist"));
 $("pl-chips").addEventListener("click", (e) => { const b = target(e).closest<HTMLElement>("[data-m]"); if (b) { pl.mode = b.dataset.m!; renderPlaylist(); } });
@@ -1111,7 +1112,7 @@ $("pl-go").onclick = async () => {
   const n = await invoke("add_playlist", { entries, mode: pl.mode }).catch(() => 0);
   $("dlg-playlist").close();
   if (state.view !== "all" && state.view !== "active") show("all");
-  toast(`Adding ${n} download${n === 1 ? "" : "s"}`, "dl");
+  toast(t("Adding {n} downloads", { n }), "dl");
 };
 
 // ---------- find files on a page ----------
@@ -1126,28 +1127,28 @@ function grabVisible(): Found[] {
 function renderGrab() {
   const list = grabVisible();
   const cats = ["File", ...Object.keys(CATS).filter((c) => c !== "Other" && grab.all.some((f) => looksLikeFile(f.name) && catOf(f.name, state.settings?.categories) === c)), "All"];
-  $("grab-chips").innerHTML = cats.map((c) => `<button type="button" class="chip${c === grab.cat ? " on" : ""}" data-c="${c}" aria-pressed="${c === grab.cat}"><span>${c === "File" ? "All files" : c === "All" ? "Every link" : c}</span></button>`).join("");
-  $("grab-list").innerHTML = list.map((f) => `<label class="grab-row"><input type="checkbox" data-u="${esc(f.url)}"${grab.picked.has(f.url) ? " checked" : ""}><span class="gn" title="${esc(f.url)}">${esc(f.name || f.url)}</span><span class="gh">${esc(host(f.url))}</span></label>`).join("") || `<p class="muted" style="padding:10px 12px">Nothing here.</p>`;
+  $("grab-chips").innerHTML = cats.map((c) => `<button type="button" class="chip${c === grab.cat ? " on" : ""}" data-c="${c}" aria-pressed="${c === grab.cat}"><span>${c === "File" ? t("All files") : c === "All" ? t("Every link") : t(c)}</span></button>`).join("");
+  $("grab-list").innerHTML = list.map((f) => `<label class="grab-row"><input type="checkbox" data-u="${esc(f.url)}"${grab.picked.has(f.url) ? " checked" : ""}><span class="gn" title="${esc(f.url)}">${esc(f.name || f.url)}</span><span class="gh">${esc(host(f.url))}</span></label>`).join("") || `<p class="muted" style="padding:10px 12px">${t("Nothing here")}</p>`;
   const n = grab.picked.size;
-  if (grab.all.length) $("grab-state").textContent = `${list.length} shown · ${n} selected`;
+  if (grab.all.length) $("grab-state").textContent = `${t("{n} files", { n: list.length })} · ${t("{n} selected", { n })}`;
   $("grab-go").disabled = !n;
-  $("grab-go").textContent = n ? `Download ${n} file${n === 1 ? "" : "s"}` : "Download";
-  $("grab-all").textContent = list.length && list.every((f) => grab.picked.has(f.url)) ? "Select none" : "Select all";
+  $("grab-go").textContent = n ? t("Download {n} files", { n }) : t("Download");
+  $("grab-all").textContent = list.length && list.every((f) => grab.picked.has(f.url)) ? t("Select none") : t("Select all");
 }
 let grabRequest = 0;
 async function loadGrab() {
   const request = ++grabRequest;
   const url = $("grab-url").value.trim();
   if (!/^https?:\/\//i.test(url)) return;
-  $("grab-state").textContent = "Reading the page…";
+  $("grab-state").textContent = t("Reading the page…");
   try {
     const found = await invoke("grab_page", { url });
     if (request !== grabRequest) return;
     grab.all = found;
     grab.picked.clear();
-    $("grab-state").textContent = grab.all.length ? `${grabVisible().length} files on this page` : "No links found on this page";
+    $("grab-state").textContent = grab.all.length ? t("{n} files", { n: grabVisible().length }) : t("No links found on this page");
     renderGrab();
-  } catch (e) { if (request === grabRequest) $("grab-state").textContent = `Couldn't read that page: ${e}`; }
+  } catch (e) { if (request === grabRequest) $("grab-state").textContent = t("Couldn't read that link: {error}", { error: tm(e) }); }
 }
 $("add-grab").onclick = () => {
   const url = $("add-url").value.trim();
@@ -1169,7 +1170,7 @@ $("grab-go").onclick = async () => {
   const n = await invoke("add_links", { text: [...grab.picked].join("\n") }).catch(() => 0);
   $("dlg-grab").close();
   if (state.view !== "all" && state.view !== "active") show("all");
-  toast(`Adding ${n} download${n === 1 ? "" : "s"}`, "dl");
+  toast(t("Adding {n} downloads", { n }), "dl");
 };
 
 function openLinkReview(urls: string[]) {
@@ -1181,7 +1182,7 @@ function openLinkReview(urls: string[]) {
   grab.picked = new Set(urls);
   grab.cat = "All";
   grab.q = "";
-  $("grab-state").textContent = `${urls.length} link${urls.length === 1 ? "" : "s"} ready to review`;
+  $("grab-state").textContent = t("{n} links ready to review", { n: urls.length });
   renderGrab();
   if (!$("dlg-grab").open) enter($("dlg-grab"));
   $("grab-filter").focus();
@@ -1193,7 +1194,7 @@ $("add-url").addEventListener("paste", (e) => {
   if (!/\s/.test(text.trim()) && !/\[\d+-\d+\]/.test(text)) return;
   e.preventDefault();
   const urls = expandPastedLinks(text);
-  if (!urls.length) return toast("No links found in what you pasted", "err");
+  if (!urls.length) return toast(t("No links found in what you pasted"), "err");
   openLinkReview(urls);
 });
 $("add-url").addEventListener("input", () => { clearTimeout(add.timer); add.timer = window.setTimeout(probe, 400); });
@@ -1201,7 +1202,7 @@ $("add-folder").onclick = async () => {
   const dir = await call("pick_folder", { start: add.dir || null });
   if (dir) { add.dirTouched = true; setAddDir(dir); }
 };
-$("add-paste").onclick = async () => { const u = await readClip(); if (u) { $("add-url").value = u; probe(); } else setState("error", "There is no link on the clipboard"); };
+$("add-paste").onclick = async () => { const u = await readClip(); if (u) { $("add-url").value = u; probe(); } else setState("error", t("There is no link on the clipboard")); };
 $("add-x").onclick = () => leave($("dlg-add"));
 $("dlg-add").addEventListener("mousedown", (e) => { if (e.target === $("dlg-add") && !add.info) void leave($("dlg-add")); });
 $("add-later").onclick = () => submitAdd(false);
@@ -1214,17 +1215,17 @@ async function submitAdd(start: boolean) {
   const sum = $("add-sum").value.trim().toLowerCase(), mirrors = $("add-mirrors").value.split(/[\s,]+/).filter(Boolean);
   const bad = (id: string, why: string) => { more(true); $(id).classList.add("bad"); $(id).title = why; $(id).focus(); };
   if (sum && !/^[a-f0-9]{64}$/.test(sum)) return bad("add-sum", "A SHA-256 is 64 letters and digits");
-  if (mirrors.some((m) => !/^https?:\/\/\S+$/i.test(m))) return bad("add-mirrors", "Mirrors are http(s) links, separated by spaces or commas");
+  if (mirrors.some((m) => !/^https?:\/\/\S+$/i.test(m))) return bad("add-mirrors", t("Mirrors are http(s) links, separated by spaces or commas."));
   $("add-start").disabled = $("add-later").disabled = true;
   let id: number;
   try {
     id = await invoke("add_download", { req: { url: $("add-url").value.trim(), filename, dir: add.dir || settings().downloadDir, headers: add.headers, start, checksum: sum || null, mirrors } });
     ingest((await invoke("get_state")).items);
-  } catch (e) { setState("error", `Couldn't add the download: ${e}`); $("add-start").disabled = $("add-later").disabled = false; return; }
+  } catch (e) { setState("error", t("Couldn't add the download: {error}", { error: tm(e) })); $("add-start").disabled = $("add-later").disabled = false; return; }
   // The window shrinks into the row it just made.
   reveal(id);
   void leave($("dlg-add"), rowEls.get(id));
-  if (!start) toast(`${esc(filename)} saved for later`, "ok");
+  if (!start) toast(t("{name} saved for later", { name: esc(filename) }), "ok");
 }
 function nextPending() {
   if ($("dlg-add").open) return;
@@ -1248,7 +1249,7 @@ $("set-sponsor").addEventListener("click", (e) => { const b = target(e).closest<
 function renderVideoDef() { $("set-videodef").querySelectorAll<HTMLElement>("[data-v]").forEach((b) => b.classList.toggle("on", b.dataset.v === setVideoDef)); }
 $("set-videodef").addEventListener("click", (e) => { const b = target(e).closest<HTMLElement>("[data-v]"); if (b) { setVideoDef = b.dataset.v!; renderVideoDef(); } });
 // The local API needs a secret: make one when it is turned on without one.
-const apiHint = () => { $("set-api-hint").textContent = `Web remote: http://127.0.0.1:${$("set-api-port").value || 6800}   ·   For tools: /jsonrpc`; };
+const apiHint = () => { $("set-api-hint").textContent = `${t("Web remote")}: http://127.0.0.1:${$("set-api-port").value || 6800} · /jsonrpc`; };
 $("set-api").addEventListener("change", () => {
   if ($("set-api").checked && !$("set-api-secret").value.trim()) {
     $("set-api-secret").value = [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -1285,7 +1286,7 @@ function nextTime(hhmm: string): number {
 function renderStartAt() {
   const on = setStartAt > Date.now();
   $("set-startat").value = on ? new Date(setStartAt).toTimeString().slice(0, 5) : "";
-  $("set-startat-hint").textContent = on ? `Downloads wait until ${new Date(setStartAt).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })}` : "Downloads wait until this time, once";
+  $("set-startat-hint").textContent = on ? t("Downloads wait until {time}", { time: new Date(setStartAt).toLocaleString(locale(), { weekday: "short", hour: "2-digit", minute: "2-digit" }) }) : t("Downloads wait until this time, once");
 }
 $("set-startat").addEventListener("change", () => { setStartAt = $("set-startat").value ? nextTime($("set-startat").value) : 0; renderStartAt(); });
 $("set-startat-clear").addEventListener("click", () => { setStartAt = 0; renderStartAt(); });
@@ -1346,7 +1347,7 @@ function openSettings(tab = "general") {
   setUpdateInterval = UPDATE_INTERVALS.includes(s.updateIntervalHours) ? s.updateIntervalHours : 12;
   renderUpdateInterval();
   $("set-check-update").disabled = checking || installBusy();
-  setUpdateStatus(checking ? "Checking…" : s.skippedUpdateVersion ? `Version ${s.skippedUpdateVersion} is skipped. Check for updates to look again.` : `You have version ${state.version}.`);
+  setUpdateStatus(checking ? t("Checking…") : s.skippedUpdateVersion ? t("Version {version} is skipped. Check for updates to look again.", { version: s.skippedUpdateVersion }) : t("You have version {version}.", { version: state.version }));
   $("set-api").checked = s.apiEnabled;
   $("set-api-port").value = String(s.apiPort || 6800);
   $("set-api-secret").value = s.apiSecret || "";
@@ -1355,6 +1356,7 @@ function openSettings(tab = "general") {
   $("set-offer").checked = s.offerExtension;
   $("set-progress-win").checked = s.showProgressWindow;
   $("set-tray").checked = s.closeToTray;
+  $("set-lang").value = s.language || "auto";
   loadIntegration();
   $("set-conns").value = String(s.connections);
   $("set-concurrent").value = String(s.maxConcurrent);
@@ -1366,7 +1368,7 @@ function openSettings(tab = "general") {
 }
 function renderLimits() {
   const box = $("set-limits");
-  if (!box.querySelector("[data-k]")) box.insertAdjacentHTML("beforeend", LIMITS.map((k) => `<button type="button" data-k="${k}">${k ? bytes(k * 1024) + "/s" : "None"}</button>`).join(""));
+  if (!box.querySelector("[data-k]")) box.insertAdjacentHTML("beforeend", LIMITS.map((k) => `<button type="button" data-k="${k}">${k ? speed(k * 1024) : t("None")}</button>`).join(""));
   box.querySelectorAll<HTMLElement>("[data-k]").forEach((b) => b.classList.toggle("on", Number(b.dataset.k) === setLimitKib));
   const c = $("set-limit-custom");
   if (document.activeElement !== c) c.value = LIMITS.includes(setLimitKib) ? "" : String(setLimitKib);
@@ -1399,17 +1401,17 @@ let setCats: Category[] = [];
 const parseExts = (v: string) => [...new Set(v.split(/[\s,;]+/).map((e) => e.trim().replace(/^\*?\./, "").toLowerCase()).filter(Boolean))];
 function catsSummary() {
   const changed = JSON.stringify(setCats) !== JSON.stringify(defaultCategories());
-  $("set-cats-sum").textContent = changed ? "Your own folders and file types" : "Folders and file types for each category";
+  $("set-cats-sum").textContent = changed ? t("Your own folders and file types") : t("Folders and file types for each category");
 }
 function renderCats() {
   $("set-cats").innerHTML = setCats.map((c, i) => `<div class="cat-row">
-    <span class="cat-name"><i style="background:${(CATS[c.name] || CATS.Other).color}"></i>${esc(c.name)}</span>
-    <span class="cat-folder"><input class="txt" data-i="${i}" data-f="folder" value="${esc(c.folder)}" placeholder="Download folder" spellcheck="false" autocomplete="off" title="${esc(c.folder)}"><button type="button" class="sq-btn" data-pick="${i}" title="Choose a folder">${icon("folder")}</button></span>
-    <input class="txt" data-i="${i}" data-f="ext" value="${esc(c.extensions.join(", "))}" placeholder="None" spellcheck="false" autocomplete="off">
+    <span class="cat-name"><i style="background:${(CATS[c.name] || CATS.Other).color}"></i>${esc(t(c.name))}</span>
+    <span class="cat-folder"><input class="txt" data-i="${i}" data-f="folder" value="${esc(c.folder)}" placeholder="${t("Download folder")}" spellcheck="false" autocomplete="off" title="${esc(c.folder)}"><button type="button" class="sq-btn" data-pick="${i}" title="${t("Choose a folder")}">${icon("folder")}</button></span>
+    <input class="txt" data-i="${i}" data-f="ext" value="${esc(c.extensions.join(", "))}" placeholder="${t("None")}" spellcheck="false" autocomplete="off">
   </div>`).join("");
   catsSummary();
 }
-$("set-cats-edit").onclick = () => { const p = $("set-cats-panel"); p.hidden = !p.hidden; $("set-cats-edit").textContent = p.hidden ? "Edit…" : "Done"; };
+$("set-cats-edit").onclick = () => { const p = $("set-cats-panel"); p.hidden = !p.hidden; $("set-cats-edit").textContent = p.hidden ? t("Edit…") : t("Done"); };
 $("set-cats-reset").onclick = () => { setCats = defaultCategories(); renderCats(); };
 $("set-cats").addEventListener("input", (e) => {
   const t = target(e) as HTMLInputElement;
@@ -1421,17 +1423,17 @@ $("set-cats").addEventListener("input", (e) => {
 });
 // Leaving a file-types box: take its extensions out of the other categories.
 $("set-cats").addEventListener("change", (e) => {
-  const t = target(e) as HTMLInputElement;
-  if (t.dataset.f !== "ext") return;
-  const c = setCats[Number(t.dataset.i)];
+  const box = target(e) as HTMLInputElement;
+  if (box.dataset.f !== "ext") return;
+  const c = setCats[Number(box.dataset.i)];
   const moved: string[] = [];
   for (const o of setCats) {
     if (o === c) continue;
     const keep = o.extensions.filter((x) => !c.extensions.includes(x));
-    if (keep.length !== o.extensions.length) { moved.push(`.${o.extensions.filter((x) => !keep.includes(x)).join(", .")} from ${o.name}`); o.extensions = keep; }
+    if (keep.length !== o.extensions.length) { moved.push(`.${o.extensions.filter((x) => !keep.includes(x)).join(", .")}`); o.extensions = keep; }
   }
   renderCats();
-  if (moved.length) toast(`Moved ${moved.join("; ")} to ${c.name}`, "ok");
+  if (moved.length) toast(t("Moved {types} to {name}", { types: esc(moved.join(", ")), name: t(c.name) }), "ok");
 });
 $("set-cats").addEventListener("click", async (e) => {
   const b = target(e).closest<HTMLElement>("[data-pick]");
@@ -1448,18 +1450,18 @@ async function showPhone() {
   const render = (p: PhoneLink) => {
     if (p.state === "ready" && p.qr) {
       body.innerHTML = `<div class="phone-qr">${p.qr}</div>
-        <ol><li>Join the same Wi-Fi as this PC.</li><li>Point your phone's camera at the code and open the link.</li><li>Add it to your home screen to come back in one tap.</li></ol>
+        <ol><li>${t("Join the same Wi-Fi as this PC.")}</li><li>${t("Point your phone's camera at the code and open the link.")}</li><li>${t("Add it to your home screen to come back in one tap.")}</li></ol>
         <div class="phone-url">${esc(p.url || "")}</div>
-        <p class="phone-warn">Anyone who scans this code on your Wi-Fi can control SwiftDL. To stop that, change the secret in Local API below.</p>`;
+        <p class="phone-warn">${t("Anyone who scans this code on your Wi-Fi can control SwiftDL. To stop that, change the secret in Local API below.")}</p>`;
     } else if (p.state === "restart") {
-      body.innerHTML = `<p>SwiftDL needs to restart once to open the connection for your phone. Downloads continue after the restart.</p><button type="button" class="btn primary" id="phone-restart">Restart SwiftDL</button>`;
+      body.innerHTML = `<p>${t("SwiftDL needs to restart once to open the connection. Downloads continue after the restart.")}</p><button type="button" class="btn primary" id="phone-restart">${t("Restart SwiftDL")}</button>`;
       $("phone-restart").onclick = () => invoke("restart_app");
     } else if (p.state === "offline") {
-      body.innerHTML = `<p>This PC doesn't seem to be on a network right now. Connect it to Wi-Fi or a cable, then try again.</p>`;
+      body.innerHTML = `<p>${t("This PC doesn't seem to be on a network right now. Connect it to Wi-Fi or a cable, then try again.")}</p>`;
     } else {
-      body.innerHTML = `<p>Your phone opens a page from SwiftDL over your Wi-Fi: paste a link there and it downloads on this PC, and you can follow and pause downloads.</p>
-        <p class="phone-warn">This turns on the Local API for your network, with a long random secret. Only do this on a network you trust: the connection isn't encrypted.</p>
-        <button type="button" class="btn primary" id="phone-on">Turn on and show the code</button>`;
+      body.innerHTML = `<p>${t("Your phone opens a page from SwiftDL over your Wi-Fi: paste a link there and it downloads on this PC, and you can follow and pause downloads.")}</p>
+        <p class="phone-warn">${t("This turns on the Local API for your network, with a long random secret. Only do this on a network you trust: the connection isn't encrypted.")}</p>
+        <button type="button" class="btn primary" id="phone-on">${t("Turn on and show the code")}</button>`;
       $("phone-on").onclick = async () => {
         const p2 = await invoke("connect_phone");
         const s = (state.settings = (await invoke("get_state")).settings);
@@ -1489,26 +1491,31 @@ async function showAi(enable = false) {
     $("set-api-secret").value = s.apiSecret;
   }
   if (a.state === "off") {
-    body.innerHTML = `<p>An assistant like Claude can then download links for you ("download this video in 1080p") and tell you how your downloads are going. Downloads run in SwiftDL as usual.</p>
-      <p class="phone-warn">This turns on the Local API on this PC only, with a random secret.</p>
-      <button type="button" class="btn primary" id="ai-on">Turn on</button>`;
+    body.innerHTML = `<p>${t("An assistant like Claude can then download links for you and tell you how your downloads are going. Downloads run in SwiftDL as usual.")}</p>
+      <p class="phone-warn">${t("This turns on the Local API on this PC only, with a random secret.")}</p>
+      <button type="button" class="btn primary" id="ai-on">${t("Turn on")}</button>`;
     $("ai-on").onclick = () => showAi(true);
   } else if (a.state === "restart") {
-    body.innerHTML = `<p>SwiftDL needs to restart once to open the connection. Downloads continue after the restart.</p><button type="button" class="btn primary" id="ai-restart">Restart SwiftDL</button>`;
+    body.innerHTML = `<p>${t("SwiftDL needs to restart once to open the connection. Downloads continue after the restart.")}</p><button type="button" class="btn primary" id="ai-restart">${t("Restart SwiftDL")}</button>`;
     $("ai-restart").onclick = () => invoke("restart_app");
   } else {
     const exe = a.exe;
     const cli = `claude mcp add swiftdl -- "${exe}" --mcp`;
     const json = JSON.stringify({ mcpServers: { swiftdl: { command: exe, args: ["--mcp"] } } }, null, 2);
-    body.innerHTML = `<h4>Claude Code</h4><div class="code"><pre>${esc(cli)}</pre><button type="button" class="btn sm" data-copy="cli">Copy</button></div>
-      <h4>Claude Desktop and other apps</h4><div class="code"><pre>${esc(json)}</pre><button type="button" class="btn sm" data-copy="json">Copy</button></div>
-      <p class="try">In Claude Desktop, add this in Settings → Developer → Edit Config, then restart it. Then try: "Download the latest Ubuntu ISO with SwiftDL."</p>`;
+    body.innerHTML = `<h4>Claude Code</h4><div class="code"><pre>${esc(cli)}</pre><button type="button" class="btn sm" data-copy="cli">${t("Copy")}</button></div>
+      <h4>${t("Claude Desktop and other apps")}</h4><div class="code"><pre>${esc(json)}</pre><button type="button" class="btn sm" data-copy="json">${t("Copy")}</button></div>
+      <p class="try">${t("In Claude Desktop, add this in Settings → Developer → Edit Config, then restart it. Then try: “Download the latest Ubuntu ISO with SwiftDL.”")}</p>`;
     body.querySelectorAll<HTMLElement>("[data-copy]").forEach((b) => (b.onclick = async () => {
-      try { await navigator.clipboard.writeText(b.dataset.copy === "cli" ? cli : json); b.textContent = "Copied"; } catch { toast("Couldn't copy: select the text instead"); }
+      try { await navigator.clipboard.writeText(b.dataset.copy === "cli" ? cli : json); b.textContent = t("Copied"); } catch { toast(t("Couldn't copy: select the text instead")); }
     }));
   }
   if (!dlg.open) dlg.showModal();
 }
+// ---------- language ----------
+// A new language shows once saved: every open window then starts again in it.
+$("set-lang").innerHTML = [["auto", t("Same as this computer")], ...LANGUAGES].map(([code, name]) => `<option value="${code}">${esc(name)}</option>`).join("");
+styledSelect($("set-lang") as unknown as HTMLSelectElement);
+
 $("set-ai").onclick = () => showAi();
 $("set-browse").onclick = async () => { const d = await call("pick_folder", { start: setDir || null }); if (d) { setDir = d; $("set-dir").textContent = d; } };
 const closeSettings = () => { restoreTheme(); void leave($("dlg-settings")); };
@@ -1525,7 +1532,7 @@ $("form-settings").addEventListener("submit", async (e) => {
   $("set-err").textContent = "";
   if (!!$("set-daily-start").value !== !!$("set-daily-end").value) {
     showTab("speed");
-    $("set-err").textContent = "Set both daily window times, or clear both.";
+    $("set-err").textContent = t("Set both daily window times, or clear both.");
     ($("set-daily-start").value ? $("set-daily-end") : $("set-daily-start")).focus();
     return;
   }
@@ -1535,7 +1542,7 @@ $("form-settings").addEventListener("submit", async (e) => {
     const name = match ? match[1].trim() : "";
     if (!match || !name || name.length > 60 || Number(match[2]) < 1 || Number(match[2]) > 10 || Object.hasOwn(queues, name)) {
       showTab("speed");
-      $("set-err").textContent = "Use one unique queue per line: name = limit (1–10).";
+      $("set-err").textContent = t("Use one unique queue per line: name = limit (1–10).");
       $("set-queues").focus();
       return;
     }
@@ -1582,9 +1589,10 @@ $("form-settings").addEventListener("submit", async (e) => {
     updateIntervalHours: setUpdateInterval,
     skippedUpdateVersion: settings().skippedUpdateVersion,
     listSortBy: settings().listSortBy || "date",
+    language: $("set-lang").value,
   });
   void leave($("dlg-settings"));
-  toast("Settings saved", "ok");
+  toast(t("Settings saved"), "ok");
 });
 
 // ---------- data ----------
@@ -1685,28 +1693,28 @@ function renderUpdate() {
   if (card.hidden || !update) return;
   if (phase.kind !== "idle" && phase.kind !== "error") {
     const label =
-      phase.kind === "downloading" ? "Downloading the update…"
-      : phase.kind === "verifying" ? "Checking the download…"
-      : "Installing update. SwiftDL will restart.";
+      phase.kind === "downloading" ? t("Downloading the update…")
+      : phase.kind === "verifying" ? t("Checking the download…")
+      : t("Installing the update. SwiftDL will restart.");
     // The live region only ever carries the phase; the ticking percent goes
     // to its own plain span, so screen readers hear the phase, not the noise.
     card.innerHTML = `<span class="ob-icon">${icon("download")}</span>
-      <span class="ob-text"><b>SwiftDL ${esc(update.version)} is available</b><span class="up-status" aria-live="polite">${esc(label)}</span><span class="up-percent"></span></span>
-      <span class="up-progress" role="progressbar" aria-label="Update download" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden></span>`;
+      <span class="ob-text"><b>${t("SwiftDL {version} is available", { version: esc(update.version) })}</b><span class="up-status" aria-live="polite">${esc(label)}</span><span class="up-percent"></span></span>
+      <span class="up-progress" role="progressbar" aria-label="${t("Downloading the update…")}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden></span>`;
     return;
   }
   if (phase.kind === "error") {
     card.innerHTML = `<span class="ob-icon">${icon("download")}</span>
-      <span class="ob-text"><b>Update failed</b><span class="up-status" aria-live="polite" title="${esc(phase.message)}">${esc(phase.message)}</span></span>
-      <span class="ob-actions"><button class="link-btn" data-notes>Open release page</button><button class="link-btn" data-install>Retry</button><button class="sq-btn" data-skip title="Skip this version">${icon("x")}</button></span>
+      <span class="ob-text"><b>${t("Update failed")}</b><span class="up-status" aria-live="polite" title="${esc(tm(phase.message))}">${esc(tm(phase.message))}</span></span>
+      <span class="ob-actions"><button class="link-btn" data-notes>${t("What's new")}</button><button class="link-btn" data-install>${t("Retry")}</button><button class="sq-btn" data-skip title="${t("Skip this version")}">${icon("x")}</button></span>
       <span class="up-progress" hidden></span>`;
     return;
   }
-  const install = update.canInstall ? "Install and restart" : "Get it";
+  const install = update.canInstall ? t("Install and restart") : t("Get it");
   card.innerHTML = `<span class="ob-icon">${icon("download")}</span>
-    <span class="ob-text"><b>SwiftDL ${esc(update.version)} is available</b><span class="up-status">You have ${esc(state.version)}</span></span>
-    <span class="ob-actions"><button class="link-btn" data-notes>What's new</button><button class="link-btn" data-install>${install}</button><button class="sq-btn" data-skip title="Skip this version">${icon("x")}</button></span>
-    <span class="up-progress" role="progressbar" aria-label="Update download" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden></span>`;
+    <span class="ob-text"><b>${t("SwiftDL {version} is available", { version: esc(update.version) })}</b><span class="up-status">${t("You have version {version}.", { version: esc(state.version) })}</span></span>
+    <span class="ob-actions"><button class="link-btn" data-notes>${t("What's new")}</button><button class="link-btn" data-install>${install}</button><button class="sq-btn" data-skip title="${t("Skip this version")}">${icon("x")}</button></span>
+    <span class="up-progress" role="progressbar" aria-label="${t("Downloading the update…")}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden></span>`;
 }
 function fmtMb(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -1725,7 +1733,7 @@ function renderProgress(p: { downloaded: number; total: number | null }) {
     const percent = Math.min(100, Math.max(0, (p.downloaded / total) * 100));
     bar.style.width = `${percent}%`;
     bar.setAttribute("aria-valuenow", String(Math.round(percent)));
-    const of = `${fmtMb(p.downloaded)} of ${fmtMb(total)}`;
+    const of = t("{done} of {total}", { done: fmtMb(p.downloaded), total: fmtMb(total) });
     bar.setAttribute("aria-valuetext", of);
     if (percentEl) percentEl.textContent = ` ${Math.round(percent)}%, ${of}`;
   } else if (percentEl) {
@@ -1736,7 +1744,7 @@ async function checkUpdate(source: "auto" | "manual" | "recovery" = "auto") {
   if (checking || installBusy()) return;
   checking = true;
   $("set-check-update").disabled = true;
-  setUpdateStatus("Checking…");
+  setUpdateStatus(t("Checking…"));
   try {
     if (source === "manual") {
       // Looking again means the skipped version counts no more, even if
@@ -1745,13 +1753,13 @@ async function checkUpdate(source: "auto" | "manual" | "recovery" = "auto") {
         if (settings().skippedUpdateVersion) await persistSkippedVersion("");
         clearLegacySkipKey();
       } catch (err) {
-        setUpdateStatus(`Couldn't check for updates: ${errText(err)}`);
+        setUpdateStatus(t("Couldn't check for updates: {error}", { error: tm(errText(err)) }));
         return;
       }
       let fresh: UpdateInfo | null;
       try { fresh = await invoke("check_update"); } catch (err) {
         // An install started meanwhile already owns the banner and status.
-        if (!installBusy()) setUpdateStatus(`Couldn't check for updates: ${errText(err)}`);
+        if (!installBusy()) setUpdateStatus(t("Couldn't check for updates: {error}", { error: tm(errText(err)) }));
         return;
       }
       // The install may have started while this check was in flight; its
@@ -1760,7 +1768,7 @@ async function checkUpdate(source: "auto" | "manual" | "recovery" = "auto") {
       if (phase.kind === "error" && fresh?.version !== update?.version) phase = { kind: "idle" };
       update = fresh;
       renderUpdate();
-      setUpdateStatus(fresh ? `Version ${fresh.version} is available.` : "SwiftDL is up to date.");
+      setUpdateStatus(fresh ? t("SwiftDL {version} is available", { version: fresh.version }) : t("SwiftDL is up to date."));
       return;
     }
     let fresh: UpdateInfo | null;
@@ -1771,15 +1779,15 @@ async function checkUpdate(source: "auto" | "manual" | "recovery" = "auto") {
     if (phase.kind === "error" && fresh?.version !== update?.version) phase = { kind: "idle" };
     update = fresh;
     renderUpdate();
-    if (source === "recovery") setUpdateStatus(fresh ? `Version ${fresh.version} is available.` : "SwiftDL is up to date.");
+    if (source === "recovery") setUpdateStatus(fresh ? t("SwiftDL {version} is available", { version: fresh.version }) : t("SwiftDL is up to date."));
   } finally {
     checking = false;
     $("set-check-update").disabled = installBusy();
     // An automatic check doesn't own the Settings status line; put the
-    // plain summary back if it left "Checking…" behind.
-    if (source === "auto" && $("set-update-status").textContent === "Checking…") {
+    // plain summary back if it left t("Checking…") behind.
+    if (source === "auto" && $("set-update-status").textContent === t("Checking…")) {
       const skipped = settings().skippedUpdateVersion || "";
-      setUpdateStatus(skipped ? `Version ${skipped} is skipped. Check for updates to look again.` : `You have version ${state.version}.`);
+      setUpdateStatus(skipped ? t("Version {version} is skipped. Check for updates to look again.", { version: skipped }) : t("You have version {version}.", { version: state.version }));
     }
   }
 }
@@ -1796,7 +1804,7 @@ $("update").addEventListener("click", async (e) => {
       phase = { kind: "idle" };
       renderUpdate();
     } catch {
-      toast("Couldn't skip this version", "err");
+      toast(t("Failed"), "err");
     }
   } else if (b.hasAttribute("data-install")) {
     // Without an in-place install the backend only opens the release page;
@@ -1842,7 +1850,7 @@ async function boot() {
   applyScale(s.settings.uiScale);
   state.pending = s.pending;
   state.version = s.version;
-  $("version").textContent = `Version ${s.version}`;
+  $("version").textContent = t("Version {version}", { version: s.version });
   ingest(s.items);
   nextPending();
   loadIntegration();

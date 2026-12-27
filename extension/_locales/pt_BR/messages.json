@@ -1,0 +1,161 @@
+{
+  "description": {
+    "message": "Envia seus downloads ao SwiftDL, mais rápidos e retomáveis, e adiciona um botão de download aos vídeos."
+  },
+  "openSwiftdl": {
+    "message": "Abrir o SwiftDL"
+  },
+  "checking": {
+    "message": "Verificando…"
+  },
+  "onThisPage": {
+    "message": "Nesta página"
+  },
+  "catch": {
+    "message": "Capturar downloads"
+  },
+  "onSite": {
+    "message": "Em {site}"
+  },
+  "skipUnder": {
+    "message": "Ignorar arquivos menores que"
+  },
+  "off": {
+    "message": "Desligado"
+  },
+  "holdAlt": {
+    "message": "Segure Alt ao clicar para baixar no navegador"
+  },
+  "checkConnection": {
+    "message": "Testar conexão"
+  },
+  "cantReach": {
+    "message": "Não foi possível conectar ao SwiftDL"
+  },
+  "openOnce": {
+    "message": "Abra o aplicativo uma vez. Se já estiver aberto, reinicie o navegador."
+  },
+  "downloadSwiftdl": {
+    "message": "Baixar o SwiftDL"
+  },
+  "throughPort": {
+    "message": "Conectar por uma porta"
+  },
+  "portHelp": {
+    "message": "Nas configurações do SwiftDL, em Velocidade, ative a API local e copie a chave secreta. O SwiftDL precisa estar aberto."
+  },
+  "port": {
+    "message": "Porta"
+  },
+  "secret": {
+    "message": "Chave secreta"
+  },
+  "saveTest": {
+    "message": "Salvar e testar"
+  },
+  "connected": {
+    "message": "Conectado"
+  },
+  "notConnected": {
+    "message": "Não conectado"
+  },
+  "connectedPort": {
+    "message": "Conectado pela porta"
+  },
+  "noHelper": {
+    "message": "Este navegador não encontra o auxiliar do SwiftDL. Instale o SwiftDL pelo instalador (não só o arquivo .exe), abra uma vez e recarregue esta extensão."
+  },
+  "browserSaid": {
+    "message": "O navegador disse: {error}"
+  },
+  "noWorker": {
+    "message": "A extensão não conseguiu acessar o serviço em segundo plano. Recarregue a extensão e tente de novo."
+  },
+  "okPort": {
+    "message": "O SwiftDL respondeu pela porta."
+  },
+  "okHelper": {
+    "message": "O auxiliar do SwiftDL respondeu."
+  },
+  "checkFailed": {
+    "message": "Sem conexão. Siga os passos abaixo e teste de novo."
+  },
+  "lastAccepted": {
+    "message": "Último download: o SwiftDL aceitou."
+  },
+  "lastHelper": {
+    "message": "Último download: enviado ao SwiftDL."
+  },
+  "lastBrowser": {
+    "message": "Último download: o SwiftDL não pôde aceitar, então ficou com o navegador."
+  },
+  "lastFailed": {
+    "message": "Último download: não foi possível iniciar. Tente de novo com o link original."
+  },
+  "audio": {
+    "message": "Áudio"
+  },
+  "video": {
+    "message": "Vídeo"
+  },
+  "stream": {
+    "message": "Transmissão"
+  },
+  "thisVideo": {
+    "message": "Este vídeo"
+  },
+  "chooseQuality": {
+    "message": "Escolha a qualidade no SwiftDL"
+  },
+  "downloadWith": {
+    "message": "Baixar com o SwiftDL"
+  },
+  "downloadVideo": {
+    "message": "Baixar vídeo"
+  },
+  "looking": {
+    "message": "Procurando arquivos para baixar…"
+  },
+  "videoAndAudio": {
+    "message": "Vídeo e áudio nesta página"
+  },
+  "noFile": {
+    "message": "Nenhum arquivo para baixar ainda. Reproduza o vídeo por um momento e tente de novo."
+  },
+  "updated": {
+    "message": "A extensão do SwiftDL foi atualizada. Recarregue esta página e tente de novo."
+  },
+  "notSetUp": {
+    "message": "O SwiftDL ainda não está configurado neste navegador. Abra o aplicativo uma vez e tente de novo."
+  },
+  "couldntTake": {
+    "message": "O SwiftDL não pôde aceitar este download: {error}"
+  },
+  "noAnswer": {
+    "message": "o aplicativo não respondeu"
+  },
+  "audioOnly": {
+    "message": "Só áudio"
+  },
+  "original": {
+    "message": "Original"
+  },
+  "readingQualities": {
+    "message": "Lendo as qualidades…"
+  },
+  "sending": {
+    "message": "Enviando…"
+  },
+  "sent": {
+    "message": "Enviado"
+  },
+  "notRunning": {
+    "message": "O SwiftDL não está aberto, ou a API local está desativada"
+  },
+  "notAccepted": {
+    "message": "O SwiftDL não aceitou a solicitação"
+  },
+  "wrongSecret": {
+    "message": "A chave secreta não é a mesma do SwiftDL"
+  }
+}

@@ -31,6 +31,9 @@
   // and the quality is chosen in SwiftDL.
   const VIDEO_SITE = /(^|\.)(youtube\.com|youtube-nocookie\.com|vimeo\.com|x\.com|twitter\.com|reddit\.com|instagram\.com|tiktok\.com|facebook\.com|twitch\.tv|dailymotion\.com|bilibili\.com)$/i;
   const onVideoSite = () => VIDEO_SITE.test(location.hostname);
+  // The texts, in the browser's language (_locales).
+  const t = (id, v = {}) => (chrome.i18n?.getMessage(id) || id).replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
+  const DIR = chrome.i18n?.getMessage("@@bidi_dir") || "ltr";
   const LOGO = `<svg viewBox="0 0 64 64" width="16" height="16" aria-hidden="true"><rect width="64" height="64" rx="14.5" fill="#24262b"/><g fill="#fff" transform="translate(13 13) scale(1.1875)"><rect x="4.5" y="3" width="4.4" height="12" rx="2.2"/><rect x="10.9" y="3" width="4.4" height="17" rx="2.2"/><rect x="16.7" y="3" width="4.4" height="17" rx="2.2"/><rect x="23.1" y="3" width="4.4" height="12" rx="2.2"/><path d="M6 21.5 16 28l10-6.5" fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
 
   let host, root, wrap, btn, panel, video = null, hideTimer = 0, raf = 0, open = false;
@@ -66,7 +69,7 @@
       .wrap.open .panel { display: block; animation: pop .14s ease-out; }
       @keyframes pop { from { opacity: 0; transform: translateY(-4px); } }
       .head { padding: 6px 8px 6px; font-size: 11.5px; font-weight: 600; color: #8a8e98; }
-      .item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border: 0; border-radius: 8px; background: none; color: inherit; text-align: left; cursor: pointer; }
+      .item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border: 0; border-radius: 8px; background: none; color: inherit; text-align: start; cursor: pointer; }
       .item:hover { background: rgba(255,255,255,.07); }
       .item[disabled] { cursor: default; opacity: .55; }
       .item[disabled]:hover { background: none; }
@@ -80,13 +83,13 @@
       .panel.q { width: 210px; }
       .qrow { display: flex; align-items: baseline; gap: 12px; width: 100%; height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: none; color: #eef0f3; cursor: pointer; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; align-items: center; }
       .qrow:hover { background: rgba(255,255,255,.08); }
-      .qrow .sz { margin-left: auto; font-weight: 500; font-size: 12px; color: #8a8e98; }
+      .qrow .sz { margin-inline-start: auto; font-weight: 500; font-size: 12px; color: #8a8e98; }
       .qsep { height: 1px; margin: 4px 6px; background: rgba(255,255,255,.08); }
       .msg { font-size: 12.5px; color: #c7cad1; line-height: 1.45; }
       .panel:not(.note) .msg { padding: 8px 8px 10px; color: #a4a8b1; }
       .msg.err { color: #f0b3ae; }
     </style>
-    <div class="wrap"><button class="btn" title="Download with SwiftDL (drag to move)">${LOGO}<span>Download video</span><svg class="chev" width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg><svg class="tick" width="11" height="11" viewBox="0 0 12 12"><path d="M2.4 6.3l2.4 2.4 4.8-5.2" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="panel"></div></div>`;
+    <div class="wrap"><button class="btn" dir="${DIR}" title="${t("downloadWith")}">${LOGO}<span>${t("downloadVideo")}</span><svg class="chev" width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg><svg class="tick" width="11" height="11" viewBox="0 0 12 12"><path d="M2.4 6.3l2.4 2.4 4.8-5.2" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="panel" dir="${DIR}"></div></div>`;
     wrap = root.querySelector(".wrap");
     btn = root.querySelector(".btn");
     panel = root.querySelector(".panel");
@@ -143,7 +146,7 @@
   }
   // The button says what is happening itself; "Sent" gets a tick.
   function label(text, done = false) {
-    btn.querySelector("span").textContent = text || "Download video";
+    btn.querySelector("span").textContent = text || t("downloadVideo");
     btn.classList.toggle("done", done);
   }
 
@@ -239,7 +242,7 @@
     if (hls?.qualities?.length) { qualityMenu(hls.url, title(), hls.qualities); return; }
     if (hls && (await streamMenu(hls.url))) return;
     if (onVideoSite()) return grab(location.href, title());
-    note("Looking for downloadable files…");
+    note(t("looking"));
     const items = [...(res?.items || [])];
     const src = video?.currentSrc;
     if (src && /^https?:/i.test(src) && !items.some((m) => m.url === src)) items.unshift({ url: src, kind: "file", mime: "video/mp4", size: 0 });
@@ -250,17 +253,17 @@
     const name = title();
     let html = "";
     if (files.length) {
-      html += `<div class="head">Video and audio on this page</div>`;
+      html += `<div class="head">${t("videoAndAudio")}</div>`;
       html += files.map((m) => {
         const ext = extOf(m.url, m.mime || "");
-        const kind = /^audio/.test(m.mime) || /mp3|m4a|aac|ogg|opus|flac|wav/.test(ext) ? "Audio" : "Video";
+        const kind = /^audio/.test(m.mime) || /mp3|m4a|aac|ogg|opus|flac|wav/.test(ext) ? t("audio") : t("video");
         return `<button class="item" data-url="${encodeURI(m.url).replace(/"/g, "%22")}" data-name="${name.replace(/"/g, "'")}.${ext}"><span class="tag">${ext.toUpperCase()}</span><span class="meta"><b>${kind}${m.size ? ` · ${bytes(m.size)}` : ""}</b><span>${new URL(m.url).hostname}</span></span></button>`;
       }).join("");
     }
     if (stream) {
-      html += `<div class="head">Stream</div><button class="item" data-url="${encodeURI(stream.url).replace(/"/g, "%22")}" data-name="${name.replace(/"/g, "'")}.mp4"><span class="tag stream">${stream.kind.toUpperCase()}</span><span class="meta"><b>This video</b><span>Choose the quality in SwiftDL</span></span></button>`;
+      html += `<div class="head">${t("stream")}</div><button class="item" data-url="${encodeURI(stream.url).replace(/"/g, "%22")}" data-name="${name.replace(/"/g, "'")}.mp4"><span class="tag stream">${stream.kind.toUpperCase()}</span><span class="meta"><b>${t("thisVideo")}</b><span>${t("chooseQuality")}</span></span></button>`;
     }
-    if (!files.length && !stream) html = `<div class="msg">No downloadable file found yet. Play the video for a moment, then try again.</div>`;
+    if (!files.length && !stream) html = `<div class="msg">${t("noFile")}</div>`;
     panel.classList.remove("note");
     panel.innerHTML = html;
   }
@@ -270,9 +273,9 @@
   // already open until they're reloaded.
   function failure(error) {
     const text = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
-    if (/context invalidated|receiving end does not exist/i.test(error) || !chrome.runtime?.id) return "SwiftDL's extension was updated. Reload this page and try again.";
-    if (/host not found|not allowed/i.test(error)) return "SwiftDL isn't set up in this browser yet. Open the SwiftDL app once, then try again.";
-    return `SwiftDL couldn't take this download: ${text(error) || "no answer from the app"}.`;
+    if (/context invalidated|receiving end does not exist/i.test(error) || !chrome.runtime?.id) return t("updated");
+    if (/host not found|not allowed/i.test(error)) return t("notSetUp");
+    return t("couldntTake", { error: text(error) || t("noAnswer") });
   }
 
   // ---------- YouTube: qualities straight from the page ----------
@@ -324,7 +327,7 @@
   }
 
   function qualityMenu(url, name, qualities) {
-    const row = (q, i) => `<button class="qrow" data-q="${i}"><span>${q.label}</span><span class="sz">${q.size ? bytes(q.size) : ""}</span></button>`;
+    const row = (q, i) => `<button class="qrow" data-q="${i}"><span>${{ "Audio only": t("audioOnly"), Original: t("original") }[q.label] || q.label}</span><span class="sz">${q.size ? bytes(q.size) : ""}</span></button>`;
     const audio = qualities.findIndex((q) => q.label === "Audio only");
     panel.classList.remove("note");
     panel.classList.add("q");
@@ -336,7 +339,7 @@
     }));
   }
   async function streamMenu(url) {
-    note("Reading qualities…");
+    note(t("readingQualities"));
     let res;
     try { res = await chrome.runtime.sendMessage({ type: "streamQualities", url }); } catch { res = null; }
     if (!res?.qualities?.length) return false;
@@ -347,11 +350,11 @@
   async function grab(url, filename, extra = {}) {
     // Close the menu; the button itself reports progress.
     setOpen(false);
-    label("Sending…");
+    label(t("sending"));
     let res;
     try { res = await chrome.runtime.sendMessage({ type: "grab", url: decodeURI(url), filename, ...extra }); } catch (e) { res = { ok: false, error: String(e?.message || e) }; }
     if (res?.ok) {
-      label("Sent", true);
+      label(t("sent"), true);
       setTimeout(() => { label(); scheduleHide(); }, 1800);
     } else {
       label();

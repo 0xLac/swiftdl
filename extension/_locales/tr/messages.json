@@ -1,0 +1,161 @@
+{
+  "description": {
+    "message": "İndirmelerinizi daha hızlı ve sürdürülebilir olmaları için SwiftDL'ye gönderir, videolara indirme düğmesi ekler."
+  },
+  "openSwiftdl": {
+    "message": "SwiftDL'yi aç"
+  },
+  "checking": {
+    "message": "Denetleniyor…"
+  },
+  "onThisPage": {
+    "message": "Bu sayfada"
+  },
+  "catch": {
+    "message": "İndirmeleri yakala"
+  },
+  "onSite": {
+    "message": "{site} sitesinde"
+  },
+  "skipUnder": {
+    "message": "Şundan küçük dosyaları atla"
+  },
+  "off": {
+    "message": "Kapalı"
+  },
+  "holdAlt": {
+    "message": "Tarayıcıda indirmek için tıklarken Alt tuşunu basılı tutun"
+  },
+  "checkConnection": {
+    "message": "Bağlantıyı denetle"
+  },
+  "cantReach": {
+    "message": "SwiftDL'ye ulaşılamıyor"
+  },
+  "openOnce": {
+    "message": "Uygulamayı bir kez açın. Zaten açıksa tarayıcıyı yeniden başlatın."
+  },
+  "downloadSwiftdl": {
+    "message": "SwiftDL'yi indir"
+  },
+  "throughPort": {
+    "message": "Bunun yerine bağlantı noktasıyla bağlan"
+  },
+  "portHelp": {
+    "message": "SwiftDL Ayarları'nda, Hız altında Yerel API'yi açın ve gizli anahtarı kopyalayın. SwiftDL çalışıyor olmalıdır."
+  },
+  "port": {
+    "message": "Bağlantı noktası"
+  },
+  "secret": {
+    "message": "Gizli anahtar"
+  },
+  "saveTest": {
+    "message": "Kaydet ve dene"
+  },
+  "connected": {
+    "message": "Bağlı"
+  },
+  "notConnected": {
+    "message": "Bağlı değil"
+  },
+  "connectedPort": {
+    "message": "Bağlantı noktasıyla bağlı"
+  },
+  "noHelper": {
+    "message": "Bu tarayıcı SwiftDL yardımcısını bulamıyor. SwiftDL'yi yükleyicisiyle kurun (yalnızca .exe dosyasıyla değil), bir kez açın ve ardından bu uzantıyı yeniden yükleyin."
+  },
+  "browserSaid": {
+    "message": "Tarayıcının iletisi: {error}"
+  },
+  "noWorker": {
+    "message": "Uzantı arka plan hizmetine ulaşamadı. Uzantıyı yeniden yükleyip tekrar deneyin."
+  },
+  "okPort": {
+    "message": "SwiftDL bağlantı noktasından yanıt verdi."
+  },
+  "okHelper": {
+    "message": "SwiftDL yardımcısı yanıt verdi."
+  },
+  "checkFailed": {
+    "message": "Bağlantı yok. Aşağıdaki adımları uygulayıp yeniden denetleyin."
+  },
+  "lastAccepted": {
+    "message": "Son indirme: SwiftDL tarafından alındı."
+  },
+  "lastHelper": {
+    "message": "Son indirme: SwiftDL'ye gönderildi."
+  },
+  "lastBrowser": {
+    "message": "Son indirme: SwiftDL alamadığı için tarayıcıya bırakıldı."
+  },
+  "lastFailed": {
+    "message": "Son indirme: başlatılamadı. Özgün bağlantıyı yeniden deneyin."
+  },
+  "audio": {
+    "message": "Ses"
+  },
+  "video": {
+    "message": "Video"
+  },
+  "stream": {
+    "message": "Akış"
+  },
+  "thisVideo": {
+    "message": "Bu video"
+  },
+  "chooseQuality": {
+    "message": "Kaliteyi SwiftDL'de seçin"
+  },
+  "downloadWith": {
+    "message": "SwiftDL ile indir"
+  },
+  "downloadVideo": {
+    "message": "Videoyu indir"
+  },
+  "looking": {
+    "message": "İndirilebilir dosyalar aranıyor…"
+  },
+  "videoAndAudio": {
+    "message": "Bu sayfadaki video ve ses"
+  },
+  "noFile": {
+    "message": "Henüz indirilebilir dosya bulunamadı. Videoyu kısa süre oynatıp yeniden deneyin."
+  },
+  "updated": {
+    "message": "SwiftDL uzantısı güncellendi. Bu sayfayı yenileyip yeniden deneyin."
+  },
+  "notSetUp": {
+    "message": "SwiftDL bu tarayıcıda henüz ayarlanmamış. SwiftDL uygulamasını bir kez açıp yeniden deneyin."
+  },
+  "couldntTake": {
+    "message": "SwiftDL bu indirmeyi alamadı: {error}"
+  },
+  "noAnswer": {
+    "message": "uygulama yanıt vermedi"
+  },
+  "audioOnly": {
+    "message": "Yalnızca ses"
+  },
+  "original": {
+    "message": "Özgün"
+  },
+  "readingQualities": {
+    "message": "Kaliteler okunuyor…"
+  },
+  "sending": {
+    "message": "Gönderiliyor…"
+  },
+  "sent": {
+    "message": "Gönderildi"
+  },
+  "notRunning": {
+    "message": "SwiftDL çalışmıyor veya yerel API kapalı"
+  },
+  "notAccepted": {
+    "message": "SwiftDL isteği kabul etmedi"
+  },
+  "wrongSecret": {
+    "message": "Gizli anahtar SwiftDL'dekiyle aynı değil"
+  }
+}

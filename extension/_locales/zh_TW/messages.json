@@ -1,0 +1,161 @@
+{
+  "description": {
+    "message": "將下載交給 SwiftDL，更快且可續傳，並在影片上加入下載按鈕。"
+  },
+  "openSwiftdl": {
+    "message": "開啟 SwiftDL"
+  },
+  "checking": {
+    "message": "正在檢查…"
+  },
+  "onThisPage": {
+    "message": "在此頁面上"
+  },
+  "catch": {
+    "message": "接管下載"
+  },
+  "onSite": {
+    "message": "在 {site} 上"
+  },
+  "skipUnder": {
+    "message": "略過小於"
+  },
+  "off": {
+    "message": "關閉"
+  },
+  "holdAlt": {
+    "message": "點選時按住 Alt 鍵可用瀏覽器下載"
+  },
+  "checkConnection": {
+    "message": "檢查連線"
+  },
+  "cantReach": {
+    "message": "無法連線到 SwiftDL"
+  },
+  "openOnce": {
+    "message": "請開啟一次應用程式。如果已經開啟，請重新啟動瀏覽器。"
+  },
+  "downloadSwiftdl": {
+    "message": "下載 SwiftDL"
+  },
+  "throughPort": {
+    "message": "改用連接埠連線"
+  },
+  "portHelp": {
+    "message": "在 SwiftDL 設定的「速度」中開啟「本機 API」並複製密鑰。SwiftDL 必須正在執行。"
+  },
+  "port": {
+    "message": "連接埠"
+  },
+  "secret": {
+    "message": "密鑰"
+  },
+  "saveTest": {
+    "message": "儲存並測試"
+  },
+  "connected": {
+    "message": "已連線"
+  },
+  "notConnected": {
+    "message": "未連線"
+  },
+  "connectedPort": {
+    "message": "已透過連接埠連線"
+  },
+  "noHelper": {
+    "message": "此瀏覽器找不到 SwiftDL 的輔助程式。請用安裝程式安裝 SwiftDL（不要只用 .exe 檔），開啟一次，再重新載入此擴充功能。"
+  },
+  "browserSaid": {
+    "message": "瀏覽器訊息：{error}"
+  },
+  "noWorker": {
+    "message": "擴充功能無法連線到它的背景服務。請重新載入擴充功能後再試一次。"
+  },
+  "okPort": {
+    "message": "SwiftDL 已透過連接埠回應。"
+  },
+  "okHelper": {
+    "message": "SwiftDL 的輔助程式已回應。"
+  },
+  "checkFailed": {
+    "message": "無法連線。請依照下方步驟操作後再檢查一次。"
+  },
+  "lastAccepted": {
+    "message": "上次下載：SwiftDL 已接收。"
+  },
+  "lastHelper": {
+    "message": "上次下載：已傳送給 SwiftDL。"
+  },
+  "lastBrowser": {
+    "message": "上次下載：SwiftDL 無法接收，已交給瀏覽器。"
+  },
+  "lastFailed": {
+    "message": "上次下載：無法開始。請再試一次原本的連結。"
+  },
+  "audio": {
+    "message": "音訊"
+  },
+  "video": {
+    "message": "影片"
+  },
+  "stream": {
+    "message": "串流"
+  },
+  "thisVideo": {
+    "message": "這部影片"
+  },
+  "chooseQuality": {
+    "message": "在 SwiftDL 中選擇畫質"
+  },
+  "downloadWith": {
+    "message": "使用 SwiftDL 下載"
+  },
+  "downloadVideo": {
+    "message": "下載影片"
+  },
+  "looking": {
+    "message": "正在尋找可下載的檔案…"
+  },
+  "videoAndAudio": {
+    "message": "此頁面上的影片和音訊"
+  },
+  "noFile": {
+    "message": "尚未找到可下載的檔案。請先播放影片片刻，再試一次。"
+  },
+  "updated": {
+    "message": "SwiftDL 的擴充功能已更新。請重新載入此頁面後再試一次。"
+  },
+  "notSetUp": {
+    "message": "SwiftDL 尚未在此瀏覽器中設定。請開啟一次 SwiftDL，再試一次。"
+  },
+  "couldntTake": {
+    "message": "SwiftDL 無法接收這個下載：{error}"
+  },
+  "noAnswer": {
+    "message": "應用程式沒有回應"
+  },
+  "audioOnly": {
+    "message": "僅音訊"
+  },
+  "original": {
+    "message": "原始"
+  },
+  "readingQualities": {
+    "message": "正在讀取畫質…"
+  },
+  "sending": {
+    "message": "正在傳送…"
+  },
+  "sent": {
+    "message": "已傳送"
+  },
+  "notRunning": {
+    "message": "SwiftDL 未執行，或其本機 API 已關閉"
+  },
+  "notAccepted": {
+    "message": "SwiftDL 沒有接受請求"
+  },
+  "wrongSecret": {
+    "message": "密鑰與 SwiftDL 中的不同"
+  }
+}

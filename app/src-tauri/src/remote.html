@@ -21,7 +21,7 @@
   header .grow { flex: 1; }
   #spark { width: 84px; height: 22px; flex: none; }
   #spark path { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
-  #speed { min-width: 70px; text-align: right; color: var(--text-2); font-weight: 550; font-variant-numeric: tabular-nums; }
+  #speed { min-width: 70px; text-align: end; color: var(--text-2); font-weight: 550; font-variant-numeric: tabular-nums; }
 
   .bar { display: flex; gap: 8px; padding: 12px 18px; border-bottom: 1px solid var(--border); }
   .bar input { flex: 1; min-width: 0; height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--btn); color: var(--text); font: inherit; }
@@ -37,7 +37,7 @@
 
   .gh { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 18px; background: var(--group); border-bottom: 1px solid var(--border); font-weight: 550; color: var(--text-2); backdrop-filter: blur(12px); }
   .gh .gc { color: var(--faint); font-weight: 500; font-variant-numeric: tabular-nums; }
-  .gh .gr { margin-left: auto; color: var(--muted); font-weight: 500; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .gh .gr { margin-inline-start: auto; color: var(--muted); font-weight: 500; font-size: 12px; font-variant-numeric: tabular-nums; }
 
   .row { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 10px 18px; border-bottom: 1px solid var(--border); }
   .row:hover { background: var(--hover); }
@@ -80,16 +80,22 @@
     <b>SwiftDL</b><span class="grow"></span>
     <svg id="spark" viewBox="0 0 84 22" preserveAspectRatio="none" aria-hidden="true"><path d=""/></svg><span id="speed"></span>
   </header>
-  <form class="bar" id="add"><input id="url" type="text" inputmode="url" placeholder="Paste a link to download" autocomplete="off" spellcheck="false"><button class="primary" type="submit">Download</button></form>
-  <div class="tools"><button type="button" id="pauseall">Pause all</button><button type="button" id="resumeall">Resume all</button></div>
+  <form class="bar" id="add"><input id="url" type="text" inputmode="url" data-t placeholder="Paste a link to download" autocomplete="off" spellcheck="false"><button class="primary" type="submit" data-t>Download</button></form>
+  <div class="tools"><button type="button" id="pauseall" data-t>Pause all</button><button type="button" id="resumeall" data-t>Resume all</button></div>
   <div id="list"></div>
 </div>
 <div id="gate"><form id="gateform">
   <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14.5" fill="#17181c"/><g fill="#fff" transform="translate(13 13) scale(1.1875)"><rect x="4.5" y="3" width="4.4" height="12" rx="2.2"/><rect x="10.9" y="3" width="4.4" height="17" rx="2.2"/><rect x="16.7" y="3" width="4.4" height="17" rx="2.2"/><rect x="23.1" y="3" width="4.4" height="12" rx="2.2"/><path d="M6 21.5 16 28l10-6.5" fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></g></svg>SwiftDL Remote</div>
-  <p>Enter the secret from SwiftDL's Settings, Local API.</p><input id="secret" type="password" placeholder="Secret" autocomplete="off"><div class="bad" id="bad"></div><button class="primary" type="submit">Connect</button></form></div>
+  <p data-t>Enter the secret from SwiftDL's Settings, Local API.</p><input id="secret" type="password" data-t placeholder="Secret" autocomplete="off"><div class="bad" id="bad"></div><button class="primary" type="submit" data-t>Connect</button></form></div>
 <div id="toast"></div>
 <script>
 const $ = (id) => document.getElementById(id);
+// SwiftDL puts its language's texts in here when it sends the page (src/i18n.rs).
+const TEXTS = /*texts*/{};
+const t = (key, v = {}) => (typeof TEXTS[key] === "string" ? TEXTS[key] : key).replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
+for (const el of document.querySelectorAll("[data-t]")) {
+  if (el.placeholder) el.placeholder = t(el.placeholder); else el.textContent = t(el.textContent);
+}
 let secret = "";
 try { secret = localStorage.getItem("swiftdl-remote-secret") || ""; } catch {}
 // Opened from the QR code in SwiftDL: the secret comes after the #. Keep it,
@@ -112,8 +118,10 @@ async function rpc(calls) {
 const val = (r) => (Array.isArray(r) ? r[0] : null);
 const unauthorized = (r) => r && !Array.isArray(r) && r.message === "Unauthorized";
 
-const bytes = (n) => { n = Number(n) || 0; const u = ["B", "KB", "MB", "GB", "TB"]; let i = 0; while (n >= 1024 && i < 4) { n /= 1024; i++; } return (i ? n.toFixed(n >= 100 ? 0 : 1) : n) + " " + u[i]; };
-const clock = (s) => (s < 60 ? `${Math.ceil(s)} s` : s < 3600 ? `${Math.floor(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`);
+// Keeps "5.2 MB" in its own order inside Arabic or Persian text.
+const iso = (s) => (document.documentElement.dir === "rtl" ? `\u2068${s}\u2069` : s);
+const bytes = (n) => { n = Number(n) || 0; const u = ["B", "KB", "MB", "GB", "TB"]; let i = 0; while (n >= 1024 && i < 4) { n /= 1024; i++; } return iso((i ? n.toFixed(n >= 100 ? 0 : 1) : n) + " " + u[i]); };
+const clock = (s) => (s < 60 ? t("{s}s", { s: Math.ceil(s) }) : s < 3600 ? t("{m}m {s}s", { m: Math.floor(s / 60), s: Math.floor(s % 60) }) : t("{h}h {m}m", { h: Math.floor(s / 3600), m: Math.floor((s % 3600) / 60) }));
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const base = (p) => String(p || "").split(/[\\/]/).pop();
 const ext = (n) => { const m = /\.([a-z0-9]{2,5})$/i.exec(n); return m ? m[1].toUpperCase() : ""; };
@@ -139,16 +147,16 @@ const I = {
 function row(d) {
   const total = Number(d.totalLength), done = Number(d.completedLength), speed = Number(d.downloadSpeed);
   const pct = total ? Math.min(100, (done / total) * 100) : d.status === "complete" ? 100 : 0;
-  const file = base(d.files?.[0]?.path) || "Download", e = ext(file);
-  const act = d.status === "active" || d.status === "waiting" ? `<button data-a="pause" title="Pause">${I.pause}</button>` : d.status === "paused" ? `<button data-a="resume" title="Resume">${I.play}</button>` : d.status === "error" ? `<button data-a="resume" title="Retry">${I.retry}</button>` : "";
+  const file = base(d.files?.[0]?.path) || t("Download"), e = ext(file);
+  const act = d.status === "active" || d.status === "waiting" ? `<button data-a="pause" title="${t("Pause")}">${I.pause}</button>` : d.status === "paused" ? `<button data-a="resume" title="${t("Resume")}">${I.play}</button>` : d.status === "error" ? `<button data-a="resume" title="${t("Retry")}">${I.retry}</button>` : "";
   const bar = d.status === "complete" || d.status === "error" ? "" : `<span class="mini"><i style="width:${pct}%"></i></span>`;
-  const text = d.status === "active" ? `${bytes(done)} of ${bytes(total)} · ${bytes(speed)}/s${speed && total ? ` · ${clock((total - done) / speed)} left` : ""}`
-    : d.status === "complete" ? `${bytes(total || done)} · Finished`
-    : d.status === "paused" ? `${bytes(done)} of ${total ? bytes(total) : "?"} · Paused`
-    : d.status === "waiting" ? `${total ? bytes(total) : "Waiting"} · Waiting`
+  const text = d.status === "active" ? `${t("{done} of {total}", { done: bytes(done), total: bytes(total) })} · ${iso(bytes(speed) + "/s")}${speed && total ? ` · ${t("{time} left", { time: clock((total - done) / speed) })}` : ""}`
+    : d.status === "complete" ? `${bytes(total || done)} · ${t("Finished")}`
+    : d.status === "paused" ? `${t("{done} of {total}", { done: bytes(done), total: total ? bytes(total) : "?" })} · ${t("Paused")}`
+    : d.status === "waiting" ? [total ? bytes(total) : "", t("Waiting")].filter(Boolean).join(" · ")
     : "";
-  const sub = d.status === "error" ? `<span class="t err">${esc(d.errorMessage || "Failed")}</span>` : `${bar}<span class="t">${text}</span>`;
-  return `<div class="row ${d.status}" data-g="${d.gid}">${icon(d, pct)}<div class="name"><span class="n" title="${esc(file)}">${esc(file)}</span>${e ? `<span class="tag">${esc(e)}</span>` : ""}</div><div class="acts">${act}<button data-a="remove" title="Remove">${I.trash}</button></div><div class="sub">${sub}</div></div>`;
+  const sub = d.status === "error" ? `<span class="t err">${esc(t(d.errorMessage || "Failed"))}</span>` : `${bar}<span class="t">${text}</span>`;
+  return `<div class="row ${d.status}" data-g="${d.gid}">${icon(d, pct)}<div class="name"><span class="n" title="${esc(file)}">${esc(file)}</span>${e ? `<span class="tag">${esc(e)}</span>` : ""}</div><div class="acts">${act}<button data-a="remove" title="${t("Remove")}">${I.trash}</button></div><div class="sub">${sub}</div></div>`;
 }
 const group = (title, list, right = "") => (list.length ? `<div class="gh"><span>${title}</span><span class="gc">${list.length}</span><span class="gr">${right}</span></div>${list.map(row).join("")}` : "");
 
@@ -162,15 +170,15 @@ async function refresh() {
   let out;
   try {
     out = await rpc([["aria2.getGlobalStat"], ["aria2.tellActive", KEYS], ["aria2.tellWaiting", 0, 200, KEYS], ["aria2.tellStopped", 0, 200, KEYS]]);
-  } catch { $("speed").textContent = "Offline"; return; }
-  if (unauthorized(out[0])) { gate(secret ? "That isn't the right secret" : ""); return; }
+  } catch { $("speed").textContent = t("Offline"); return; }
+  if (unauthorized(out[0])) { gate(secret ? t("That isn't the right secret") : ""); return; }
   $("gate").classList.remove("on");
   const stat = val(out[0]) || {}, now = Number(stat.downloadSpeed) || 0;
-  $("speed").textContent = now ? bytes(now) + "/s" : "Idle";
+  $("speed").textContent = now ? iso(bytes(now) + "/s") : t("Idle");
   hist.push(now); if (hist.length > 40) hist.shift(); spark();
   const active = val(out[1]) || [], waiting = val(out[2]) || [], stopped = (val(out[3]) || []).slice().reverse();
-  const html = group("Downloading", active, now ? bytes(now) + "/s" : "") + group("Waiting", waiting) + group("Finished", stopped);
-  $("list").innerHTML = html || `<p class="empty">No downloads yet.<br>Paste a link above to start one.</p>`;
+  const html = group(t("Downloading"), active, now ? iso(bytes(now) + "/s") : "") + group(t("Waiting"), waiting) + group(t("Finished"), stopped);
+  $("list").innerHTML = html || `<p class="empty">${t("No downloads yet")}<br>${t("Paste a link above to start one.")}</p>`;
 }
 
 function gate(msg) { $("bad").textContent = msg || ""; $("gate").classList.add("on"); $("secret").focus(); }
@@ -182,18 +190,18 @@ $("gateform").addEventListener("submit", (e) => {
 });
 
 let toastTimer = 0;
-function toast(t) { $("toast").textContent = t; $("toast").classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.remove("on"), 2200); }
+function toast(text) { $("toast").textContent = text; $("toast").classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.remove("on"), 2200); }
 
 $("add").addEventListener("submit", async (e) => {
   e.preventDefault();
   const url = $("url").value.trim();
   if (!url) return;
   const r = (await rpc([["aria2.addUri", [url]]]))[0];
-  if (Array.isArray(r)) { $("url").value = ""; toast("Added"); } else toast(r?.message || "Couldn't add that");
+  if (Array.isArray(r)) { $("url").value = ""; toast(t("Added")); } else toast(r?.message || t("Couldn't add that"));
   refresh();
 });
-$("pauseall").onclick = async () => { await rpc([["aria2.pauseAll"]]); toast("Paused everything"); refresh(); };
-$("resumeall").onclick = async () => { await rpc([["aria2.unpauseAll"]]); toast("Resumed"); refresh(); };
+$("pauseall").onclick = async () => { await rpc([["aria2.pauseAll"]]); toast(t("Paused everything")); refresh(); };
+$("resumeall").onclick = async () => { await rpc([["aria2.unpauseAll"]]); toast(t("Resumed")); refresh(); };
 
 // Remove asks twice: a stray tap on a phone shouldn't cancel a download.
 let armed = null, armTimer = 0;
@@ -203,7 +211,7 @@ $("list").addEventListener("click", async (e) => {
   if (!b) return;
   const gid = b.closest(".row").dataset.g, a = b.dataset.a;
   if (a === "remove") {
-    if (armed !== b) { disarm(); armed = b; b.classList.add("sure"); b.textContent = "Remove?"; clearTimeout(armTimer); armTimer = setTimeout(disarm, 3000); return; }
+    if (armed !== b) { disarm(); armed = b; b.classList.add("sure"); b.textContent = t("Remove?"); clearTimeout(armTimer); armTimer = setTimeout(disarm, 3000); return; }
     disarm();
   }
   await rpc([[{ pause: "aria2.pause", resume: "aria2.unpause", remove: "aria2.remove" }[a], gid]]);

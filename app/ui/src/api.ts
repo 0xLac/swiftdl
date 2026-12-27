@@ -99,6 +99,8 @@ export interface Settings {
   skippedUpdateVersion: string;
   /** How the list is ordered: "date", "name" or "size". */
   listSortBy: "date" | "name" | "size";
+  /** A language's code, like "id" or "pt-BR"; "auto" = the computer's. */
+  language: string;
 }
 
 export interface Incoming {
@@ -136,6 +138,8 @@ type Ids = { ids: number[] };
 type Browser = { browser: string };
 export interface Commands {
   get_state: [void, AppState];
+  /** The language to show: the chosen one, or the computer's if there is a file for it. */
+  language: [void, string];
   probe_url: [{ url: string; headers: Header[] }, ProbeInfo];
   probe_media: [{ url: string; headers: Header[] }, MediaInfo];
   probe_note: [void, string | null];

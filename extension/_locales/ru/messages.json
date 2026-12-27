@@ -1,0 +1,161 @@
+{
+  "description": {
+    "message": "Передаёт загрузки в SwiftDL, где они быстрее и могут продолжаться после остановки, и добавляет кнопку загрузки на видео."
+  },
+  "openSwiftdl": {
+    "message": "Открыть SwiftDL"
+  },
+  "checking": {
+    "message": "Проверка…"
+  },
+  "onThisPage": {
+    "message": "На этой странице"
+  },
+  "catch": {
+    "message": "Перехватывать загрузки"
+  },
+  "onSite": {
+    "message": "На {site}"
+  },
+  "skipUnder": {
+    "message": "Пропускать файлы меньше"
+  },
+  "off": {
+    "message": "Выкл."
+  },
+  "holdAlt": {
+    "message": "Удерживайте Alt при нажатии, чтобы загрузить в браузере"
+  },
+  "checkConnection": {
+    "message": "Проверить связь"
+  },
+  "cantReach": {
+    "message": "Нет связи со SwiftDL"
+  },
+  "openOnce": {
+    "message": "Откройте приложение один раз. Если оно уже открыто, перезапустите браузер."
+  },
+  "downloadSwiftdl": {
+    "message": "Загрузить SwiftDL"
+  },
+  "throughPort": {
+    "message": "Подключиться через порт"
+  },
+  "portHelp": {
+    "message": "В настройках SwiftDL, на вкладке «Скорость», включите «Локальный API» и скопируйте секрет. SwiftDL должен быть запущен."
+  },
+  "port": {
+    "message": "Порт"
+  },
+  "secret": {
+    "message": "Секрет"
+  },
+  "saveTest": {
+    "message": "Сохранить и проверить"
+  },
+  "connected": {
+    "message": "Подключено"
+  },
+  "notConnected": {
+    "message": "Не подключено"
+  },
+  "connectedPort": {
+    "message": "Подключено через порт"
+  },
+  "noHelper": {
+    "message": "Браузер не находит вспомогательную программу SwiftDL. Установите SwiftDL установщиком (а не только файлом .exe), откройте его один раз и перезагрузите расширение."
+  },
+  "browserSaid": {
+    "message": "Браузер сообщил: {error}"
+  },
+  "noWorker": {
+    "message": "Расширение не может связаться со своей фоновой службой. Перезагрузите расширение и попробуйте снова."
+  },
+  "okPort": {
+    "message": "SwiftDL ответил через порт."
+  },
+  "okHelper": {
+    "message": "Вспомогательная программа SwiftDL ответила."
+  },
+  "checkFailed": {
+    "message": "Связи нет. Выполните шаги ниже и проверьте ещё раз."
+  },
+  "lastAccepted": {
+    "message": "Последняя загрузка: принята SwiftDL."
+  },
+  "lastHelper": {
+    "message": "Последняя загрузка: отправлена в SwiftDL."
+  },
+  "lastBrowser": {
+    "message": "Последняя загрузка: SwiftDL не смог её принять, поэтому она передана браузеру."
+  },
+  "lastFailed": {
+    "message": "Последняя загрузка: не удалось начать. Попробуйте исходную ссылку ещё раз."
+  },
+  "audio": {
+    "message": "Аудио"
+  },
+  "video": {
+    "message": "Видео"
+  },
+  "stream": {
+    "message": "Поток"
+  },
+  "thisVideo": {
+    "message": "Это видео"
+  },
+  "chooseQuality": {
+    "message": "Качество выбирается в SwiftDL"
+  },
+  "downloadWith": {
+    "message": "Загрузить через SwiftDL"
+  },
+  "downloadVideo": {
+    "message": "Загрузить видео"
+  },
+  "looking": {
+    "message": "Поиск файлов для загрузки…"
+  },
+  "videoAndAudio": {
+    "message": "Видео и аудио на этой странице"
+  },
+  "noFile": {
+    "message": "Файлов для загрузки пока нет. Включите видео на несколько секунд и попробуйте снова."
+  },
+  "updated": {
+    "message": "Расширение SwiftDL обновилось. Перезагрузите страницу и попробуйте снова."
+  },
+  "notSetUp": {
+    "message": "SwiftDL ещё не настроен в этом браузере. Откройте приложение SwiftDL один раз и попробуйте снова."
+  },
+  "couldntTake": {
+    "message": "SwiftDL не смог принять эту загрузку: {error}"
+  },
+  "noAnswer": {
+    "message": "приложение не ответило"
+  },
+  "audioOnly": {
+    "message": "Только аудио"
+  },
+  "original": {
+    "message": "Исходное"
+  },
+  "readingQualities": {
+    "message": "Чтение вариантов качества…"
+  },
+  "sending": {
+    "message": "Отправка…"
+  },
+  "sent": {
+    "message": "Отправлено"
+  },
+  "notRunning": {
+    "message": "SwiftDL не запущен или его локальный API выключен"
+  },
+  "notAccepted": {
+    "message": "SwiftDL не принял запрос"
+  },
+  "wrongSecret": {
+    "message": "Секрет не совпадает с указанным в SwiftDL"
+  }
+}

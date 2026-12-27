@@ -26,6 +26,9 @@ async function log(event) {
 
 // ---------- talking to the app ----------
 
+// The texts, in the browser's language (_locales).
+const t = (id, v = {}) => (chrome.i18n?.getMessage(id) || id).replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
+
 // The app's local API (Settings > Remote control) is a second way to reach it,
 // for when the browser can't use the native helper. Port and secret are kept
 // on this computer only.
@@ -45,11 +48,11 @@ async function apiCall(method, params = []) {
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: [`token:${cfg.secret}`, ...params] }),
     });
   } catch {
-    return { ok: false, error: "SwiftDL isn't running, or its remote control is off (Settings > Remote control)" };
+    return { ok: false, error: t("notRunning") };
   }
   const body = await res.json().catch(() => null);
-  if (res.ok === false || !body) return { ok: false, error: "SwiftDL did not accept the request" };
-  if (body.error) return { ok: false, error: body.error.message === "Unauthorized" ? "The secret doesn't match the one in SwiftDL" : body.error.message };
+  if (res.ok === false || !body) return { ok: false, error: t("notAccepted") };
+  if (body.error) return { ok: false, error: body.error.message === "Unauthorized" ? t("wrongSecret") : body.error.message };
   if (body.result === undefined) return { ok: false, error: "SwiftDL sent an unexpected response" };
   return { ok: true, version: body.result?.version };
 }
@@ -418,8 +421,8 @@ chrome.tabs.onRemoved.addListener((tabId) => chrome.storage.session.remove(key(t
 
 function createMenus() {
   chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: "swiftdl-link", title: "Download with SwiftDL", contexts: ["link"] });
-    chrome.contextMenus.create({ id: "swiftdl-media", title: "Download with SwiftDL", contexts: ["video", "audio", "image"] });
+    chrome.contextMenus.create({ id: "swiftdl-link", title: t("downloadWith"), contexts: ["link"] });
+    chrome.contextMenus.create({ id: "swiftdl-media", title: t("downloadWith"), contexts: ["video", "audio", "image"] });
   });
 }
 chrome.runtime.onInstalled.addListener(() => { createMenus(); ping(); });

@@ -1,0 +1,161 @@
+{
+  "description": {
+    "message": "دانلودهایتان را به SwiftDL می‌فرستد تا سریع‌تر و قابل ادامه باشند و دکمهٔ دانلود به ویدیوها اضافه می‌کند."
+  },
+  "openSwiftdl": {
+    "message": "باز کردن SwiftDL"
+  },
+  "checking": {
+    "message": "در حال بررسی…"
+  },
+  "onThisPage": {
+    "message": "در این صفحه"
+  },
+  "catch": {
+    "message": "گرفتن دانلودها"
+  },
+  "onSite": {
+    "message": "در {site}"
+  },
+  "skipUnder": {
+    "message": "رد کردن فایل‌های کوچک‌تر از"
+  },
+  "off": {
+    "message": "خاموش"
+  },
+  "holdAlt": {
+    "message": "برای دانلود در مرورگر، هنگام کلیک Alt را نگه دارید"
+  },
+  "checkConnection": {
+    "message": "بررسی اتصال"
+  },
+  "cantReach": {
+    "message": "دسترسی به SwiftDL ممکن نیست"
+  },
+  "openOnce": {
+    "message": "برنامه را یک بار باز کنید. اگر باز است، مرورگر را دوباره راه‌اندازی کنید."
+  },
+  "downloadSwiftdl": {
+    "message": "دانلود SwiftDL"
+  },
+  "throughPort": {
+    "message": "اتصال از راه درگاه"
+  },
+  "portHelp": {
+    "message": "در تنظیمات SwiftDL، بخش «سرعت»، «API محلی» را روشن و رمز را کپی کنید. SwiftDL باید در حال اجرا باشد."
+  },
+  "port": {
+    "message": "درگاه"
+  },
+  "secret": {
+    "message": "رمز"
+  },
+  "saveTest": {
+    "message": "ذخیره و آزمایش"
+  },
+  "connected": {
+    "message": "متصل"
+  },
+  "notConnected": {
+    "message": "متصل نیست"
+  },
+  "connectedPort": {
+    "message": "متصل از راه درگاه"
+  },
+  "noHelper": {
+    "message": "این مرورگر برنامهٔ کمکی SwiftDL را پیدا نمی‌کند. SwiftDL را با نصب‌کننده (نه فقط فایل .exe) نصب کنید، یک بار بازش کنید و سپس این افزونه را دوباره بارگذاری کنید."
+  },
+  "browserSaid": {
+    "message": "پیام مرورگر: {error}"
+  },
+  "noWorker": {
+    "message": "افزونه به سرویس پس‌زمینهٔ خود دسترسی ندارد. افزونه را دوباره بارگذاری و امتحان کنید."
+  },
+  "okPort": {
+    "message": "SwiftDL از راه درگاه پاسخ داد."
+  },
+  "okHelper": {
+    "message": "برنامهٔ کمکی SwiftDL پاسخ داد."
+  },
+  "checkFailed": {
+    "message": "اتصالی نیست. مراحل زیر را انجام دهید و دوباره بررسی کنید."
+  },
+  "lastAccepted": {
+    "message": "آخرین دانلود: SwiftDL آن را گرفت."
+  },
+  "lastHelper": {
+    "message": "آخرین دانلود: به SwiftDL فرستاده شد."
+  },
+  "lastBrowser": {
+    "message": "آخرین دانلود: SwiftDL نتوانست آن را بگیرد و به مرورگر واگذار شد."
+  },
+  "lastFailed": {
+    "message": "آخرین دانلود: شروع نشد. پیوند اصلی را دوباره امتحان کنید."
+  },
+  "audio": {
+    "message": "صدا"
+  },
+  "video": {
+    "message": "ویدیو"
+  },
+  "stream": {
+    "message": "جریان"
+  },
+  "thisVideo": {
+    "message": "این ویدیو"
+  },
+  "chooseQuality": {
+    "message": "کیفیت را در SwiftDL انتخاب کنید"
+  },
+  "downloadWith": {
+    "message": "دانلود با SwiftDL"
+  },
+  "downloadVideo": {
+    "message": "دانلود ویدیو"
+  },
+  "looking": {
+    "message": "در حال جست‌وجوی فایل‌های قابل دانلود…"
+  },
+  "videoAndAudio": {
+    "message": "ویدیو و صدای این صفحه"
+  },
+  "noFile": {
+    "message": "هنوز فایل قابل دانلودی پیدا نشده است. ویدیو را کمی پخش کنید و دوباره امتحان کنید."
+  },
+  "updated": {
+    "message": "افزونهٔ SwiftDL به‌روز شد. این صفحه را دوباره بارگذاری و امتحان کنید."
+  },
+  "notSetUp": {
+    "message": "SwiftDL هنوز در این مرورگر راه‌اندازی نشده است. برنامه را یک بار باز کنید و دوباره امتحان کنید."
+  },
+  "couldntTake": {
+    "message": "SwiftDL نتوانست این دانلود را بگیرد: {error}"
+  },
+  "noAnswer": {
+    "message": "برنامه پاسخ نداد"
+  },
+  "audioOnly": {
+    "message": "فقط صدا"
+  },
+  "original": {
+    "message": "اصلی"
+  },
+  "readingQualities": {
+    "message": "در حال خواندن کیفیت‌ها…"
+  },
+  "sending": {
+    "message": "در حال فرستادن…"
+  },
+  "sent": {
+    "message": "فرستاده شد"
+  },
+  "notRunning": {
+    "message": "SwiftDL در حال اجرا نیست یا API محلی آن خاموش است"
+  },
+  "notAccepted": {
+    "message": "SwiftDL درخواست را نپذیرفت"
+  },
+  "wrongSecret": {
+    "message": "رمز با رمز SwiftDL یکسان نیست"
+  }
+}

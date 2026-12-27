@@ -1,0 +1,161 @@
+{
+  "description": {
+    "message": "把浏览器下载交给 SwiftDL，多连接、可续传；视频页面还会多出一个下载按钮。"
+  },
+  "openSwiftdl": {
+    "message": "打开 SwiftDL"
+  },
+  "checking": {
+    "message": "检查中…"
+  },
+  "onThisPage": {
+    "message": "本页内容"
+  },
+  "catch": {
+    "message": "接管下载"
+  },
+  "onSite": {
+    "message": "在 {site} 上"
+  },
+  "skipUnder": {
+    "message": "跳过小于"
+  },
+  "off": {
+    "message": "关闭"
+  },
+  "holdAlt": {
+    "message": "点击时按住 Alt 键可用浏览器下载"
+  },
+  "checkConnection": {
+    "message": "检查连接"
+  },
+  "cantReach": {
+    "message": "无法连接 SwiftDL"
+  },
+  "openOnce": {
+    "message": "请先打开一次应用；如果已经打开，请重启浏览器。"
+  },
+  "downloadSwiftdl": {
+    "message": "下载 SwiftDL"
+  },
+  "throughPort": {
+    "message": "改用端口连接"
+  },
+  "portHelp": {
+    "message": "在 SwiftDL 设置的“速度”中开启“本地 API”并复制密钥。SwiftDL 需要处于运行状态。"
+  },
+  "port": {
+    "message": "端口"
+  },
+  "secret": {
+    "message": "密钥"
+  },
+  "saveTest": {
+    "message": "保存并测试"
+  },
+  "connected": {
+    "message": "已连接"
+  },
+  "notConnected": {
+    "message": "未连接"
+  },
+  "connectedPort": {
+    "message": "已通过端口连接"
+  },
+  "noHelper": {
+    "message": "浏览器找不到 SwiftDL 的辅助程序。请用安装程序安装 SwiftDL（不能只放一个 .exe），打开一次，然后重新加载此扩展。"
+  },
+  "browserSaid": {
+    "message": "浏览器提示：{error}"
+  },
+  "noWorker": {
+    "message": "扩展无法连接到它的后台服务。请重新加载扩展后重试。"
+  },
+  "okPort": {
+    "message": "SwiftDL 已通过端口响应。"
+  },
+  "okHelper": {
+    "message": "SwiftDL 的辅助程序已响应。"
+  },
+  "checkFailed": {
+    "message": "连接失败。请按下面的步骤操作后重试。"
+  },
+  "lastAccepted": {
+    "message": "上次下载：SwiftDL 已接收。"
+  },
+  "lastHelper": {
+    "message": "上次下载：已发送给 SwiftDL。"
+  },
+  "lastBrowser": {
+    "message": "上次下载：SwiftDL 无法接收，已交给浏览器。"
+  },
+  "lastFailed": {
+    "message": "上次下载：无法开始。请重新点击原链接。"
+  },
+  "audio": {
+    "message": "音频"
+  },
+  "video": {
+    "message": "视频"
+  },
+  "stream": {
+    "message": "流媒体"
+  },
+  "thisVideo": {
+    "message": "此视频"
+  },
+  "chooseQuality": {
+    "message": "在 SwiftDL 中选择清晰度"
+  },
+  "downloadWith": {
+    "message": "用 SwiftDL 下载"
+  },
+  "downloadVideo": {
+    "message": "下载视频"
+  },
+  "looking": {
+    "message": "正在查找可下载的文件…"
+  },
+  "videoAndAudio": {
+    "message": "本页的音视频"
+  },
+  "noFile": {
+    "message": "还没找到可下载的文件。先播放一会儿视频，再试一次。"
+  },
+  "updated": {
+    "message": "SwiftDL 扩展已更新。请刷新此页面后重试。"
+  },
+  "notSetUp": {
+    "message": "此浏览器还没接上 SwiftDL。请先打开一次 SwiftDL 应用，再试一次。"
+  },
+  "couldntTake": {
+    "message": "SwiftDL 无法接收此下载：{error}"
+  },
+  "noAnswer": {
+    "message": "应用没有响应"
+  },
+  "audioOnly": {
+    "message": "仅音频"
+  },
+  "original": {
+    "message": "原始流"
+  },
+  "readingQualities": {
+    "message": "正在读取清晰度…"
+  },
+  "sending": {
+    "message": "正在发送…"
+  },
+  "sent": {
+    "message": "已发送"
+  },
+  "notRunning": {
+    "message": "SwiftDL 未运行，或其本地 API 已关闭"
+  },
+  "notAccepted": {
+    "message": "SwiftDL 没有接受请求"
+  },
+  "wrongSecret": {
+    "message": "密钥与 SwiftDL 中的不一致"
+  }
+}

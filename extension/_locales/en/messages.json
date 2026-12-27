@@ -1,0 +1,161 @@
+{
+  "description": {
+    "message": "Sends your downloads to SwiftDL for faster, resumable downloading, and adds a download button to videos."
+  },
+  "openSwiftdl": {
+    "message": "Open SwiftDL"
+  },
+  "checking": {
+    "message": "Checking…"
+  },
+  "onThisPage": {
+    "message": "On this page"
+  },
+  "catch": {
+    "message": "Catch downloads"
+  },
+  "onSite": {
+    "message": "On {site}"
+  },
+  "skipUnder": {
+    "message": "Skip files under"
+  },
+  "off": {
+    "message": "Off"
+  },
+  "holdAlt": {
+    "message": "Hold Alt while clicking to download in the browser"
+  },
+  "checkConnection": {
+    "message": "Check connection"
+  },
+  "cantReach": {
+    "message": "Can't reach SwiftDL"
+  },
+  "openOnce": {
+    "message": "Open the app once. If it's already open, restart the browser."
+  },
+  "downloadSwiftdl": {
+    "message": "Download SwiftDL"
+  },
+  "throughPort": {
+    "message": "Connect through a port instead"
+  },
+  "portHelp": {
+    "message": "In SwiftDL's Settings, under Speed, turn on Local API and copy the secret. SwiftDL must be running."
+  },
+  "port": {
+    "message": "Port"
+  },
+  "secret": {
+    "message": "Secret"
+  },
+  "saveTest": {
+    "message": "Save and test"
+  },
+  "connected": {
+    "message": "Connected"
+  },
+  "notConnected": {
+    "message": "Not connected"
+  },
+  "connectedPort": {
+    "message": "Connected through the port"
+  },
+  "noHelper": {
+    "message": "This browser can't find SwiftDL's helper. Install SwiftDL with its installer (not just the .exe file), open it once, then reload this extension."
+  },
+  "browserSaid": {
+    "message": "The browser said: {error}"
+  },
+  "noWorker": {
+    "message": "The extension could not reach its background service. Reload the extension and try again."
+  },
+  "okPort": {
+    "message": "SwiftDL answered through the port."
+  },
+  "okHelper": {
+    "message": "SwiftDL's helper answered."
+  },
+  "checkFailed": {
+    "message": "No connection. Follow the steps below and check again."
+  },
+  "lastAccepted": {
+    "message": "Last download: SwiftDL took it."
+  },
+  "lastHelper": {
+    "message": "Last download: sent to SwiftDL."
+  },
+  "lastBrowser": {
+    "message": "Last download: SwiftDL couldn't take it, so the browser was asked to."
+  },
+  "lastFailed": {
+    "message": "Last download: it couldn't be started. Try the original link again."
+  },
+  "audio": {
+    "message": "Audio"
+  },
+  "video": {
+    "message": "Video"
+  },
+  "stream": {
+    "message": "Stream"
+  },
+  "thisVideo": {
+    "message": "This video"
+  },
+  "chooseQuality": {
+    "message": "Choose the quality in SwiftDL"
+  },
+  "downloadWith": {
+    "message": "Download with SwiftDL"
+  },
+  "downloadVideo": {
+    "message": "Download video"
+  },
+  "looking": {
+    "message": "Looking for downloadable files…"
+  },
+  "videoAndAudio": {
+    "message": "Video and audio on this page"
+  },
+  "noFile": {
+    "message": "No downloadable file found yet. Play the video for a moment, then try again."
+  },
+  "updated": {
+    "message": "SwiftDL's extension was updated. Reload this page and try again."
+  },
+  "notSetUp": {
+    "message": "SwiftDL isn't set up in this browser yet. Open the SwiftDL app once, then try again."
+  },
+  "couldntTake": {
+    "message": "SwiftDL couldn't take this download: {error}"
+  },
+  "noAnswer": {
+    "message": "no answer from the app"
+  },
+  "audioOnly": {
+    "message": "Audio only"
+  },
+  "original": {
+    "message": "Original"
+  },
+  "readingQualities": {
+    "message": "Reading qualities…"
+  },
+  "sending": {
+    "message": "Sending…"
+  },
+  "sent": {
+    "message": "Sent"
+  },
+  "notRunning": {
+    "message": "SwiftDL isn't running, or its Local API is off"
+  },
+  "notAccepted": {
+    "message": "SwiftDL did not accept the request"
+  },
+  "wrongSecret": {
+    "message": "The secret doesn't match the one in SwiftDL"
+  }
+}

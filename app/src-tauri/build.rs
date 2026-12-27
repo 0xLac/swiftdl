@@ -39,7 +39,22 @@ fn main() {
     );
     fs::write(out.join("manifest.json"), serde_json::to_vec_pretty(&manifest).unwrap()).unwrap();
 
+    embed_locales();
     tauri_build::build()
+}
+
+/// Every language file, as `LOCALES` for src/i18n.rs.
+fn embed_locales() {
+    let dir = Path::new("../ui/src/locales");
+    println!("cargo:rerun-if-changed={}", dir.display());
+    let mut files: Vec<_> = fs::read_dir(dir).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "json")).collect();
+    files.sort();
+    let rows: String = files
+        .iter()
+        .map(|p| format!("({:?}, include_str!({:?})),\n", p.file_stem().unwrap().to_str().unwrap(), fs::canonicalize(p).unwrap()))
+        .collect();
+    let out = std::env::var("OUT_DIR").unwrap();
+    fs::write(Path::new(&out).join("locales.rs"), format!("static LOCALES: &[(&str, &str)] = &[\n{rows}];\n")).unwrap();
 }
 
 fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {

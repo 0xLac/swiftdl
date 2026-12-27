@@ -17,6 +17,7 @@ mod rpc;
 mod phone;
 mod mcp;
 mod grabber;
+mod i18n;
 mod metalink;
 mod stream;
 mod update;
@@ -44,13 +45,26 @@ pub fn main_zoom(app: &AppHandle, percent: u32) {
     }
 }
 
+fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    use i18n::tr;
+    let open = MenuItem::with_id(app, "open", tr("Open SwiftDL"), true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", tr("Quit SwiftDL"), true, None::<&str>)?;
+    let off = app.state::<Arc<DownloadManager>>().limit_is_off();
+    let nolimit = tauri::menu::CheckMenuItem::with_id(app, "nolimit", tr("Ignore speed limit"), true, off, None::<&str>)?;
+    Menu::with_items(app, &[&open, &nolimit, &PredefinedMenuItem::separator(app)?, &quit])
+}
+
+/// The tray menu again, after the language changed.
+pub fn refresh_tray(app: &AppHandle) {
+    if let (Some(tray), Ok(menu)) = (app.tray_by_id("main"), tray_menu(app)) {
+        let _ = tray.set_menu(Some(menu));
+    }
+}
+
 /// SwiftDL lives in the tray like IDM: closing the main window keeps
 /// downloads (and browser integration) running.
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, "open", "Open SwiftDL", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit SwiftDL", true, None::<&str>)?;
-    let nolimit = tauri::menu::CheckMenuItem::with_id(app, "nolimit", "Ignore speed limit", true, false, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &nolimit, &PredefinedMenuItem::separator(app)?, &quit])?;
+    let menu = tray_menu(app)?;
     let mut tray = TrayIconBuilder::with_id("main").tooltip("SwiftDL").menu(&menu).show_menu_on_left_click(false);
     if let Some(icon) = app.default_window_icon() {
         tray = tray.icon(icon.clone());
@@ -146,6 +160,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::get_state,
+            commands::language,
             commands::set_zoom,
             commands::phone_link,
             commands::connect_phone,

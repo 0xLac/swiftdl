@@ -309,7 +309,7 @@ fn answer(req: tiny_http::Request, backend: &dyn Backend, secret: &str, lan: boo
     let path = req.url().split('?').next().unwrap_or("").to_string();
     // The web remote. The page itself holds nothing private: every call it makes needs the secret.
     if *req.method() == tiny_http::Method::Get && (path == "/" || path == "/index.html") {
-        let page = tiny_http::Response::from_string(PAGE)
+        let page = tiny_http::Response::from_string(crate::i18n::page(PAGE))
             .with_header(header("Content-Type", "text/html; charset=utf-8"))
             .with_header(header("Content-Security-Policy", "default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'"))
             .with_header(header("X-Frame-Options", "DENY"))

@@ -1,0 +1,161 @@
+{
+  "description": {
+    "message": "ส่งการดาวน์โหลดไปที่ SwiftDL เพื่อให้เร็วขึ้นและทำต่อได้ พร้อมเพิ่มปุ่มดาวน์โหลดบนวิดีโอ"
+  },
+  "openSwiftdl": {
+    "message": "เปิด SwiftDL"
+  },
+  "checking": {
+    "message": "กำลังตรวจสอบ…"
+  },
+  "onThisPage": {
+    "message": "ในหน้านี้"
+  },
+  "catch": {
+    "message": "รับช่วงการดาวน์โหลด"
+  },
+  "onSite": {
+    "message": "บน {site}"
+  },
+  "skipUnder": {
+    "message": "ข้ามไฟล์ที่เล็กกว่า"
+  },
+  "off": {
+    "message": "ปิด"
+  },
+  "holdAlt": {
+    "message": "กด Alt ค้างไว้ขณะคลิกเพื่อดาวน์โหลดในเบราว์เซอร์"
+  },
+  "checkConnection": {
+    "message": "ตรวจสอบการเชื่อมต่อ"
+  },
+  "cantReach": {
+    "message": "เชื่อมต่อ SwiftDL ไม่ได้"
+  },
+  "openOnce": {
+    "message": "เปิดแอปหนึ่งครั้ง ถ้าเปิดอยู่แล้ว ให้เริ่มเบราว์เซอร์ใหม่"
+  },
+  "downloadSwiftdl": {
+    "message": "ดาวน์โหลด SwiftDL"
+  },
+  "throughPort": {
+    "message": "เชื่อมต่อผ่านพอร์ตแทน"
+  },
+  "portHelp": {
+    "message": "ในการตั้งค่า SwiftDL ส่วนความเร็ว ให้เปิด API ในเครื่องและคัดลอกรหัสลับ โดย SwiftDL ต้องเปิดอยู่"
+  },
+  "port": {
+    "message": "พอร์ต"
+  },
+  "secret": {
+    "message": "รหัสลับ"
+  },
+  "saveTest": {
+    "message": "บันทึกและทดสอบ"
+  },
+  "connected": {
+    "message": "เชื่อมต่อแล้ว"
+  },
+  "notConnected": {
+    "message": "ยังไม่ได้เชื่อมต่อ"
+  },
+  "connectedPort": {
+    "message": "เชื่อมต่อผ่านพอร์ตแล้ว"
+  },
+  "noHelper": {
+    "message": "เบราว์เซอร์นี้หาตัวช่วยของ SwiftDL ไม่พบ ติดตั้ง SwiftDL ด้วยตัวติดตั้ง (ไม่ใช่แค่ไฟล์ .exe) เปิดหนึ่งครั้ง แล้วโหลดส่วนขยายนี้ใหม่"
+  },
+  "browserSaid": {
+    "message": "เบราว์เซอร์แจ้งว่า: {error}"
+  },
+  "noWorker": {
+    "message": "ส่วนขยายติดต่อบริการเบื้องหลังไม่ได้ โหลดส่วนขยายใหม่แล้วลองอีกครั้ง"
+  },
+  "okPort": {
+    "message": "SwiftDL ตอบผ่านพอร์ตแล้ว"
+  },
+  "okHelper": {
+    "message": "ตัวช่วยของ SwiftDL ตอบแล้ว"
+  },
+  "checkFailed": {
+    "message": "ยังไม่ได้เชื่อมต่อ ทำตามขั้นตอนด้านล่างแล้วตรวจสอบอีกครั้ง"
+  },
+  "lastAccepted": {
+    "message": "ดาวน์โหลดล่าสุด: SwiftDL รับไว้แล้ว"
+  },
+  "lastHelper": {
+    "message": "ดาวน์โหลดล่าสุด: ส่งไปที่ SwiftDL แล้ว"
+  },
+  "lastBrowser": {
+    "message": "ดาวน์โหลดล่าสุด: SwiftDL รับไม่ได้ จึงให้เบราว์เซอร์ดาวน์โหลดแทน"
+  },
+  "lastFailed": {
+    "message": "ดาวน์โหลดล่าสุด: เริ่มไม่ได้ ลองลิงก์เดิมอีกครั้ง"
+  },
+  "audio": {
+    "message": "เสียง"
+  },
+  "video": {
+    "message": "วิดีโอ"
+  },
+  "stream": {
+    "message": "สตรีม"
+  },
+  "thisVideo": {
+    "message": "วิดีโอนี้"
+  },
+  "chooseQuality": {
+    "message": "เลือกคุณภาพใน SwiftDL"
+  },
+  "downloadWith": {
+    "message": "ดาวน์โหลดด้วย SwiftDL"
+  },
+  "downloadVideo": {
+    "message": "ดาวน์โหลดวิดีโอ"
+  },
+  "looking": {
+    "message": "กำลังค้นหาไฟล์ที่ดาวน์โหลดได้…"
+  },
+  "videoAndAudio": {
+    "message": "วิดีโอและเสียงในหน้านี้"
+  },
+  "noFile": {
+    "message": "ยังไม่พบไฟล์ที่ดาวน์โหลดได้ ลองเล่นวิดีโอสักครู่แล้วลองใหม่"
+  },
+  "updated": {
+    "message": "ส่วนขยาย SwiftDL เพิ่งอัปเดต โหลดหน้านี้ใหม่แล้วลองอีกครั้ง"
+  },
+  "notSetUp": {
+    "message": "ยังไม่ได้ตั้งค่า SwiftDL ในเบราว์เซอร์นี้ เปิดแอป SwiftDL หนึ่งครั้งแล้วลองใหม่"
+  },
+  "couldntTake": {
+    "message": "SwiftDL รับการดาวน์โหลดนี้ไม่ได้: {error}"
+  },
+  "noAnswer": {
+    "message": "แอปไม่ตอบกลับ"
+  },
+  "audioOnly": {
+    "message": "เสียงเท่านั้น"
+  },
+  "original": {
+    "message": "ต้นฉบับ"
+  },
+  "readingQualities": {
+    "message": "กำลังอ่านระดับคุณภาพ…"
+  },
+  "sending": {
+    "message": "กำลังส่ง…"
+  },
+  "sent": {
+    "message": "ส่งแล้ว"
+  },
+  "notRunning": {
+    "message": "SwiftDL ไม่ได้เปิดอยู่ หรือปิด API ในเครื่องไว้"
+  },
+  "notAccepted": {
+    "message": "SwiftDL ไม่ยอมรับคำขอ"
+  },
+  "wrongSecret": {
+    "message": "รหัสลับไม่ตรงกับใน SwiftDL"
+  }
+}

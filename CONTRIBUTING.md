@@ -24,6 +24,8 @@ cd app && npm install && npm run dev
 `npm run check` type-checks it. `npm run build` writes `app/dist`, which the
 app embeds, so run it once before `cargo build`.
 
+**Translations:** see [docs/TRANSLATING.md](docs/TRANSLATING.md).
+
 **Extension:** load `extension/` with *Load unpacked* on `chrome://extensions`.
 `python tools/throttle_server.py` serves test files, a page with a download link
 (`/`) and a page with a video (`/video`).

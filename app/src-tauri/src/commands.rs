@@ -34,6 +34,12 @@ pub fn get_state(m: Mgr) -> AppState {
     AppState { items: m.snapshot(), settings: m.settings(), pending: m.take_pending(), version: env!("CARGO_PKG_VERSION") }
 }
 
+/// The code of the language to show.
+#[tauri::command]
+pub fn language() -> &'static str {
+    crate::i18n::current()
+}
+
 #[tauri::command]
 pub async fn probe_url(m: Mgr<'_>, url: String, headers: Vec<(String, String)>) -> Result<ProbeInfo, String> {
     if crate::media::is_spotify(url.trim()) {

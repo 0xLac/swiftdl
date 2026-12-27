@@ -10,10 +10,10 @@
     <main class="main">
       <header class="header" data-tauri-drag-region>
         <img src="logo.svg" alt="" width="34" height="34" data-tauri-drag-region>
-        <div class="title" data-tauri-drag-region><h1 data-tauri-drag-region>SwiftDL</h1><p class="num" id="sub" data-tauri-drag-region></p></div>
+        <div class="title" data-tauri-drag-region><h1 data-tauri-drag-region translate="no">SwiftDL</h1><p class="num" id="sub" data-tauri-drag-region></p></div>
         <div class="find" id="find">
           <i data-icon="search"></i>
-          <input id="q" placeholder="Search" aria-label="Search downloads" autocomplete="off" spellcheck="false">
+          <input id="q" placeholder="Search" aria-label="Search" autocomplete="off" spellcheck="false">
           <button type="button" id="btn-palette" title="Commands (Ctrl K)" aria-label="Commands"><kbd>Ctrl K</kbd></button>
         </div>
         <button class="btn" id="btn-all" hidden></button>
@@ -26,13 +26,13 @@
         </span>
       </header>
       <div class="bar" data-tauri-drag-region>
-        <nav class="nav" id="nav" aria-label="Show"></nav>
-        <div class="seg sort-seg" id="sort-list" role="group" aria-label="Sort downloads">
+        <nav class="nav" id="nav" aria-label="Navigation"></nav>
+        <div class="seg sort-seg" id="sort-list" role="group" aria-label="Sort by">
           <button type="button" data-v="name">Name</button>
           <button type="button" data-v="date" class="on">Date</button>
           <button type="button" data-v="size">Size</button>
         </div>
-        <button type="button" class="btn quiet" id="btn-sort" title="Sort downloads"></button>
+        <button type="button" class="btn quiet" id="btn-sort" title="Sort by"></button>
       </div>
       <div class="list" id="list">
         <div class="onboard" id="update" hidden></div>
@@ -47,7 +47,7 @@
           </div>
         </div>
       </div>
-      <div class="bulk-bar" id="bulk-bar" role="group" aria-label="Selected downloads" inert>
+      <div class="bulk-bar" id="bulk-bar" role="group" aria-label="Selected" inert>
         <span class="num" id="bulk-count"></span>
         <button type="button" class="btn quiet" id="bulk-all">Select all</button>
         <button type="button" class="btn" id="bulk-resume">Resume</button>
@@ -66,7 +66,7 @@
   <dialog id="dlg-palette" class="modal palette">
     <div class="pal-input"><i data-icon="search"></i><input id="pal-q" placeholder="Search downloads or type a command…" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div>
     <div class="pal-list" id="pal-list"></div>
-    <div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> navigate</span><span><kbd>Enter</kbd> select</span><span><kbd>Esc</kbd> close</span></div>
+    <div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> Move</span><span><kbd>Enter</kbd> Select</span><span><kbd>Esc</kbd> Close</span></div>
   </dialog>
 
   <!-- New download -->
@@ -74,7 +74,7 @@
     <form method="dialog" id="form-add">
       <div class="card-top">
         <img src="logo.svg" alt="" width="36" height="36">
-        <input id="add-url" class="link" type="url" placeholder="Paste a link to download" aria-label="Link to download" required autocomplete="off" spellcheck="false">
+        <input id="add-url" class="link" type="url" placeholder="Paste a link to download" aria-label="Paste a link to download" required autocomplete="off" spellcheck="false">
         <button type="button" class="btn" id="add-paste">Paste</button>
         <button type="button" class="act" id="add-x" title="Close (Esc)" aria-label="Close"><i data-icon="x"></i></button>
       </div>
@@ -90,7 +90,7 @@
           <div class="unfold" id="add-extra"><div>
             <div class="opt"><span>Type</span><select id="add-type" aria-label="Type"></select></div>
             <div class="opt"><span>Mirrors</span><input id="add-mirrors" aria-label="Mirrors" placeholder="Other links to the same file" title="Other addresses of the same file. The parts are shared between all of them, and a failing one is skipped." spellcheck="false" autocomplete="off"></div>
-            <div class="opt"><span>SHA-256</span><input id="add-sum" aria-label="SHA-256" placeholder="Paste it to check the file" spellcheck="false" autocomplete="off"></div>
+            <div class="opt"><span translate="no">SHA-256</span><input id="add-sum" placeholder="Paste it to check the file" spellcheck="false" autocomplete="off"></div>
           </div></div>
         </div>
       </div></div>
@@ -109,7 +109,7 @@
       <div class="dlg-head"><h2>Find files on a page</h2><button type="button" class="act" id="grab-x" title="Close (Esc)" aria-label="Close"><i data-icon="x"></i></button></div>
       <input id="grab-url" class="txt" type="url" aria-label="Page address" placeholder="Paste a page address…" autocomplete="off" spellcheck="false">
       <div class="comp-state" id="grab-state" role="status" aria-live="polite"></div>
-      <input id="grab-filter" class="txt grab-filter" type="search" placeholder="Filter by name or address…" aria-label="Filter found links" autocomplete="off">
+      <input id="grab-filter" class="txt grab-filter" type="search" placeholder="Filter by name or address…" aria-label="Filter by name or address…" autocomplete="off">
       <div class="chips" id="grab-chips"></div>
       <div class="grab-list" id="grab-list"></div>
       <div class="comp-foot">
@@ -124,7 +124,7 @@
       <div class="dlg-head"><h2>Playlist</h2><button type="button" class="act" id="pl-x" title="Close (Esc)" aria-label="Close"><i data-icon="x"></i></button></div>
       <div class="pl-title" id="pl-title"></div>
       <div class="comp-state" id="pl-state"></div>
-      <div class="chips" id="pl-chips"><button type="button" class="chip" data-m="high"><span>Video, up to 1080p</span></button><button type="button" class="chip" data-m="best"><span>Video, best available</span></button><button type="button" class="chip" data-m="audio"><span>Audio only</span></button></div>
+      <div class="chips" id="pl-chips"><button type="button" class="chip" data-m="high"><span>Up to 1080p</span></button><button type="button" class="chip" data-m="best"><span>Best available</span></button><button type="button" class="chip" data-m="audio"><span>Audio only</span></button></div>
       <div class="grab-list" id="pl-list"></div>
       <div class="comp-foot">
         <button type="button" class="btn quiet" id="pl-all">Select none</button>
@@ -136,8 +136,8 @@
   <!-- Settings -->
   <dialog id="dlg-settings" class="modal settings">
     <form method="dialog" id="form-settings">
-      <div class="dlg-head"><h2>Settings</h2><button type="button" class="act" id="set-x" title="Close (Esc)" aria-label="Close settings"><i data-icon="x"></i></button></div>
-      <nav class="seg set-nav" id="set-nav" aria-label="Settings pages">
+      <div class="dlg-head"><h2>Settings</h2><button type="button" class="act" id="set-x" title="Close (Esc)" aria-label="Close"><i data-icon="x"></i></button></div>
+      <nav class="seg set-nav" id="set-nav" aria-label="Settings">
         <button type="button" data-tab="general" class="on">General</button>
         <button type="button" data-tab="speed">Speed</button>
         <button type="button" data-tab="browser">Browser</button>
@@ -146,6 +146,7 @@
       <div class="set-main">
         <section data-panel="general">
           <div class="set-group">
+            <div class="set-row"><div class="sr-text"><b>Language</b><span>Open windows change as soon as you save</span></div><select id="set-lang" aria-label="Language"></select></div>
             <div class="set-row"><div class="sr-text"><b>Theme</b><span>System follows your computer's light or dark setting</span></div>
               <div class="seg theme-seg" id="set-theme"><button type="button" data-v="system">System</button><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div></div>
             <div class="set-row col"><div class="sr-text"><b>Interface size</b><span>Makes everything in the main window larger or smaller</span></div>
@@ -187,14 +188,14 @@
             <label class="set-row"><div class="sr-text"><b>Check for updates automatically</b><span>Look for a newer release when SwiftDL starts and every so often</span></div><span class="switch"><input type="checkbox" id="set-auto-check-updates"><i></i></span></label>
             <div class="set-row col"><div class="sr-text"><b>Check interval</b><span>How often to look for a newer release</span></div>
               <div class="seg" id="set-update-interval"><button type="button" data-v="1">Every hour</button><button type="button" data-v="6">Every 6 hours</button><button type="button" data-v="12">Every 12 hours</button><button type="button" data-v="24">Every 24 hours</button></div></div>
-            <div class="set-row"><div class="sr-text"><b>Update status</b><span id="set-update-status" class="set-update-status" role="status" aria-live="polite">Check for updates to see whether a newer release is available.</span></div><button type="button" class="btn sm" id="set-check-update">Check for updates</button></div>
+            <div class="set-row"><div class="sr-text"><b>Update status</b><span id="set-update-status" class="set-update-status" role="status" aria-live="polite"></span></div><button type="button" class="btn sm" id="set-check-update">Check for updates</button></div>
           </div>
         </section>
         <section data-panel="speed" hidden>
           <div class="set-group">
-            <div class="set-row"><div class="sr-text"><b>Connections per download</b><span>More connections are faster on servers that limit each one</span></div><div class="stepper" data-for="set-conns"><button type="button" data-d="-1" aria-label="Decrease connections per download">−</button><input id="set-conns" type="number" min="1" max="32" aria-label="Connections per download"><button type="button" data-d="1" aria-label="Increase connections per download">+</button></div></div>
-            <div class="set-row"><div class="sr-text"><b>Simultaneous downloads</b><span>Others wait in the queue</span></div><div class="stepper" data-for="set-concurrent"><button type="button" data-d="-1" aria-label="Decrease simultaneous downloads">−</button><input id="set-concurrent" type="number" min="1" max="10" aria-label="Simultaneous downloads"><button type="button" data-d="1" aria-label="Increase simultaneous downloads">+</button></div></div>
-            <div class="set-row col"><div class="sr-text"><b>Named queues</b><span>One per line as name = limit, for example Large files = 1. The overall simultaneous-download limit still applies. Removed queues move their downloads to Default.</span></div><textarea id="set-queues" class="queue-editor" rows="3" aria-label="Named queues and limits" placeholder="Large files = 1"></textarea></div>
+            <div class="set-row"><div class="sr-text"><b>Connections per download</b><span>More connections are faster on servers that limit each one</span></div><div class="stepper" data-for="set-conns"><button type="button" data-d="-1" aria-label="Decrease">−</button><input id="set-conns" type="number" min="1" max="32" aria-label="Connections per download"><button type="button" data-d="1" aria-label="Increase">+</button></div></div>
+            <div class="set-row"><div class="sr-text"><b>Simultaneous downloads</b><span>Others wait in the queue</span></div><div class="stepper" data-for="set-concurrent"><button type="button" data-d="-1" aria-label="Decrease">−</button><input id="set-concurrent" type="number" min="1" max="10" aria-label="Simultaneous downloads"><button type="button" data-d="1" aria-label="Increase">+</button></div></div>
+            <div class="set-row col"><div class="sr-text"><b>Named queues</b><span>One per line as name = limit, for example Large files = 1. The overall simultaneous-download limit still applies. Removed queues move their downloads to Default.</span></div><textarea id="set-queues" class="queue-editor" rows="3" aria-label="Named queues" placeholder="Large files = 1"></textarea></div>
           </div>
           <div class="set-group">
             <div class="set-row col"><div class="sr-text"><b>Speed limit</b><span>Shared across all downloads</span></div>
@@ -205,7 +206,7 @@
           <div class="set-group">
             <div class="set-row"><div class="sr-text"><b>Proxy</b><span>Like http://127.0.0.1:8080 or socks5://127.0.0.1:1080. Empty follows your system. Restart SwiftDL to apply.</span></div><input id="set-proxy" class="txt" placeholder="None" spellcheck="false" autocomplete="off"></div>
             <div class="set-row col"><div class="sr-text"><b>Debrid service</b><span>Links from file-hosting sites the service supports download through your account there.</span></div>
-              <div class="seg" id="set-debrid-provider"><button type="button" data-v="realdebrid">Real-Debrid</button><button type="button" data-v="alldebrid">AllDebrid</button><button type="button" data-v="premiumize">Premiumize</button></div></div>
+              <div class="seg" id="set-debrid-provider" translate="no"><button type="button" data-v="realdebrid">Real-Debrid</button><button type="button" data-v="alldebrid">AllDebrid</button><button type="button" data-v="premiumize">Premiumize</button></div></div>
             <div class="set-row"><div class="sr-text"><b>Debrid API token</b><span>From the service's account page: real-debrid.com/apitoken, alldebrid.com/apikeys or premiumize.me/account.</span></div><input id="set-debrid" class="txt" type="password" placeholder="Not used" spellcheck="false" autocomplete="off"></div>
             <div class="set-row"><div class="sr-text"><b>Network address</b><span>Send downloads out only from this address, such as your VPN's. If it goes away, downloads stop instead of using another route. Restart SwiftDL to apply.</span></div><input id="set-bind" class="txt" placeholder="Any" spellcheck="false" autocomplete="off"></div>
           </div>
@@ -220,7 +221,7 @@
           <h2>Local API</h2>
           <div class="set-group">
             <label class="set-row"><div class="sr-text"><b>aria2-compatible API</b><span>Lets tools like AriaNg and scripts control SwiftDL. Local only, and every call needs the secret. Restart SwiftDL to apply.</span></div><span class="switch"><input type="checkbox" id="set-api"><i></i></span></label>
-            <div class="set-row"><div class="sr-text"><b>Port</b><span id="set-api-hint">Open http://127.0.0.1:6800 for the web remote</span></div><input id="set-api-port" class="txt" type="number" min="1024" max="65535" placeholder="6800"></div>
+            <div class="set-row"><div class="sr-text"><b>Port</b><span id="set-api-hint"></span></div><input id="set-api-port" class="txt" type="number" min="1024" max="65535" placeholder="6800"></div>
             <div class="set-row"><div class="sr-text"><b>Secret</b><span>Used as token:SECRET in each call</span></div><input id="set-api-secret" class="txt" spellcheck="false" autocomplete="off" placeholder="Made when you turn it on"></div>
             <label class="set-row"><div class="sr-text"><b>Allow other devices on my network</b><span>For a phone. Anyone on your Wi-Fi who knows the secret could control SwiftDL, and the connection isn't encrypted, so only use a network you trust. Needs a secret of 12 or more characters.</span></div><span class="switch"><input type="checkbox" id="set-api-lan"><i></i></span></label>
           </div>
@@ -229,9 +230,9 @@
             <div class="set-row col"><div class="sr-text"><b>When all downloads finish</b><span>Happens once, then goes back to doing nothing</span></div>
               <div class="seg" id="set-whendone"><button type="button" data-v="nothing">Nothing</button><button type="button" data-v="close">Quit SwiftDL</button><button type="button" data-v="sleep">Sleep</button><button type="button" data-v="shutdown">Shut down</button></div></div>
             <div class="set-row"><div class="sr-text"><b>Start the queue at</b><span id="set-startat-hint">Downloads wait until this time, once</span></div>
-              <span class="custom"><input id="set-startat" type="time" aria-label="Start queue at"> <button type="button" class="btn sm" id="set-startat-clear">Clear</button></span></div>
+              <span class="custom"><input id="set-startat" type="time" aria-label="Start the queue at"> <button type="button" class="btn sm" id="set-startat-clear">Clear</button></span></div>
             <div class="set-row col"><div class="sr-text"><b>Daily download window</b><span>Queued downloads start only between these times. Running downloads continue after the window ends. Leave both empty for anytime.</span></div>
-              <span class="custom"><input id="set-daily-start" type="time" aria-label="Daily window start"> to <input id="set-daily-end" type="time" aria-label="Daily window end"></span></div>
+              <span class="custom"><input id="set-daily-start" type="time" aria-label="Daily download window"> to <input id="set-daily-end" type="time" aria-label="Daily download window"></span></div>
           </div>
         </section>
         <section data-panel="browser" hidden>
@@ -244,7 +245,7 @@
           </div>
         </section>
         <section data-panel="about" hidden>
-          <div class="about"><img src="logo.svg" alt="" width="64" height="64"><h2>SwiftDL</h2><p id="version"></p><p class="muted">Fast, resumable downloads with many connections at once.<br>Free and open source.</p></div>
+          <div class="about"><img src="logo.svg" alt="" width="64" height="64"><h2 translate="no">SwiftDL</h2><p id="version"></p><p class="muted">Fast, resumable downloads with many connections at once.<br>Free and open source.</p></div>
           <div class="set-group">
             <div class="set-row"><div class="sr-text"><b>Debug log</b><span>What SwiftDL did and any errors. Attach it when you report a bug.</span></div><button type="button" class="btn sm" id="set-log">Open log</button></div>
           </div>
@@ -264,14 +265,14 @@
       <h3>Add the browser extension</h3>
       <p class="muted">The extension came with SwiftDL. Add it in four steps; this window notices as soon as it connects.</p>
       <ol class="guide-steps">
-        <li><span class="step">1</span><div><b>Open the extensions page</b><span id="ext-step1">Type <code>chrome://extensions</code> in the address bar</span><span class="guide-browsers" id="ext-browsers"></span></div></li>
+        <li><span class="step">1</span><div><b>Open the extensions page</b><span id="ext-step1">…</span><span class="guide-browsers" id="ext-browsers"></span></div></li>
         <li><span class="step">2</span><div><b>Turn on Developer mode</b><span>The switch is in the top-right corner of that page</span></div></li>
         <li><span class="step">3</span><div><b>Click Load unpacked</b><span>A folder picker opens</span></div></li>
         <li><span class="step">4</span><div><b>Choose SwiftDL's extension folder</b><span>The path is already copied, so paste it into the picker</span><span class="guide-path"><code id="ext-path">…</code><button type="button" class="sq-btn" id="ext-copy" title="Copy path"></button></span></div></li>
       </ol>
       <p class="guide-wait" id="ext-wait">Waiting for the extension to connect…</p>
       <p class="guide-note">Use this folder rather than a downloaded copy: it stays in place while SwiftDL is installed and is refreshed when SwiftDL updates.</p>
-      <p class="guide-note"><b>Seeing two download windows?</b> Turn off “Ask where to save each file before downloading” in your browser's download settings. The browser asks before SwiftDL can take over.</p>
+      <p class="guide-note"><b>Seeing two download windows?</b> Turn off “Ask where to save each file before downloading” in your browser's download settings.</p>
       <p class="guide-note"><b>Firefox:</b> get it from <a href="#" id="ext-ff-store">Firefox Add-ons</a> instead.</p>
       <div class="confirm-foot">
         <button value="close" class="btn">Done</button>
