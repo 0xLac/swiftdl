@@ -143,7 +143,7 @@ kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; b
 .ghead { display: flex; align-items: center; gap: 7px; height: 38px; padding: 8px 10px 0; color: var(--muted); font-weight: 550; font-size: 12.5px; }
 .ghead span + span { font-weight: 450; }
 .ghead .btn { height: 26px; padding: 0 9px; margin-block: 0; margin-inline: auto -4px; font-size: 12.5px; border-radius: 8px; }
-.item { border-radius: 12px; }
+.item { border-radius: 12px; margin-bottom: 4px; }
 /* Rows off screen cost nothing, so a list of thousands stays quick. */
 .item:not(.open) { content-visibility: auto; contain-intrinsic-size: auto 56px; }
 .item:hover, .item.cur { background: linear-gradient(var(--hover), var(--hover)), var(--panel); }
@@ -170,8 +170,8 @@ kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; b
 .item .top .act svg { animation: swap .24s var(--spring); }
 @keyframes swap { from { opacity: 0; transform: scale(.5); } }
 
-/* The progress line, one piece per part. It stays put when a download is opened. */
-.strip { display: flex; gap: 3px; height: 12px; margin-block: 1px 13px; margin-inline: 58px 12px; pointer-events: none; }
+/* The progress line of the download card, one piece per part. */
+.strip { display: flex; gap: 3px; pointer-events: none; }
 .strip i { flex: 1; border-radius: 5px; background: var(--track); overflow: hidden; }
 .strip i::before { content: ""; display: block; height: 100%; background: var(--accent); transform: scaleX(var(--p, 0)); transform-origin: left; transition: transform .5s linear; }
 .paused .strip i::before { background: var(--amber-bar); }

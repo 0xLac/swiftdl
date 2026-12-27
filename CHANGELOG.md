@@ -8,7 +8,8 @@ uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - An opened download is calmer: its details line up under the name, the buttons are smaller, and it stays part of the list instead of turning into a raised card.
-- The progress bar keeps one thickness and stays in place when you open a download.
+- The list has no progress bars any more: each row says how much is done, the speed and the time left. The download card keeps its bar.
+- A small gap between downloads, so two highlighted ones no longer touch.
 - Selected downloads are marked with a black tick and no colored background.
 
 ### Fixed

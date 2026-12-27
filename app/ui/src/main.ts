@@ -5,7 +5,7 @@ import "./language";
 import "./styles.css";
 import { invoke, listen, currentWindow, $ } from "./api";
 import type { Item, Settings, IntegrationStatus, BrowserStatus, Incoming, ProbeInfo, Header, Status, Commands, UpdateInfo, PhoneLink } from "./api";
-import { icon, CATS, catOf, catDir, bytes, speed, dur, when, esc, host, defaultCategories, isAbsolute, slots, partCount, bars } from "./util";
+import { icon, CATS, catOf, catDir, bytes, speed, dur, when, esc, host, defaultCategories, isAbsolute } from "./util";
 import type { Category } from "./util";
 import { styledSelect } from "./select";
 import { t, tm, rtl, locale, LANGUAGES, isolate } from "./i18n";
@@ -288,19 +288,18 @@ function renderHeader(list: Item[]) {
 }
 
 // ---------- list ----------
-// Rows are made once and then kept: only their text, bars and place change.
+// Rows are made once and then kept: only their text and place change.
 interface Row extends HTMLDivElement { key: string; more: string }
 const rowEls = new Map<number, Row>(), headEls = new Map<string, HTMLDivElement>();
 const ACTION: Record<Status, [string, string, string]> = {
   downloading: ["pause", t("Pause"), "pause"], queued: ["pause", t("Pause"), "pause"], paused: ["play", t("Resume"), "resume"], error: ["retry", t("Retry"), "resume"], completed: ["folder", t("Show in folder"), "folder"],
 };
-const slotCount = (it: Item) => partCount(it, settings()?.connections);
 function makeRow(it: Item): Row {
   const el = document.createElement("div") as Row;
   el.dataset.id = String(it.id);
   el.innerHTML = `<div class="top"><button class="hit" type="button"></button><button class="tile" type="button" title="${t("Select")}"></button>
     <span class="names"><b></b><small class="num"></small></span><span class="end num"><b></b><span></span></span><button class="act" type="button"></button></div>
-    <div class="strip"></div><div class="more"><div></div></div>`;
+    <div class="more"><div></div></div>`;
   el.key = el.more = "";
   return el;
 }
@@ -328,12 +327,12 @@ function describe(it: Item): [string, string, string] {
 function updateRow(el: Row, it: Item) {
   const open = state.open === it.id, picked = state.picked.has(it.id);
   const text = describe(it);
-  const key = [it.status, it.filename, it.category, it.downloaded, it.connections, it.peers, it.seeds, it.queue, it.path, open, picked, state.selected === it.id, missingIds.has(it.id), slotCount(it), ...text].join("|");
+  const key = [it.status, it.filename, it.category, it.downloaded, it.connections, it.peers, it.seeds, it.queue, it.path, open, picked, state.selected === it.id, missingIds.has(it.id), ...text].join("|");
   if (el.key === key) return;
   el.key = key;
   const live = it.status === "downloading";
   el.className = `item ${it.status}${open ? " open" : ""}${picked ? " sel" : ""}${state.selected === it.id ? " cur" : ""}${missingIds.has(it.id) && it.status === "completed" ? " missing" : ""}${live && !it.size ? " indet" : ""}`;
-  const [top, strip, more] = el.children as unknown as HTMLElement[];
+  const [top, more] = el.children as unknown as HTMLElement[];
   const [hit, tile, names, end, act] = top.children as unknown as HTMLElement[];
   if (hit.title !== it.filename) { hit.title = it.filename; hit.setAttribute("aria-label", it.filename); tile.setAttribute("aria-label", t("Select {name}", { name: it.filename })); }
   hit.setAttribute("aria-expanded", String(open));
@@ -344,7 +343,6 @@ function updateRow(el: Row, it: Item) {
   const [ic, label, name] = ACTION[it.status];
   if (act.dataset.row !== name) { act.dataset.row = name; act.innerHTML = icon(ic); act.title = label; }
   act.setAttribute("aria-label", `${label}: ${it.filename}`);
-  if (it.status !== "completed") bars(strip, slots(it, slotCount(it)));
   if (open) updateDetails(el, more.firstElementChild as HTMLElement, it);
 }
 /** What a row shows once it is opened. Built when first opened, and again only when the facts change. */
