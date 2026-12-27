@@ -84,7 +84,7 @@ who published the file, so get both files from the official release.
 
 ### A card for every download
 
-When your browser hands over a file, a small card in the corner of the screen asks where to save it. Press **Download** and the same card shows live progress for each connection, and finally a **Download complete** summary with the time, the average speed, **Open** and **Show in folder**.
+When your browser hands over a file, a small card in the middle of the screen asks where to save it. Press **Download** and the same card shows live progress for each connection, and finally a **Download complete** summary with the time, the average speed, **Open** and **Show in folder**.
 
 </td>
 <td width="50%" valign="top">

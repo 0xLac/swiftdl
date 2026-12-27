@@ -6,6 +6,9 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- The download card opens in the middle of the screen instead of the bottom right corner, and stays centered as it grows or shrinks. More cards at once open slightly further down and to the right.
+
 ## [0.8.1] - 2026-12-27
 
 ### Fixed
