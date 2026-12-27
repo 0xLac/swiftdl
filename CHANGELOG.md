@@ -6,6 +6,8 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-27
+
 ### Changed
 - The main window opens smaller (860 × 560) and can be made smaller too.
 - Finished downloads take one line each. Failed ones say what happened and how far they got, without a red bar.
