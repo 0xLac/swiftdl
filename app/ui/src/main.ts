@@ -555,7 +555,7 @@ function renderWhenDone() {
   card.hidden = !text;
   if (card.dataset.v === choice) return;
   card.dataset.v = choice;
-  if (text) card.innerHTML = `<span class="ob-icon">${icon("alert")}</span><span class="ob-text"><b>${text} when all downloads finish</b></span><span class="ob-actions"><button class="link-btn" data-off>Turn off</button></span>`;
+  if (text) card.innerHTML = `<span class="ob-icon">${icon("alert")}</span><span class="ob-text"><b>${text} when all downloads finish</b></span><span class="ob-actions"><button class="link-btn" data-off>Cancel</button></span>`;
 }
 $("when-done").addEventListener("click", (e) => {
   if (target(e).closest("[data-off]")) void saveSettings({ ...settings(), whenDone: "nothing" });
