@@ -177,6 +177,11 @@ pub fn set_settings(m: Mgr, settings: Settings) {
 }
 
 #[tauri::command]
+pub fn cancel_power(m: Mgr) {
+    m.cancel_power();
+}
+
+#[tauri::command]
 pub fn set_skipped_update_version(m: Mgr, version: String) {
     m.set_skipped_update_version(version);
 }

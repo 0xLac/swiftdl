@@ -1,5 +1,21 @@
 {
   "$name": "Português (Brasil)",
+  "All downloads are finished. Save your work, or cancel to keep your computer on.": "Todos os downloads terminaram. Salve seu trabalho ou cancele para manter o computador ligado.",
+  "Cancelled. Your computer stays on.": "Cancelado. O computador continua ligado.",
+  "Going to sleep in {n} seconds": {
+    "one": "Suspendendo em {n} segundo",
+    "other": "Suspendendo em {n} segundos"
+  },
+  "Happens once, then goes back to doing nothing. Before sleeping or shutting down you get 60 seconds to cancel.": "Acontece uma vez e depois volta a não fazer nada. Antes de suspender ou desligar, você tem 60 segundos para cancelar.",
+  "Shutting down in {n} seconds": {
+    "one": "Desligando em {n} segundo",
+    "other": "Desligando em {n} segundos"
+  },
+  "SwiftDL quits when all downloads finish": "O SwiftDL será fechado quando todos os downloads terminarem",
+  "Your computer goes to sleep in 60 seconds. You can cancel this in SwiftDL.": "O computador será suspenso em 60 segundos. Você pode cancelar no SwiftDL.",
+  "Your computer goes to sleep when all downloads finish": "O computador será suspenso quando todos os downloads terminarem",
+  "Your computer shuts down in 60 seconds. You can cancel this in SwiftDL.": "O computador será desligado em 60 segundos. Você pode cancelar no SwiftDL.",
+  "Your computer shuts down when all downloads finish": "O computador será desligado quando todos os downloads terminarem",
   "“{name}” will be deleted from your computer and removed from SwiftDL.": "“{name}” será excluído do seu computador e removido do SwiftDL.",
   "{done} of {total}": "{done} de {total}",
   "{done} so far": "{done} até agora",
@@ -225,8 +241,6 @@
   "Getting {tool}": "Obtendo {tool}",
   "Getting video details": "Obtendo os detalhes do vídeo",
   "Go to {name}": "Ir para {name}",
-  "Going to sleep in a few seconds.": "O computador será suspenso em alguns segundos.",
-  "Happens once, then goes back to doing nothing": "Acontece uma vez e depois volta a não fazer nada",
   "Hold Alt while clicking to download in the browser": "Segure Alt ao clicar para baixar no navegador",
   "How often to look for a newer release": "De quanto em quanto tempo buscar uma versão nova",
   "Idle": "Parado",
@@ -420,7 +434,6 @@
   "Show in folder": "Mostrar na pasta",
   "Show New download before a download from the browser starts": "Mostrar Novo download antes que um download do navegador comece",
   "Shut down": "Desligar",
-  "Shutting down in 60 seconds. To cancel, run: shutdown /a": "O computador será desligado em 60 segundos. Para cancelar, execute: shutdown /a",
   "Simultaneous downloads": "Downloads simultâneos",
   "Size": "Tamanho",
   "Skip files under": "Ignorar arquivos menores que",

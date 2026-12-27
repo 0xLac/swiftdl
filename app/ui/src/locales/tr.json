@@ -1,5 +1,21 @@
 {
   "$name": "Türkçe",
+  "All downloads are finished. Save your work, or cancel to keep your computer on.": "Tüm indirmeler bitti. Çalışmanızı kaydedin veya bilgisayarın açık kalması için iptal edin.",
+  "Cancelled. Your computer stays on.": "İptal edildi. Bilgisayar açık kalacak.",
+  "Going to sleep in {n} seconds": {
+    "one": "{n} saniye içinde uykuya geçecek",
+    "other": "{n} saniye içinde uykuya geçecek"
+  },
+  "Happens once, then goes back to doing nothing. Before sleeping or shutting down you get 60 seconds to cancel.": "Bir kez uygulanır, sonra yeniden hiçbir şey yapılmaz. Uyku veya kapanmadan önce iptal etmek için 60 saniyeniz olur.",
+  "Shutting down in {n} seconds": {
+    "one": "{n} saniye içinde kapanacak",
+    "other": "{n} saniye içinde kapanacak"
+  },
+  "SwiftDL quits when all downloads finish": "Tüm indirmeler bittiğinde SwiftDL kapanacak",
+  "Your computer goes to sleep in 60 seconds. You can cancel this in SwiftDL.": "Bilgisayar 60 saniye içinde uykuya geçecek. Bunu SwiftDL'de iptal edebilirsiniz.",
+  "Your computer goes to sleep when all downloads finish": "Tüm indirmeler bittiğinde bilgisayar uykuya geçecek",
+  "Your computer shuts down in 60 seconds. You can cancel this in SwiftDL.": "Bilgisayar 60 saniye içinde kapanacak. Bunu SwiftDL'de iptal edebilirsiniz.",
+  "Your computer shuts down when all downloads finish": "Tüm indirmeler bittiğinde bilgisayar kapanacak",
   "“{name}” will be deleted from your computer and removed from SwiftDL.": "“{name}” bilgisayarınızdan silinecek ve SwiftDL'den kaldırılacak.",
   "{done} of {total}": "{done} / {total}",
   "{done} so far": "şu ana kadar {done}",
@@ -225,8 +241,6 @@
   "Getting {tool}": "{tool} alınıyor",
   "Getting video details": "Video ayrıntıları alınıyor",
   "Go to {name}": "Git: {name}",
-  "Going to sleep in a few seconds.": "Bilgisayar birkaç saniye içinde uykuya geçecek.",
-  "Happens once, then goes back to doing nothing": "Bir kez uygulanır, sonra yeniden hiçbir şey yapılmaz",
   "Hold Alt while clicking to download in the browser": "Tarayıcıda indirmek için tıklarken Alt tuşunu basılı tutun",
   "How often to look for a newer release": "Yeni sürümün ne sıklıkla aranacağı",
   "Idle": "Boşta",
@@ -420,7 +434,6 @@
   "Show in folder": "Klasörde göster",
   "Show New download before a download from the browser starts": "Tarayıcı indirmesi başlamadan önce Yeni indirme penceresini göster",
   "Shut down": "Kapat",
-  "Shutting down in 60 seconds. To cancel, run: shutdown /a": "Bilgisayar 60 saniye içinde kapanacak. İptal etmek için şunu çalıştırın: shutdown /a",
   "Simultaneous downloads": "Aynı anda indirme",
   "Size": "Boyut",
   "Skip files under": "Şundan küçük dosyaları atla",

@@ -3,6 +3,7 @@
 //! never held across an `.await`.
 
 use crate::i18n::tr;
+use crate::power::{Action, Countdown, Step};
 use crate::settings::Settings;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
@@ -13,7 +14,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use swiftdl_engine::header::{HeaderMap, HeaderName, HeaderValue};
 use swiftdl_engine::{CancellationToken, Client, Outcome, Progress, Request, SpeedLimiter};
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 
 #[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Debug)]
 #[serde(rename_all = "lowercase")]
@@ -193,6 +194,8 @@ pub struct DownloadManager {
     limit_off: std::sync::atomic::AtomicBool,
     data_dir: PathBuf,
     inner: Mutex<Inner>,
+    /// Sleep or shutdown about to happen.
+    countdown: Mutex<Option<Countdown>>,
 }
 
 impl DownloadManager {
@@ -210,6 +213,7 @@ impl DownloadManager {
             settings.language = "auto".into();
         }
         crate::i18n::set(&settings.language);
+        settings.forget_power_action();
         if settings.download_dir.as_os_str().is_empty() {
             settings.download_dir = default_download_dir;
         }
@@ -231,6 +235,7 @@ impl DownloadManager {
             limit_off: std::sync::atomic::AtomicBool::new(false),
             limiter: Arc::new(SpeedLimiter::new(settings.speed_limit_kib * 1024)),
             data_dir,
+            countdown: Mutex::new(None),
             inner: Mutex::new(Inner {
                 items,
                 settings,
@@ -1090,55 +1095,83 @@ impl DownloadManager {
         Ok(())
     }
 
-    /// Quit, sleep or shut down, with a notice first.
-    fn power(&self, kind: &str) {
+    /// Nothing is running or waiting.
+    fn idle(&self) -> bool {
+        let g = self.inner.lock().unwrap();
+        g.running.is_empty() && !g.items.iter().any(|i| i.status == Status::Queued)
+    }
+
+    /// Quits at once, or sleeps or shuts down after a countdown in the main
+    /// window that can be cancelled (#66).
+    fn power(self: &Arc<Self>, kind: &str) {
         use tauri_plugin_notification::NotificationExt;
         crate::log::line(&format!("all downloads finished: {kind}"));
         if kind == "close" {
             self.app.exit(0);
             return;
         }
-        let body = if kind == "sleep" { tr("Going to sleep in a few seconds.") } else { tr("Shutting down in 60 seconds. To cancel, run: shutdown /a") };
+        let Some(action) = Action::from_setting(kind) else { return };
+        let start = Countdown::new(action);
+        *self.countdown.lock().unwrap() = Some(start);
+        let body = match action {
+            Action::Sleep => tr("Your computer goes to sleep in 60 seconds. You can cancel this in SwiftDL."),
+            Action::Shutdown => tr("Your computer shuts down in 60 seconds. You can cancel this in SwiftDL."),
+        };
         let _ = self.app.notification().builder().title(tr("Downloads finished")).body(body).show();
-        let kind = kind.to_string();
-        std::thread::spawn(move || {
-            std::thread::sleep(Duration::from_secs(5));
-            let mut cmd;
-            #[cfg(windows)]
-            {
-                use std::os::windows::process::CommandExt;
-                cmd = if kind == "sleep" {
-                    let mut c = std::process::Command::new("rundll32.exe");
-                    c.args(["powrprof.dll,SetSuspendState", "0,1,0"]);
-                    c
-                } else {
-                    let mut c = std::process::Command::new("shutdown");
-                    c.args(["/s", "/t", "60"]);
-                    c
+        crate::show_main_window(&self.app);
+        self.keep_on_top(true);
+        let _ = self.app.emit("power", Some(start));
+        let this = self.clone();
+        std::thread::spawn(move || loop {
+            std::thread::sleep(Duration::from_secs(1));
+            let idle = this.idle();
+            let (step, now) = {
+                let mut c = this.countdown.lock().unwrap();
+                let Some(count) = c.as_mut() else { return };
+                let step = count.step(idle);
+                if step != Step::Wait {
+                    *c = None;
+                }
+                (step, *c)
+            };
+            let _ = this.app.emit("power", now);
+            if step == Step::Wait {
+                continue;
+            }
+            this.keep_on_top(false);
+            if step == Step::Busy {
+                // Something new started downloading: wait for that one too.
+                crate::log::line("a new download started: waiting for it");
+                let settings = {
+                    let mut g = this.inner.lock().unwrap();
+                    g.settings.when_done = action.setting().into();
+                    g.settings.clone()
                 };
-                cmd.creation_flags(0x0800_0000);
+                let _ = this.app.emit("settings", &settings);
+                return;
             }
-            #[cfg(target_os = "macos")]
-            {
-                cmd = if kind == "sleep" {
-                    let mut c = std::process::Command::new("pmset");
-                    c.arg("sleepnow");
-                    c
-                } else {
-                    let mut c = std::process::Command::new("osascript");
-                    c.args(["-e", "tell app \"System Events\" to shut down"]);
-                    c
-                };
+            this.save();
+            crate::log::line(&format!("countdown over: {}", action.setting()));
+            if let Err(e) = action.command().spawn() {
+                crate::log::line(&format!("could not {}: {e}", action.setting()));
             }
-            #[cfg(all(unix, not(target_os = "macos")))]
-            {
-                cmd = std::process::Command::new("systemctl");
-                cmd.arg(if kind == "sleep" { "suspend" } else { "poweroff" });
-            }
-            if let Err(e) = cmd.spawn() {
-                crate::log::line(&format!("could not {kind}: {e}"));
-            }
+            return;
         });
+    }
+
+    /// The Cancel button of the countdown.
+    pub fn cancel_power(&self) {
+        if self.countdown.lock().unwrap().take().is_some() {
+            crate::log::line("countdown cancelled");
+            self.keep_on_top(false);
+            let _ = self.app.emit("power", None::<Countdown>);
+        }
+    }
+
+    fn keep_on_top(&self, on: bool) {
+        if let Some(w) = self.app.get_webview_window("main") {
+            let _ = w.set_always_on_top(on);
+        }
     }
 
     /// Starts the held queue once its start time has come.

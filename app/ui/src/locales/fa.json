@@ -1,6 +1,22 @@
 {
   "$name": "فارسی",
   "$dir": "rtl",
+  "All downloads are finished. Save your work, or cancel to keep your computer on.": "همهٔ دانلودها تمام شدند. کار خود را ذخیره کنید، یا لغو کنید تا رایانه روشن بماند.",
+  "Cancelled. Your computer stays on.": "لغو شد. رایانه روشن می‌ماند.",
+  "Going to sleep in {n} seconds": {
+    "one": "خواب تا {n} ثانیهٔ دیگر",
+    "other": "خواب تا {n} ثانیهٔ دیگر"
+  },
+  "Happens once, then goes back to doing nothing. Before sleeping or shutting down you get 60 seconds to cancel.": "یک بار انجام می‌شود و سپس دوباره کاری نمی‌کند. پیش از خواب یا خاموش شدن 60 ثانیه برای لغو فرصت دارید.",
+  "Shutting down in {n} seconds": {
+    "one": "خاموش شدن تا {n} ثانیهٔ دیگر",
+    "other": "خاموش شدن تا {n} ثانیهٔ دیگر"
+  },
+  "SwiftDL quits when all downloads finish": "پس از پایان همهٔ دانلودها SwiftDL بسته می‌شود",
+  "Your computer goes to sleep in 60 seconds. You can cancel this in SwiftDL.": "رایانه تا 60 ثانیهٔ دیگر به خواب می‌رود. می‌توانید آن را در SwiftDL لغو کنید.",
+  "Your computer goes to sleep when all downloads finish": "پس از پایان همهٔ دانلودها رایانه به خواب می‌رود",
+  "Your computer shuts down in 60 seconds. You can cancel this in SwiftDL.": "رایانه تا 60 ثانیهٔ دیگر خاموش می‌شود. می‌توانید آن را در SwiftDL لغو کنید.",
+  "Your computer shuts down when all downloads finish": "پس از پایان همهٔ دانلودها رایانه خاموش می‌شود",
   "“{name}” will be deleted from your computer and removed from SwiftDL.": "«{name}» از رایانه و از SwiftDL حذف می‌شود.",
   "{done} of {total}": "{done} از {total}",
   "{done} so far": "تاکنون {done}",
@@ -226,8 +242,6 @@
   "Getting {tool}": "در حال دریافت {tool}",
   "Getting video details": "در حال دریافت جزئیات ویدیو",
   "Go to {name}": "رفتن به {name}",
-  "Going to sleep in a few seconds.": "رایانه تا چند ثانیهٔ دیگر به خواب می‌رود.",
-  "Happens once, then goes back to doing nothing": "یک بار انجام می‌شود و سپس دوباره کاری نمی‌کند",
   "Hold Alt while clicking to download in the browser": "برای دانلود در مرورگر، هنگام کلیک Alt را نگه دارید",
   "How often to look for a newer release": "هر چند وقت یک بار نسخهٔ تازه جست‌وجو شود",
   "Idle": "بیکار",
@@ -421,7 +435,6 @@
   "Show in folder": "نمایش در پوشه",
   "Show New download before a download from the browser starts": "پیش از شروع دانلود مرورگر، «دانلود تازه» را نشان بده",
   "Shut down": "خاموش کردن",
-  "Shutting down in 60 seconds. To cancel, run: shutdown /a": "رایانه تا 60 ثانیهٔ دیگر خاموش می‌شود. برای لغو اجرا کنید: shutdown /a",
   "Simultaneous downloads": "دانلودهای هم‌زمان",
   "Size": "اندازه",
   "Skip files under": "رد کردن فایل‌های کوچک‌تر از",
