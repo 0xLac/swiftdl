@@ -62,7 +62,12 @@ export function enter(dlg: HTMLDialogElement, from?: HTMLElement | null) {
   const release = hold(dlg, end);
   const move = dlg.animate([frame(start, 10), frame(end, 18)], { duration: TIME, easing: EASE, fill: "both" });
   (dlg.firstElementChild as HTMLElement).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 60, fill: "backwards" });
-  opening.set(dlg, wait(TIME).then(() => { opening.delete(dlg); if (!leaving.has(dlg)) { move.cancel(); release(); } }));
+  // Release when the move has actually finished; a timer can fire while the
+  // animation is still a frame behind and snap the dialog to its final box.
+  opening.set(dlg, move.finished.catch(() => {}).then(() => {
+    opening.delete(dlg);
+    if (!leaving.has(dlg)) { move.cancel(); release(); }
+  }));
 }
 /** Done once a dialog has finished growing, so its content can change size. */
 export const settled = (dlg: HTMLDialogElement): Promise<void> => opening.get(dlg) || Promise.resolve();
