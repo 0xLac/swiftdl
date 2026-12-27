@@ -5,7 +5,7 @@ import "./language";
 import "./styles.css";
 import { invoke, listen, currentWindow, $ } from "./api";
 import type { Item, Settings, IntegrationStatus, BrowserStatus, Incoming, ProbeInfo, Header, Status, Commands, UpdateInfo, PhoneLink } from "./api";
-import { icon, CATS, catOf, catDir, bytes, speed, dur, when, esc, host, defaultCategories, isAbsolute, slots, partCount, bars } from "./util";
+import { icon, CATS, catOf, catDir, bytes, speed, dur, when, esc, host, defaultCategories, isAbsolute } from "./util";
 import type { Category } from "./util";
 import { styledSelect } from "./select";
 import { t, tm, rtl, locale, LANGUAGES, isolate } from "./i18n";
@@ -288,19 +288,18 @@ function renderHeader(list: Item[]) {
 }
 
 // ---------- list ----------
-// Rows are made once and then kept: only their text, bars and place change.
+// Rows are made once and then kept: only their text and place change.
 interface Row extends HTMLDivElement { key: string; more: string }
 const rowEls = new Map<number, Row>(), headEls = new Map<string, HTMLDivElement>();
 const ACTION: Record<Status, [string, string, string]> = {
   downloading: ["pause", t("Pause"), "pause"], queued: ["pause", t("Pause"), "pause"], paused: ["play", t("Resume"), "resume"], error: ["retry", t("Retry"), "resume"], completed: ["folder", t("Show in folder"), "folder"],
 };
-const slotCount = (it: Item) => partCount(it, settings()?.connections);
 function makeRow(it: Item): Row {
   const el = document.createElement("div") as Row;
   el.dataset.id = String(it.id);
   el.innerHTML = `<div class="top"><button class="hit" type="button"></button><button class="tile" type="button" title="${t("Select")}"></button>
     <span class="names"><b></b><small class="num"></small></span><span class="end num"><b></b><span></span></span><button class="act" type="button"></button></div>
-    <div class="strip"></div><div class="more"><div></div></div>`;
+    <div class="more"><div></div></div>`;
   el.key = el.more = "";
   return el;
 }
@@ -328,12 +327,12 @@ function describe(it: Item): [string, string, string] {
 function updateRow(el: Row, it: Item) {
   const open = state.open === it.id, picked = state.picked.has(it.id);
   const text = describe(it);
-  const key = [it.status, it.filename, it.category, it.downloaded, it.connections, it.peers, it.seeds, it.queue, it.path, open, picked, state.selected === it.id, missingIds.has(it.id), slotCount(it), ...text].join("|");
+  const key = [it.status, it.filename, it.category, it.downloaded, it.connections, it.peers, it.seeds, it.queue, it.path, open, picked, state.selected === it.id, missingIds.has(it.id), ...text].join("|");
   if (el.key === key) return;
   el.key = key;
   const live = it.status === "downloading";
   el.className = `item ${it.status}${open ? " open" : ""}${picked ? " sel" : ""}${state.selected === it.id ? " cur" : ""}${missingIds.has(it.id) && it.status === "completed" ? " missing" : ""}${live && !it.size ? " indet" : ""}`;
-  const [top, strip, more] = el.children as unknown as HTMLElement[];
+  const [top, more] = el.children as unknown as HTMLElement[];
   const [hit, tile, names, end, act] = top.children as unknown as HTMLElement[];
   if (hit.title !== it.filename) { hit.title = it.filename; hit.setAttribute("aria-label", it.filename); tile.setAttribute("aria-label", t("Select {name}", { name: it.filename })); }
   hit.setAttribute("aria-expanded", String(open));
@@ -344,7 +343,6 @@ function updateRow(el: Row, it: Item) {
   const [ic, label, name] = ACTION[it.status];
   if (act.dataset.row !== name) { act.dataset.row = name; act.innerHTML = icon(ic); act.title = label; }
   act.setAttribute("aria-label", `${label}: ${it.filename}`);
-  if (it.status !== "completed") bars(strip, slots(it, slotCount(it)));
   if (open) updateDetails(el, more.firstElementChild as HTMLElement, it);
 }
 /** What a row shows once it is opened. Built when first opened, and again only when the facts change. */
@@ -358,7 +356,6 @@ function updateDetails(el: Row, box: HTMLElement, it: Item) {
     const main = it.status === "completed" ? ["open", t("Open")] : it.status === "error" ? ["resume", t("Retry")] : isActive(it) ? ["pause", t("Pause")] : ["resume", t("Resume")];
     const locked = it.status === "downloading" || it.status === "completed";
     box.innerHTML = `
-      <canvas class="graph" hidden></canvas>
       <div class="opts">
         ${it.status === "error" ? `<div class="opt wrap"><span>${t("Problem")}</span><span class="val err">${esc(tm(it.error) || t("Failed"))}</span></div>` : ""}
         <div class="opt"><span>${t("Saved to")}</span><button type="button" class="val link" data-ins="folder" title="${esc(it.path)}">${esc(dir)}</button><button type="button" class="act" data-ins="copy-path" title="${t("Copy path")}" aria-label="${t("Copy path")}">${icon("copy")}</button></div>
@@ -367,17 +364,18 @@ function updateDetails(el: Row, box: HTMLElement, it: Item) {
       </div>
       <div class="facts num">
         ${it.status === "downloading" ? fact(it.torrentFiles ? t("Peers") : t("Connections"), "", "conns") + fact(t("Fastest"), "", "peak") : ""}
-        ${it.status === "completed" ? "" : fact(t("Pause and resume"), it.resumable ? t("Yes") : t("Not on this server"))}
+        ${it.status === "completed" || it.resumable ? "" : fact(t("Pause and resume"), t("Not on this server"))}
         ${fact(t("Added"), new Date(it.addedAt).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" }))}
         ${it.completedAt ? fact(t("Finished"), new Date(it.completedAt).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" })) : ""}
         ${it.verified ? fact(t("Checksum"), t("SHA-256 matches")) : ""}
+        <canvas class="graph" hidden></canvas>
       </div>
       <div class="btns">
-        <button type="button" class="btn primary" data-ins="${main[0]}">${main[1]}</button>
-        ${it.status === "error" ? `<button type="button" class="btn" data-ins="browser" title="${t("Open the link in your browser, which downloads it with your own session")}">${t("Download in browser")}</button>` : ""}
-        <button type="button" class="btn" data-ins="folder">${t("Show in folder")}</button>
-        <button type="button" class="btn" data-ins="more">${t("More")}</button>
-        <span class="grow"></span><button type="button" class="btn quiet" data-ins="remove">${t("Remove")}</button>
+        <button type="button" class="btn sm" data-ins="${main[0]}">${main[1]}</button>
+        ${it.status === "error" ? `<button type="button" class="btn sm" data-ins="browser" title="${t("Open the link in your browser, which downloads it with your own session")}">${t("Download in browser")}</button>` : ""}
+        <button type="button" class="btn sm" data-ins="folder">${t("Show in folder")}</button>
+        <button type="button" class="btn sm" data-ins="more">${t("More")}</button>
+        <span class="grow"></span><button type="button" class="btn sm quiet" data-ins="remove">${t("Remove")}</button>
       </div>`;
   }
   if (it.status !== "downloading") return;
@@ -421,7 +419,22 @@ function renderList(still: boolean) {
   scheduleRefreshMissing();
   return list;
 }
-function toggleOpen(id: number) { state.open = state.open === id ? null : id; render(); }
+function toggleOpen(id: number) { state.open = state.open === id ? null : id; render(); if (state.open != null) follow(id); }
+/** Keeps a row in view while it unfolds, so one opened near the bottom isn't cut off. */
+function follow(id: number) {
+  const list = $("list"), row = rowEls.get(id), end = performance.now() + 480;
+  let at = list.scrollTop;
+  const step = () => {
+    // Scrolled by hand meanwhile, or closed again: leave it.
+    if (!row?.isConnected || state.open !== id || Math.abs(list.scrollTop - at) > 2) return;
+    const l = list.getBoundingClientRect(), r = row.getBoundingClientRect();
+    const move = Math.min(r.bottom + 8 - l.bottom, r.top - l.top);
+    if (move > 0) list.scrollTop += move;
+    at = list.scrollTop;
+    if (performance.now() < end) requestAnimationFrame(step);
+  };
+  step();
+}
 
 // ---------- browser integration ----------
 let loadedOnce = false;
