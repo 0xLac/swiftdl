@@ -6,6 +6,8 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-27
+
 ### Added
 - **Undo** after removing downloads, for a few seconds. Deleting the file itself is now a separate action that asks first.
 - **More options** in New download: type, mirrors and a SHA-256 to check the file against.
@@ -20,6 +22,11 @@ uses [Semantic Versioning](https://semver.org/).
 - New card for downloads from the browser. It opens in the bottom right corner instead of the middle of the screen, starts with just the name, size, quality and folder, and keeps the rest under **More options**. When the file is ready it shows the time and average speed.
 - **See in SwiftDL** on the card opens the main window at that download.
 - Closing the card before downloading cancels it, so there is no separate Cancel button. While downloading, **Cancel download** is under **Details**.
+
+### Fixed
+- Large new downloads on Windows start right away instead of sitting at about 0 B/s until you pause and resume them (#57, #58). Thanks @bimoalfarrabi.
+- A failed or paused download shows its real error when the progress file can't be saved (#57).
+- The buttons are no longer cut off when a download finishes: the new card measures itself after its content is in place (#56).
 
 ## [0.6.8] - 2026-12-25
 
