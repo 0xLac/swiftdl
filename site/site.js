@@ -7,18 +7,18 @@ const GITHUB = `https://github.com/${REPO}`;
 // Used when the GitHub API can't be reached (offline, rate limited), so the
 // download buttons still point at real files.
 const FALLBACK = [{
-  tag_name: "v0.7.0",
-  name: "SwiftDL v0.7.0",
-  published_at: "2026-12-27T08:06:04Z",
-  html_url: `${GITHUB}/releases/tag/v0.7.0`,
+  tag_name: "v0.8.0",
+  name: "SwiftDL v0.8.0",
+  published_at: "2026-12-27T10:35:43Z",
+  html_url: `${GITHUB}/releases/tag/v0.8.0`,
   body: "",
   assets: [
-    ["SwiftDL_0.7.0_x64-setup.exe", 6215290], ["SwiftDL_0.7.0_x64_en-US.msi", 8716288],
-    ["SwiftDL_0.7.0_arm64_installer.exe", 5612285], ["SwiftDL_0.7.0_arm64_en-US.msi", 8335360],
-    ["SwiftDL_0.7.0_universal.dmg", 15890699], ["SwiftDL_universal.app.tar.gz", 15742093],
-    ["SwiftDL_0.7.0_amd64.AppImage", 89180664], ["SwiftDL_0.7.0_amd64.deb", 9633264],
-    ["SwiftDL-0.7.0-1.x86_64.rpm", 9642161], ["swiftdl-extension.zip", 38581],
-  ].map(([name, size]) => ({ name, size, browser_download_url: `${GITHUB}/releases/download/v0.7.0/${name}` })),
+    ["SwiftDL_0.8.0_x64-setup.exe", 6583880], ["SwiftDL_0.8.0_x64_en-US.msi", 9175040],
+    ["SwiftDL_0.8.0_arm64_installer.exe", 5965688], ["SwiftDL_0.8.0_arm64_en-US.msi", 8785920],
+    ["SwiftDL_0.8.0_universal.dmg", 16756632], ["SwiftDL_universal.app.tar.gz", 16615003],
+    ["SwiftDL_0.8.0_amd64.AppImage", 89582072], ["SwiftDL_0.8.0_amd64.deb", 9996024],
+    ["SwiftDL-0.8.0-1.x86_64.rpm", 10007037], ["swiftdl-extension.zip", 64463],
+  ].map(([name, size]) => ({ name, size, browser_download_url: `${GITHUB}/releases/download/v0.8.0/${name}` })),
 }];
 
 async function getReleases() {
