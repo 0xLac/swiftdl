@@ -136,7 +136,7 @@ if (wants("store")) {
   await film.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
   await film.goto(`${origin}/video/launch.html`, { waitUntil: "networkidle0" });
   await film.evaluate(() => window.ready);
-  for (const [t, name] of [[25.5, "1-download-window"], [40.2, "3-youtube"]]) {
+  for (const [t, name] of [[25.5, "1-download-window"], [40.75, "3-youtube"]]) {
     // Play up to the moment, so the card's own animations have finished.
     for (let at = t - 1.5; at <= t + 0.001; at += 0.05) {
       await film.evaluate((t) => window.seek(t), at);
