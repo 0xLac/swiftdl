@@ -3,12 +3,14 @@
 //                                  browser, waiting for an answer
 //   download.html?id=<id>          live progress, then "Download complete"
 
+import "./language";
 import "./styles.css";
 import "./download.css";
 import { invoke, listen, currentWindow, $ } from "./api";
 import type { Item, Incoming, Header, MediaInfo, TorrentInfo, AddRequest, Settings, Quality } from "./api";
 import { icon, CATS, catOf, catDir, bytes, speed, dur, when, esc, host, catInfo, slots, partCount, bars } from "./util";
 import { styledSelect } from "./select";
+import { t, tm, isolate } from "./i18n";
 import { TIME } from "./motion";
 
 const root = $("root"), view = $("view");
@@ -39,7 +41,7 @@ new ResizeObserver(fit).observe(view);
 // Again once the page has settled; some screens report their size late.
 window.addEventListener("load", () => [100, 400, 1200].forEach((t) => setTimeout(fit, t)));
 
-const setTitle = (t: string) => { if (document.title === t) return; document.title = t; currentWindow()?.setTitle(t); };
+const setTitle = (s: string) => { if (document.title === s) return; document.title = s; currentWindow()?.setTitle(s); };
 const closeWindow = () => (currentWindow() ? currentWindow()!.close() : window.close());
 /** What closing the card means right now: only a question is given up. */
 let onClose = () => {};
@@ -51,30 +53,30 @@ const params = new URLSearchParams(location.search);
 const put = (el: HTMLElement, text: string) => { if (el.textContent !== text) el.textContent = text; };
 const top = (title: string) => `<div class="card-top" data-tauri-drag-region>
   <img src="logo.svg" alt="" width="36" height="36" data-tauri-drag-region><strong class="num" id="w-title" data-tauri-drag-region>${title}</strong>
-  <button type="button" class="act" id="w-close" title="Close (Esc)" aria-label="Close">${icon("x")}</button></div>`;
+  <button type="button" class="act" id="w-close" title="${t("Close (Esc)")}" aria-label="${t("Close")}">${icon("x")}</button></div>`;
 const tile = (cat: string, badge = "") => `<span class="tile" style="--c:${catInfo(cat).color}">${icon(catInfo(cat).icon)}${badge}</span>`;
 const row = (label: string, value: string, button = "") => `<div class="opt"><span>${label}</span>${value}${button}</div>`;
 const text = (v: string, cls = "") => `<span class="val ${cls}" title="${esc(v)}">${cls === "path" ? `<bdi>${esc(v)}</bdi>` : esc(v)}</span>`;
-const copyBtn = `<button type="button" class="act" data-a="copy" title="Copy link" aria-label="Copy link">${icon("copy")}</button>`;
+const copyBtn = `<button type="button" class="act" data-a="copy" title="${t("Copy link")}" aria-label="${t("Copy link")}">${icon("copy")}</button>`;
 const moreBtn = (label: string, id: string, on = false) => `<button type="button" class="morebtn" data-more="${id}" aria-expanded="${on}" aria-controls="${id}">${label} ${icon("chevDown")}</button>`;
 const swap = (html: string) => { view.innerHTML = `<div class="swap">${html}</div>`; };
 
 // ---------- New download ----------
 /** The question every kind of download starts with. */
 function ask(o: { cat: string; name: string; sub: string; url: string; quality?: boolean; files?: boolean; extra?: string }) {
-  swap(`${top("New download")}
+  swap(`${top(t("New download"))}
     <div class="filebox"><span id="c-tile">${tile(o.cat)}</span><span class="fbody">
-      <input id="c-name" class="fname" spellcheck="false" autocomplete="off" aria-label="File name" title="Click to rename" placeholder="${esc(o.name)}" ${o.files ? "readonly" : ""}>
+      <input id="c-name" class="fname" spellcheck="false" autocomplete="off" aria-label="${t("File name")}" title="${t("Click to rename")}" placeholder="${esc(o.name)}" ${o.files ? "readonly" : ""}>
       <small class="num" id="c-sub">${o.sub}</small></span></div>
     <p class="err" id="c-err" role="alert" hidden></p>
     ${o.files ? `<div class="t-files" id="t-files" hidden></div>` : ""}
     <div class="opts">
-      ${o.quality ? row("Quality", `<span class="val muted" id="c-q">Checking…</span>`) : ""}
-      ${row("Save to", text("", "path").replace("<span ", `<span id="c-dir" `), `<button type="button" class="btn sm" id="c-browse">Change</button>`)}
-      ${moreBtn("More options", "c-extra")}
-      <div class="unfold" id="c-extra" inert><div>${o.extra || ""}${row("Address", text(o.url), copyBtn)}</div></div>
+      ${o.quality ? row(t("Quality"), `<span class="val muted" id="c-q">${t("Checking…")}</span>`) : ""}
+      ${row(t("Save to"), text("", "path").replace("<span ", `<span id="c-dir" `), `<button type="button" class="btn sm" id="c-browse">${t("Change")}</button>`)}
+      ${moreBtn(t("More options"), "c-extra")}
+      <div class="unfold" id="c-extra" inert><div>${o.extra || ""}${row(t("Address"), text(o.url), copyBtn)}</div></div>
     </div>
-    <div class="two"><button type="button" class="btn" id="c-later" disabled>Download later</button><button type="button" class="btn primary" id="c-start" disabled>Download</button></div>`);
+    <div class="two"><button type="button" class="btn" id="c-later" disabled>${t("Download later")}</button><button type="button" class="btn primary" id="c-start" disabled>${t("Download")}</button></div>`);
 }
 const fail = (message: string) => { $("c-err").textContent = message; $("c-err").hidden = !message; };
 const SPIN = `<span class="spinner"></span>`;
@@ -106,7 +108,7 @@ function answer(token: number, request: () => Omit<AddRequest, "start" | "window
       history.replaceState(null, "", `?id=${id}`);
       await progressView(id);
     } catch (e) {
-      if ($("c-err")) fail(`Couldn't add the download: ${e}`);
+      if ($("c-err")) fail(t("Couldn't add the download: {error}", { error: tm(e) }));
     } finally { busy = false; }
   };
   $("c-later").onclick = () => add(false);
@@ -114,9 +116,9 @@ function answer(token: number, request: () => Omit<AddRequest, "start" | "window
 }
 
 async function confirmView(token: number) {
-  setTitle("New download");
+  setTitle(t("New download"));
   const inc = await invoke("confirm_info", { token });
-  if (!inc) { swap(`${top("New download")}<p class="muted gone">This download is no longer available.</p>`); return; }
+  if (!inc) { swap(`${top(t("New download"))}<p class="muted gone">${t("This download is no longer available.")}</p>`); return; }
   onClose = () => { invoke("forget_confirm", { token }); };
   const { settings } = await invoke("get_state");
   const headers: Header[] = [];
@@ -130,10 +132,10 @@ async function confirmView(token: number) {
 
 async function fileView(token: number, inc: Incoming, settings: Settings, headers: Header[]) {
   const from = esc(host(inc.url));
-  ask({ cat: "Other", name: "Getting file details…", sub: `${SPIN}Checking… · ${from}`, url: inc.url, extra:
-    row("Type", `<select id="c-cat" aria-label="Type">${Object.keys(CATS).map((c) => `<option>${c}</option>`).join("")}</select>`) +
-    row("Mirrors", `<input id="c-mirrors" aria-label="Mirrors" spellcheck="false" autocomplete="off" title="Other addresses of the same file. The parts are shared between all of them, and a failing one is skipped." placeholder="Other links to the same file">`) +
-    row("SHA-256", `<input id="c-sum" aria-label="SHA-256" spellcheck="false" autocomplete="off" placeholder="Paste it to check the file">`) });
+  ask({ cat: "Other", name: t("Checking the file…"), sub: `${SPIN}${t("Checking…")} · ${from}`, url: inc.url, extra:
+    row(t("Type"), `<select id="c-cat" aria-label="${t("Type")}">${Object.keys(CATS).map((c) => `<option value="${c}">${t(c)}</option>`).join("")}</select>`) +
+    row(t("Mirrors"), `<input id="c-mirrors" aria-label="${t("Mirrors")}" spellcheck="false" autocomplete="off" title="${t("Other addresses of the same file. The parts are shared between all of them, and a failing one is skipped.")}" placeholder="${t("Other links to the same file")}">`) +
+    row("SHA-256", `<input id="c-sum" aria-label="SHA-256" spellcheck="false" autocomplete="off" placeholder="${t("Paste it to check the file")}">`) });
   const to = folder(settings);
   let typed = false;
   const setCat = (c: string) => { $("c-cat").value = c; $("c-tile").innerHTML = tile(c); };
@@ -145,9 +147,9 @@ async function fileView(token: number, inc: Incoming, settings: Settings, header
   answer(token, () => {
     const filename = $("c-name").value.trim(), sum = $("c-sum").value.trim().toLowerCase();
     if (!filename) return null;
-    if (sum && !/^[a-f0-9]{64}$/.test(sum)) return bad("c-sum", "A SHA-256 is 64 letters and digits.");
+    if (sum && !/^[a-f0-9]{64}$/.test(sum)) return bad("c-sum", t("A SHA-256 is 64 letters and digits."));
     const mirrors = $("c-mirrors").value.split(/[\s,]+/).filter(Boolean);
-    if (mirrors.some((m) => !/^https?:\/\/\S+$/i.test(m))) return bad("c-mirrors", "Mirrors are http(s) links, separated by spaces or commas.");
+    if (mirrors.some((m) => !/^https?:\/\/\S+$/i.test(m))) return bad("c-mirrors", t("Mirrors are http(s) links, separated by spaces or commas."));
     return { url: inc.url, filename, dir: to.dir, headers, checksum: sum || null, mirrors };
   });
 
@@ -159,7 +161,7 @@ async function fileView(token: number, inc: Incoming, settings: Settings, header
     if (!typed) $("c-name").value = name;
     setCat(cat);
     to.follow(suggested ? catDir(settings, cat) : info.dir);
-    $("c-sub").textContent = `${info.size != null ? bytes(info.size) : "Unknown size"} · ${host(inc.url)} · ${info.resumable ? "can pause and resume" : "can't resume"}`;
+    $("c-sub").textContent = `${info.size != null ? bytes(info.size) : t("Unknown size")} · ${host(inc.url)} · ${info.resumable ? t("can pause and resume") : t("can't pause and resume")}`;
   } catch (e) {
     let name = own;
     if (!name) try { name = decodeURIComponent(new URL(inc.url).pathname.split("/").filter(Boolean).pop() || ""); } catch {}
@@ -168,8 +170,8 @@ async function fileView(token: number, inc: Incoming, settings: Settings, header
     const cat = catOf(name, settings.categories);
     setCat(cat);
     to.follow(catDir(settings, cat));
-    $("c-sub").textContent = `Unknown size · ${host(inc.url)}`;
-    fail(`Couldn't check the file: ${e}`);
+    $("c-sub").textContent = `${t("Unknown size")} · ${host(inc.url)}`;
+    fail(t("Couldn't read that link: {error}", { error: tm(e) }));
   }
   allow(!!$("c-name").value.trim());
 }
@@ -186,7 +188,7 @@ const safeFileName = (s: string, ext: string) => {
 };
 async function mediaView(token: number, inc: Incoming, settings: Settings, headers: Header[]) {
   const from = host(inc.url);
-  ask({ cat: "Video", name: "Getting video details…", sub: `${SPIN}<span id="c-status">Checking…</span>`, url: inc.url, quality: true });
+  ask({ cat: "Video", name: t("Getting video details…"), sub: `${SPIN}<span id="c-status">${t("Checking…")}</span>`, url: inc.url, quality: true });
   const to = folder(settings);
   to.follow(catDir(settings, "Video"));
   let info: MediaInfo | null = null;
@@ -198,15 +200,15 @@ async function mediaView(token: number, inc: Incoming, settings: Settings, heade
     const el = document.getElementById("c-status");
     if (!el) return;
     const s = Math.round((Date.now() - started) / 1000);
-    el.textContent = note ? `${note.replace(" · ", "… ")}${note.includes("%") ? "" : "…"}`
-      : s < 3 ? "Checking…" : `Asking ${from} about this video… ${s} s`;
+    el.textContent = note ? `${tm(note).replace(" · ", "… ")}${note.includes("%") ? "" : "…"}`
+      : s < 3 ? t("Checking…") : t("Asking {site} about this video… {s} s", { site: from, s });
   }, 500);
   const quality = (): Quality => info!.qualities[Number($("c-qs").value) || 0];
   const apply = () => {
     const q = quality(), cat = q.ext === "mp4" || q.ext === "webm" ? "Video" : "Music";
     $("c-name").value = $("c-name").value.replace(/\.[a-z0-9]{2,4}$/i, "") + `.${q.ext}`;
     $("c-tile").innerHTML = tile(cat);
-    $("c-sub").textContent = [q.size ? bytes(q.size) : "", from, info!.duration ? dur(info!.duration) : ""].filter(Boolean).join(" · ");
+    $("c-sub").textContent = [q.size ? bytes(q.size) : "", from, info!.duration ? dur(info!.duration) : ""].filter(Boolean).map(isolate).join(" · ");
     to.follow(catDir(settings, cat));
   };
   answer(token, () => {
@@ -226,7 +228,7 @@ async function mediaView(token: number, inc: Incoming, settings: Settings, heade
     const stream = /\.(m3u8|mpd)(?:$|[?#])/i.test(inc.url);
     const title = stream && inc.filename ? inc.filename.replace(/\.[a-z0-9]{2,4}$/i, "") : info.title;
     $("c-name").value = `${safeName(title)}.${info.qualities[0].ext}`;
-    $("c-q").outerHTML = `<select id="c-qs" aria-label="Quality">${info.qualities.map((q, i) => `<option value="${i}">${esc(q.label)}${q.size ? ` · ${bytes(q.size)}` : ""}</option>`).join("")}</select>`;
+    $("c-q").outerHTML = `<select id="c-qs" aria-label="${t("Quality")}">${info.qualities.map((q, i) => `<option value="${i}">${esc(tm(q.label))}${q.size ? ` · ${bytes(q.size)}` : ""}</option>`).join("")}</select>`;
     styledSelect($("c-qs") as unknown as HTMLSelectElement);
     // Default to the best quality up to 1080p: 4K files are huge, and
     // they're one click away.
@@ -237,10 +239,10 @@ async function mediaView(token: number, inc: Incoming, settings: Settings, heade
     allow(true);
   } catch (e) {
     info = null;
-    $("c-name").placeholder = "No video found";
+    $("c-name").placeholder = t("No video found");
     $("c-sub").textContent = from;
     if ($("c-q")) $("c-q").textContent = "—";
-    fail(String(e));
+    fail(tm(e));
   } finally {
     clearInterval(status);
   }
@@ -249,8 +251,8 @@ async function mediaView(token: number, inc: Incoming, settings: Settings, heade
 // ---------- New download from a torrent or magnet link ----------
 // The torrent is read for its files; the user picks which to download.
 async function torrentView(token: number, inc: Incoming, settings: Settings, headers: Header[]) {
-  const magnet = inc.url.startsWith("magnet:"), kind = magnet ? "Magnet link" : "Torrent";
-  ask({ cat: "Compressed", name: magnet ? "Asking peers for the details…" : "Reading the torrent…", sub: `${SPIN}${magnet ? "This can take a few seconds" : "Reading the file list"}`, url: inc.url, files: true });
+  const magnet = inc.url.startsWith("magnet:"), kind = magnet ? t("Magnet link") : t("Torrent");
+  ask({ cat: "Compressed", name: magnet ? t("Asking peers for the details…") : t("Checking the file…"), sub: `${SPIN}${t("This can take a few seconds")}`, url: inc.url, files: true });
   const to = folder(settings), list = $("t-files");
   let info: TorrentInfo | null = null;
   const boxes = () => [...list.querySelectorAll<HTMLInputElement>("input[data-i]")];
@@ -258,7 +260,7 @@ async function torrentView(token: number, inc: Incoming, settings: Settings, hea
   const sum = (sel: number[]) => sel.reduce((a, i) => a + info!.files[i].size, 0);
   const update = () => {
     const sel = chosen(), n = info!.files.length;
-    $("c-sub").textContent = `${n > 1 ? `${sel.length} of ${n} files · ` : ""}${bytes(sum(sel))} · ${kind}`;
+    $("c-sub").textContent = `${n > 1 ? `${t("{picked} of {n} files", { picked: sel.length, n })} · ` : ""}${bytes(sum(sel))} · ${kind}`;
     allow(sel.length > 0);
     const all = document.getElementById("t-all") as HTMLInputElement | null;
     if (all) { all.checked = sel.length === n; all.indeterminate = sel.length > 0 && sel.length < n; }
@@ -276,14 +278,14 @@ async function torrentView(token: number, inc: Incoming, settings: Settings, hea
   try {
     info = await invoke("probe_torrent", { url: inc.url, headers });
     $("c-name").value = info.name;
-    list.innerHTML = (info.files.length > 1 ? `<label class="t-file t-allrow"><input type="checkbox" id="t-all" checked><span>All files</span><span class="muted">${bytes(info.size)}</span></label>` : "") +
+    list.innerHTML = (info.files.length > 1 ? `<label class="t-file t-allrow"><input type="checkbox" id="t-all" checked><span>${t("All files")}</span><span class="muted">${bytes(info.size)}</span></label>` : "") +
       info.files.map((f, i) => `<label class="t-file"><input type="checkbox" data-i="${i}" checked><span title="${esc(f.path)}">${esc(f.path)}</span><span class="muted">${bytes(f.size)}</span></label>`).join("");
     list.hidden = false;
     update();
   } catch (e) {
-    $("c-name").placeholder = "Couldn't read the torrent";
+    $("c-name").placeholder = t("Couldn't read the torrent");
     $("c-sub").textContent = kind;
-    fail(String(e));
+    fail(tm(e));
   }
 }
 
@@ -327,41 +329,41 @@ function render() {
     const focus = !layout.startsWith(state);
     layout = key;
     if (state === "live") {
-      const facts = torrent ? row("Files", text(it.torrentFiles!.length ? `${it.torrentFiles!.length} selected` : "All")) : media ? row("Quality", text(qualityLabel(it.format))) : row("Resume", text(it.resumable ? "Supported" : "Not supported by this server"));
+      const facts = torrent ? row(t("Files"), text(it.torrentFiles!.length ? t("{n} selected", { n: it.torrentFiles!.length }) : t("All"))) : media ? row(t("Quality"), text(qualityLabel(it.format))) : row(t("Pause and resume"), text(it.resumable ? t("Yes") : t("Not on this server")));
       const open = view.querySelector("#p-more")?.classList.contains("on") || false;
       swap(`${top("")}
         <div class="filebox tall"><div class="who">${tile(cat)}${names("")}</div><div class="strip" id="p-bar"></div></div>
-        <div class="opts">${row("Save to", text(dir, "path"))}${row("From", text(host(it.url) || (torrent ? "Torrent" : it.url)))}
-          <button type="button" class="morebtn" data-a="details" data-more="p-more" aria-expanded="${open}" aria-controls="p-more">Details ${icon("chevDown")}</button>
-          <div class="unfold${open ? " on" : ""}" id="p-more" ${open ? "" : "inert"}><div>${facts}${row("Address", text(it.url), copyBtn)}
-            ${media ? "" : `<div class="cscroll"><table class="ctable num"><thead><tr><th>Part</th><th>Size</th><th>Received</th><th>Status</th></tr></thead><tbody id="p-rows"></tbody></table></div>`}
-            <button type="button" class="btn quiet stop" data-a="cancel">Cancel download</button></div></div>
+        <div class="opts">${row(t("Save to"), text(dir, "path"))}${row(t("From"), text(host(it.url) || (torrent ? t("Torrent") : it.url)))}
+          <button type="button" class="morebtn" data-a="details" data-more="p-more" aria-expanded="${open}" aria-controls="p-more">${t("Details")} ${icon("chevDown")}</button>
+          <div class="unfold${open ? " on" : ""}" id="p-more" ${open ? "" : "inert"}><div>${facts}${row(t("Address"), text(it.url), copyBtn)}
+            ${media ? "" : `<div class="cscroll"><table class="ctable num"><thead><tr><th>${t("Part")}</th><th>${t("Size")}</th><th>${t("Received")}</th><th>${t("Status")}</th></tr></thead><tbody id="p-rows"></tbody></table></div>`}
+            <button type="button" class="btn quiet stop" data-a="cancel">${t("Cancel download")}</button></div></div>
         </div>
-        <div class="two"><button type="button" class="btn" id="p-toggle"></button><button type="button" class="btn" data-a="show">See in SwiftDL</button></div>`);
+        <div class="two"><button type="button" class="btn" id="p-toggle"></button><button type="button" class="btn" data-a="show">${t("See in SwiftDL")}</button></div>`);
     } else if (state === "done") {
       const secs = activeMs != null && activeMs >= 1000 ? activeMs / 1000 : 0;
       const stat = (k: string, v: string) => `<span><small>${k}</small>${esc(v)}</span>`;
-      swap(`${top("Download complete")}
+      swap(`${top(t("Download complete"))}
         <div class="filebox tall"><div class="who">${tile(cat, `<span class="badge">${icon("check")}</span>`)}${names(esc(dir))}</div><div class="strip whole"></div></div>
-        <div class="stats num">${stat("Size", bytes(it.size ?? it.downloaded))}${secs ? stat("Time", dur(secs)) + stat("Average speed", speed((it.size ?? it.downloaded) / secs)) : stat("Finished", when(it.completedAt))}</div>
-        <div class="two"><button type="button" class="btn" data-a="folder">${icon("folder")}Show in folder</button><button type="button" class="btn primary" data-a="open">Open</button></div>`);
+        <div class="stats num">${stat(t("Size"), bytes(it.size ?? it.downloaded))}${secs ? stat(t("Time"), dur(secs)) + stat(t("Average speed"), speed((it.size ?? it.downloaded) / secs)) : stat(t("Finished"), when(it.completedAt))}</div>
+        <div class="two"><button type="button" class="btn" data-a="folder">${icon("folder")}${t("Show in folder")}</button><button type="button" class="btn primary" data-a="open">${t("Open")}</button></div>`);
       bars(view.querySelector<HTMLElement>(".strip")!, Array(slotCount(it)).fill(1));
     } else {
-      swap(`${top("Download failed")}
+      swap(`${top(t("Download failed"))}
         <div class="filebox tall error"><div class="who">${tile(cat)}${names("")}</div><div class="strip" id="p-bar"></div></div>
         <p class="err" id="p-err" role="alert"></p>
-        <div class="two"><button type="button" class="btn" data-a="show">See in SwiftDL</button><button type="button" class="btn primary" data-a="resume">Try again</button></div>`);
+        <div class="two"><button type="button" class="btn" data-a="show">${t("See in SwiftDL")}</button><button type="button" class="btn primary" data-a="resume">${t("Try again")}</button></div>`);
     }
     if (focus) (view.querySelector<HTMLElement>(".primary") || view.querySelector<HTMLElement>("#p-toggle"))?.focus({ preventScroll: true });
   }
-  if (state === "done") return setTitle("Download complete");
+  if (state === "done") return setTitle(t("Download complete"));
 
-  const amount = it.size ? `${bytes(it.downloaded)} of ${bytes(it.size)}` : bytes(it.downloaded);
+  const amount = it.size ? t("{done} of {total}", { done: bytes(it.downloaded), total: bytes(it.size) }) : bytes(it.downloaded);
   bars($("p-bar"), slots(it, slotCount(it)));
   if (state === "error") {
-    setTitle("Download failed");
+    setTitle(t("Download failed"));
     put($("p-sub"), amount);
-    put($("p-err"), it.error || "Something went wrong.");
+    put($("p-err"), tm(it.error) || t("Failed"));
     return;
   }
   const running = it.status === "downloading";
@@ -370,14 +372,14 @@ function render() {
   // Still preparing (fetching the video tools): no numbers to show yet.
   const preparing = running && !!it.note && !it.downloaded;
   const eta = running && it.speed > 0 && it.size ? (it.size - it.downloaded) / it.speed : 0;
-  put($("w-title"), !running ? (it.status === "queued" ? "Waiting in line" : "Paused") : finishing ? "Finishing…" : it.speed > 0 ? speed(it.speed) : "Starting…");
-  put($("p-sub"), preparing ? it.note! : finishing ? it.note || amount : [amount, eta ? `${dur(eta)} left` : "", media && it.note ? it.note : ""].filter(Boolean).join(" · "));
+  put($("w-title"), !running ? (it.status === "queued" ? t("Waiting") : t("Paused")) : finishing ? t("Finishing…") : it.speed > 0 ? speed(it.speed) : t("Starting…"));
+  put($("p-sub"), preparing ? tm(it.note) : finishing ? tm(it.note) || amount : [amount, eta ? t("{time} left", { time: dur(eta) }) : "", media && it.note ? tm(it.note) : ""].filter(Boolean).map(isolate).join(" · "));
   const box = view.querySelector(".filebox")!;
   box.classList.toggle("paused", !running);
   box.classList.toggle("indet", running && !it.size);
   const toggle = $("p-toggle"), paused = it.status === "paused";
   toggle.dataset.a = paused ? "resume" : "pause";
-  put(toggle, paused ? "Resume" : "Pause");
+  put(toggle, paused ? t("Resume") : t("Pause"));
   setTitle(`${it.size ? `${Math.floor(Math.min(100, (it.downloaded / it.size) * 100))}% · ` : ""}${it.filename}`);
 
   const rows = document.getElementById("p-rows");
@@ -385,14 +387,14 @@ function render() {
     const segs = (it.segments || []).filter(([s, , e]) => e > s);
     rows.innerHTML = segs.map(([s, p, e], n) => {
       const done = p >= e;
-      return `<tr class="${done ? "done" : ""}"><td>${n + 1}</td><td>${bytes(e - s)}</td><td>${Math.floor(((p - s) / (e - s)) * 100)}%</td><td>${done ? "Done" : running ? "Receiving" : it.status === "queued" ? "Waiting" : "Paused"}</td></tr>`;
-    }).join("") || `<tr><td colspan="4" class="muted">Parts appear once the download starts.</td></tr>`;
+      return `<tr class="${done ? "done" : ""}"><td>${n + 1}</td><td>${bytes(e - s)}</td><td>${Math.floor(((p - s) / (e - s)) * 100)}%</td><td>${done ? t("Done") : running ? t("Receiving") : it.status === "queued" ? t("Waiting") : t("Paused")}</td></tr>`;
+    }).join("") || `<tr><td colspan="4" class="muted">${t("Parts appear once the download starts.")}</td></tr>`;
   }
 }
 
 function qualityLabel(format: string | null) {
   const h = /height=(\d+)/.exec(format || "");
-  return h ? `${h[1]}p` : /^ba/.test(format || "") ? "Audio only" : /^hls/.test(format || "") ? "Chosen in the browser" : "Best available";
+  return h ? `${h[1]}p` : /^ba/.test(format || "") ? t("Audio only") : /^hls/.test(format || "") ? t("Chosen in the browser") : t("Best available");
 }
 
 function unfold(id: string, on: boolean) {
@@ -424,9 +426,9 @@ view.addEventListener("click", async (e) => {
     case "cancel":
       // Ask twice instead of a second dialog: the button arms for 3 s.
       if (!b.classList.contains("armed")) {
-        b.classList.add("armed"); b.textContent = "Click again to cancel it";
+        b.classList.add("armed"); b.textContent = t("Click again to cancel it");
         clearTimeout(armedTimer);
-        armedTimer = window.setTimeout(() => { b.classList.remove("armed"); b.textContent = "Cancel download"; }, 3000);
+        armedTimer = window.setTimeout(() => { b.classList.remove("armed"); b.textContent = t("Cancel download"); }, 3000);
       } else {
         await invoke("remove", { ids: [id], deleteFiles: false });
         close();

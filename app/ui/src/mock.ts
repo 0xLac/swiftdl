@@ -19,7 +19,7 @@ declare global { interface Window { __video?: unknown } }
   let settings: Settings = {
     downloadDir: "C:\\Users\\you\\Downloads", connections: 8, maxConcurrent: 3, queues: {}, speedLimitKib: 0,
     sortIntoCategories: true, categories: defaultCategories(), askBeforeDownload: true, notifyOnComplete: true,
-    offerExtension: true, onboardingDismissed: false, showProgressWindow: true, closeToTray: true, theme: "system", seedUntil: "stop", whenDone: "nothing", startAt: 0, dailyStart: "", dailyEnd: "", proxy: "", bindAddress: "", watchClipboard: false, runAtStartup: true, extractArchives: false, debridProvider: "realdebrid", debridToken: "", uiScale: 100, videoDefault: "ask", videoSubtitles: "", videoSponsorblock: "off", videoEmbedInfo: true, apiEnabled: false, apiPort: 6800, apiSecret: "", apiLan: false, autoCheckUpdates: true, updateIntervalHours: 12, skippedUpdateVersion: "", listSortBy: "date",
+    offerExtension: true, onboardingDismissed: false, showProgressWindow: true, closeToTray: true, theme: "system", seedUntil: "stop", whenDone: "nothing", startAt: 0, dailyStart: "", dailyEnd: "", proxy: "", bindAddress: "", watchClipboard: false, runAtStartup: true, extractArchives: false, debridProvider: "realdebrid", debridToken: "", uiScale: 100, videoDefault: "ask", videoSubtitles: "", videoSponsorblock: "off", videoEmbedInfo: true, apiEnabled: false, apiPort: 6800, apiSecret: "", apiLan: false, autoCheckUpdates: true, updateIntervalHours: 12, skippedUpdateVersion: "", listSortBy: "date", language: new URLSearchParams(location.search).get("lang") || "en",
   };
   if (VIDEO) Object.assign(settings, { downloadDir: "C:\\Users\\Harsh\\Downloads", onboardingDismissed: true });
   // A stand-in QR code: a grid with a few dark squares.
@@ -139,6 +139,7 @@ declare global { interface Window { __video?: unknown } }
 
   type Impl = { [K in keyof Commands]: (args: Commands[K][0]) => Commands[K][1] | Promise<Commands[K][1]> };
   const commands: Impl = {
+    language: () => settings.language,
     get_state: () => ({ items: clone(), settings: { ...settings }, pending: [], version: "0.7.1 (preview)" }),
     probe_url: async ({ url }) => {
       if (!VIDEO) await new Promise((r) => setTimeout(r, 700));

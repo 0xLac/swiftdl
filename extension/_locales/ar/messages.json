@@ -1,0 +1,161 @@
+{
+  "description": {
+    "message": "يرسل تنزيلاتك إلى SwiftDL لتكون أسرع وقابلة للاستئناف، ويضيف زر تنزيل إلى مقاطع الفيديو."
+  },
+  "openSwiftdl": {
+    "message": "فتح SwiftDL"
+  },
+  "checking": {
+    "message": "جارٍ الفحص…"
+  },
+  "onThisPage": {
+    "message": "في هذه الصفحة"
+  },
+  "catch": {
+    "message": "التقاط التنزيلات"
+  },
+  "onSite": {
+    "message": "على {site}"
+  },
+  "skipUnder": {
+    "message": "تخطي الملفات الأصغر من"
+  },
+  "off": {
+    "message": "إيقاف"
+  },
+  "holdAlt": {
+    "message": "اضغط Alt أثناء النقر للتنزيل في المتصفح"
+  },
+  "checkConnection": {
+    "message": "فحص الاتصال"
+  },
+  "cantReach": {
+    "message": "تعذّر الوصول إلى SwiftDL"
+  },
+  "openOnce": {
+    "message": "افتح التطبيق مرة واحدة. إن كان مفتوحًا فأعد تشغيل المتصفح."
+  },
+  "downloadSwiftdl": {
+    "message": "تنزيل SwiftDL"
+  },
+  "throughPort": {
+    "message": "الاتصال عبر منفذ بدلًا من ذلك"
+  },
+  "portHelp": {
+    "message": "في إعدادات SwiftDL، ضمن «السرعة»، شغّل «الواجهة البرمجية المحلية» وانسخ المفتاح السري. يجب أن يكون SwiftDL قيد التشغيل."
+  },
+  "port": {
+    "message": "المنفذ"
+  },
+  "secret": {
+    "message": "المفتاح السري"
+  },
+  "saveTest": {
+    "message": "حفظ واختبار"
+  },
+  "connected": {
+    "message": "متصل"
+  },
+  "notConnected": {
+    "message": "غير متصل"
+  },
+  "connectedPort": {
+    "message": "متصل عبر المنفذ"
+  },
+  "noHelper": {
+    "message": "لا يعثر هذا المتصفح على برنامج SwiftDL المساعد. ثبّت SwiftDL ببرنامج التثبيت (لا بملف .exe وحده)، وافتحه مرة واحدة، ثم أعد تحميل هذا الامتداد."
+  },
+  "browserSaid": {
+    "message": "رسالة المتصفح: {error}"
+  },
+  "noWorker": {
+    "message": "تعذّر على الامتداد الوصول إلى خدمته في الخلفية. أعد تحميل الامتداد ثم أعد المحاولة."
+  },
+  "okPort": {
+    "message": "ردّ SwiftDL عبر المنفذ."
+  },
+  "okHelper": {
+    "message": "ردّ برنامج SwiftDL المساعد."
+  },
+  "checkFailed": {
+    "message": "لا يوجد اتصال. اتبع الخطوات أدناه ثم افحص مرة أخرى."
+  },
+  "lastAccepted": {
+    "message": "آخر تنزيل: استلمه SwiftDL."
+  },
+  "lastHelper": {
+    "message": "آخر تنزيل: أُرسل إلى SwiftDL."
+  },
+  "lastBrowser": {
+    "message": "آخر تنزيل: لم يتمكن SwiftDL من استلامه، فتُرك للمتصفح."
+  },
+  "lastFailed": {
+    "message": "آخر تنزيل: تعذّر بدؤه. جرّب الرابط الأصلي مرة أخرى."
+  },
+  "audio": {
+    "message": "صوت"
+  },
+  "video": {
+    "message": "فيديو"
+  },
+  "stream": {
+    "message": "بث"
+  },
+  "thisVideo": {
+    "message": "هذا الفيديو"
+  },
+  "chooseQuality": {
+    "message": "اختر الجودة في SwiftDL"
+  },
+  "downloadWith": {
+    "message": "التنزيل باستخدام SwiftDL"
+  },
+  "downloadVideo": {
+    "message": "تنزيل الفيديو"
+  },
+  "looking": {
+    "message": "جارٍ البحث عن ملفات قابلة للتنزيل…"
+  },
+  "videoAndAudio": {
+    "message": "الفيديو والصوت في هذه الصفحة"
+  },
+  "noFile": {
+    "message": "لم يُعثر على ملف قابل للتنزيل بعد. شغّل الفيديو قليلًا ثم أعد المحاولة."
+  },
+  "updated": {
+    "message": "حُدّث امتداد SwiftDL. أعد تحميل هذه الصفحة ثم أعد المحاولة."
+  },
+  "notSetUp": {
+    "message": "لم يُعَدّ SwiftDL في هذا المتصفح بعد. افتح تطبيق SwiftDL مرة واحدة ثم أعد المحاولة."
+  },
+  "couldntTake": {
+    "message": "لم يتمكن SwiftDL من استلام هذا التنزيل: {error}"
+  },
+  "noAnswer": {
+    "message": "لم يصل رد من التطبيق"
+  },
+  "audioOnly": {
+    "message": "الصوت فقط"
+  },
+  "original": {
+    "message": "الأصلية"
+  },
+  "readingQualities": {
+    "message": "جارٍ قراءة مستويات الجودة…"
+  },
+  "sending": {
+    "message": "جارٍ الإرسال…"
+  },
+  "sent": {
+    "message": "أُرسل"
+  },
+  "notRunning": {
+    "message": "SwiftDL لا يعمل أو واجهته البرمجية المحلية متوقفة"
+  },
+  "notAccepted": {
+    "message": "لم يقبل SwiftDL الطلب"
+  },
+  "wrongSecret": {
+    "message": "المفتاح السري لا يطابق الموجود في SwiftDL"
+  }
+}

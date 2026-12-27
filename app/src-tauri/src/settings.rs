@@ -121,6 +121,9 @@ pub struct Settings {
     pub skipped_update_version: String,
     /// How the list is ordered: "date", "name" or "size".
     pub list_sort_by: String,
+    /// A language's code, "auto" for the computer's, or empty before the
+    /// first start has looked at what the installer was set to.
+    pub language: String,
 }
 
 impl Default for Settings {
@@ -165,6 +168,7 @@ impl Default for Settings {
             update_interval_hours: 12,
             skipped_update_version: String::new(),
             list_sort_by: "date".into(),
+            language: String::new(),
         }
     }
 }

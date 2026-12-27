@@ -6,6 +6,13 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **SwiftDL in 15 languages**: English, Simplified and Traditional Chinese, Indonesian, Russian, Spanish, Brazilian Portuguese, Arabic, Persian, Thai, Turkish, Vietnamese, German, Japanese and French. It follows your computer's language, or pick one in Settings. The tray, notifications, phone page and browser extension are translated too, and Arabic and Persian read right to left. Simplified Chinese is based on the translation by @Embrace-Freedom.
+- Each language is one file, so fixing or adding one is easy: see [docs/TRANSLATING.md](docs/TRANSLATING.md).
+
+### Changed
+- New Windows installer, in the app's own look, light or dark. It asks for the language, the folder and a desktop shortcut on one screen.
+
 ## [0.7.1] - 2026-12-27
 
 ### Changed

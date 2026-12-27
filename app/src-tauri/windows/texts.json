@@ -1,0 +1,15 @@
+{
+  "choose": "Choose your language",
+  "tagline": "Fast downloads that pick up where they stopped",
+  "install": "Install",
+  "folder": "Install to",
+  "change": "Change",
+  "shortcut": "Add a shortcut to the desktop",
+  "closing": "SwiftDL is open. It will close while this installs, and your downloads continue afterwards.",
+  "installing": "Installing…",
+  "updating": "Updating SwiftDL…",
+  "ready": "SwiftDL is ready",
+  "open": "Open SwiftDL",
+  "close": "Close",
+  "failed": "The installation didn't finish"
+}

@@ -12,6 +12,14 @@ function pickStream(items) {
 
 const DEFAULTS = { enabled: true, minSizeKB: 0, disabledSites: [] };
 const $ = (id) => document.getElementById(id);
+// The texts, in the browser's language (_locales).
+const t = (id, v = {}) => (chrome.i18n?.getMessage(id) || id).replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
+document.documentElement.dir = chrome.i18n.getMessage("@@bidi_dir");
+document.documentElement.lang = chrome.i18n.getUILanguage();
+for (const el of document.querySelectorAll("[data-i18n]")) {
+  const s = t(el.dataset.i18n);
+  if (el.placeholder) el.placeholder = el.ariaLabel = s; else if (el.title) el.title = el.ariaLabel = s; else el.textContent = s;
+}
 const DL_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></svg>`;
 const CHECK = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5.5 12.5 4 4 9-9"/></svg>`;
 
@@ -33,7 +41,7 @@ async function main() {
 
   $("enabled").checked = settings.enabled;
   $("min-size").value = String(settings.minSizeKB);
-  $("site").textContent = host;
+  $("site").textContent = t("onSite", { site: host });
   $("site-row").hidden = !host;
   $("site-on").checked = !settings.disabledSites.includes(host);
 
@@ -44,27 +52,27 @@ async function main() {
 
   async function checkConnection() {
     $("check-connection").disabled = true;
-    $("check-result").textContent = "Checking…";
+    $("check-result").textContent = t("checking");
     let r;
     try { r = await chrome.runtime.sendMessage({ type: "ping" }); }
-    catch { r = { ok: false, error: "The extension could not reach its background service. Reload the extension and try again." }; }
+    catch { r = { ok: false, error: t("noWorker") }; }
 
     $("status").className = `status ${r?.ok ? "ok" : "off"}`;
-    $("status").querySelector("span").textContent = r?.ok ? "Connected" : "Not connected";
+    $("status").querySelector("span").textContent = r?.ok ? t("connected") : t("notConnected");
     $("missing").hidden = !!r?.ok;
     if (!r?.ok) {
       const e = String(r?.error || "");
       // The browser's own words, in plain terms.
       $("why").textContent = /not found|forbidden|not allowed/i.test(e)
-        ? "This browser can't find SwiftDL's helper. Install SwiftDL with its installer (not just the .exe file), open it once, then reload this extension."
-        : e ? `The browser said: ${e}` : "Open the app once. If it's already open, restart the browser.";
+        ? t("noHelper")
+        : e ? t("browserSaid", { error: e }) : t("openOnce");
     }
     $("main").hidden = !r?.ok;
     $("open").hidden = !r?.ok;
-    if (r?.via === "port") $("status").querySelector("span").textContent = "Connected (port)";
+    if (r?.via === "port") $("status").querySelector("span").textContent = t("connectedPort");
     $("check-result").textContent = r?.ok
-      ? (r.via === "port" ? "SwiftDL responded through the port. This does not test a download." : "The browser helper responded. A download handoff has not been tested.")
-      : "Connection failed. Follow the steps below and check again.";
+      ? (r.via === "port" ? t("okPort") : t("okHelper"))
+      : t("checkFailed");
     $("check-connection").disabled = false;
   }
   $("check-connection").onclick = checkConnection;
@@ -73,10 +81,10 @@ async function main() {
     const { lastHandoff } = await chrome.storage.local.get("lastHandoff");
     if (!lastHandoff) return;
     const messages = {
-      accepted: "Last browser download: accepted by SwiftDL through the port.",
-      helper: "Last browser download: sent to the helper. Check SwiftDL to confirm it arrived.",
-      browser: "Last browser download: SwiftDL could not accept it, so the browser was asked to download it.",
-      failed: "Last browser download: SwiftDL and the browser could not start it. Try the original link again.",
+      accepted: t("lastAccepted"),
+      helper: t("lastHelper"),
+      browser: t("lastBrowser"),
+      failed: t("lastFailed"),
     };
     $("handoff-result").textContent = messages[lastHandoff.status] || "";
   };
@@ -93,7 +101,7 @@ async function main() {
     const secret = $("api-secret").value.trim();
     await chrome.storage.local.set({ api: secret ? { port, secret } : null });
     const r = await chrome.runtime.sendMessage({ type: "ping" });
-    $("api-msg").textContent = r?.ok ? "Connected" : (r?.error || "Not connected");
+    $("api-msg").textContent = r?.ok ? t("connected") : (r?.error || t("notConnected"));
     if (r?.ok) setTimeout(() => location.reload(), 600);
   };
 
@@ -108,12 +116,12 @@ async function main() {
   let html = files.map((m, i) => {
     const e = ext(m);
     const audio = /^audio/.test(m.mime) || /mp3|m4a|aac|ogg|opus|flac|wav/.test(e);
-    return `<div class="m"><span class="tag">${e.toUpperCase()}</span><span class="mt"><b>${audio ? "Audio" : "Video"}</b><span title="${esc(m.url)}">${m.size ? bytes(m.size) : esc(new URL(m.url).hostname)}</span></span><button class="dl" data-i="${i}" title="Download with SwiftDL">${DL_ICON}</button></div>`;
+    return `<div class="m"><span class="tag">${e.toUpperCase()}</span><span class="mt"><b>${audio ? t("audio") : t("video")}</b><span title="${esc(m.url)}">${m.size ? bytes(m.size) : esc(new URL(m.url).hostname)}</span></span><button class="dl" data-i="${i}" title="${t("downloadWith")}">${DL_ICON}</button></div>`;
   }).join("");
-  if (stream) html += `<div class="m"><span class="tag stream">${stream.kind.toUpperCase()}</span><span class="mt"><b>Stream</b><span>Choose the quality in SwiftDL</span></span><button class="dl" data-stream title="Download with SwiftDL">${DL_ICON}</button></div>`;
+  if (stream) html += `<div class="m"><span class="tag stream">${stream.kind.toUpperCase()}</span><span class="mt"><b>${t("stream")}</b><span>${t("chooseQuality")}</span></span><button class="dl" data-stream title="${t("downloadWith")}">${DL_ICON}</button></div>`;
   // Video sites go through SwiftDL's quality picker, whatever the page loaded.
   if (host && VIDEO_SITE.test(host)) {
-    html = `<div class="m"><span class="tag">PAGE</span><span class="mt"><b>This video</b><span>Choose the quality in SwiftDL</span></span><button class="dl" data-page title="Download with SwiftDL">${DL_ICON}</button></div>`;
+    html = `<div class="m"><span class="tag">PAGE</span><span class="mt"><b>${t("thisVideo")}</b><span>${t("chooseQuality")}</span></span><button class="dl" data-page title="${t("downloadWith")}">${DL_ICON}</button></div>`;
   }
   $("media").innerHTML = html;
   $("found").hidden = !html;

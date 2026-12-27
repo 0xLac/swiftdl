@@ -1,0 +1,161 @@
+{
+  "description": {
+    "message": "ダウンロードを SwiftDL に渡して、より速く再開可能にし、動画にダウンロードボタンを追加します。"
+  },
+  "openSwiftdl": {
+    "message": "SwiftDL を開く"
+  },
+  "checking": {
+    "message": "確認中…"
+  },
+  "onThisPage": {
+    "message": "このページ"
+  },
+  "catch": {
+    "message": "ダウンロードを引き受ける"
+  },
+  "onSite": {
+    "message": "{site} 上"
+  },
+  "skipUnder": {
+    "message": "次より小さいファイルは対象外"
+  },
+  "off": {
+    "message": "オフ"
+  },
+  "holdAlt": {
+    "message": "Alt キーを押しながらクリックすると、ブラウザーでダウンロードします"
+  },
+  "checkConnection": {
+    "message": "接続を確認"
+  },
+  "cantReach": {
+    "message": "SwiftDL に接続できません"
+  },
+  "openOnce": {
+    "message": "アプリを一度開いてください。すでに開いている場合は、ブラウザーを再起動してください。"
+  },
+  "downloadSwiftdl": {
+    "message": "SwiftDL をダウンロード"
+  },
+  "throughPort": {
+    "message": "代わりにポートで接続"
+  },
+  "portHelp": {
+    "message": "SwiftDL の設定の「速度」で「ローカル API」をオンにし、シークレットをコピーします。SwiftDL が起動している必要があります。"
+  },
+  "port": {
+    "message": "ポート"
+  },
+  "secret": {
+    "message": "シークレット"
+  },
+  "saveTest": {
+    "message": "保存してテスト"
+  },
+  "connected": {
+    "message": "接続済み"
+  },
+  "notConnected": {
+    "message": "未接続"
+  },
+  "connectedPort": {
+    "message": "ポートで接続済み"
+  },
+  "noHelper": {
+    "message": "このブラウザーは SwiftDL の補助プログラムを見つけられません。SwiftDL をインストーラーで（.exe ファイル単体ではなく）インストールし、一度開いてから、この拡張機能を再読み込みしてください。"
+  },
+  "browserSaid": {
+    "message": "ブラウザーからのメッセージ：{error}"
+  },
+  "noWorker": {
+    "message": "拡張機能がバックグラウンドサービスに接続できませんでした。拡張機能を再読み込みしてから、もう一度お試しください。"
+  },
+  "okPort": {
+    "message": "SwiftDL がポート経由で応答しました。"
+  },
+  "okHelper": {
+    "message": "SwiftDL の補助プログラムが応答しました。"
+  },
+  "checkFailed": {
+    "message": "接続できません。下の手順を行ってから、もう一度確認してください。"
+  },
+  "lastAccepted": {
+    "message": "前回のダウンロード：SwiftDL が受け取りました。"
+  },
+  "lastHelper": {
+    "message": "前回のダウンロード：SwiftDL に送信しました。"
+  },
+  "lastBrowser": {
+    "message": "前回のダウンロード：SwiftDL が受け取れなかったため、ブラウザーに任せました。"
+  },
+  "lastFailed": {
+    "message": "前回のダウンロード：開始できませんでした。元のリンクをもう一度お試しください。"
+  },
+  "audio": {
+    "message": "音声"
+  },
+  "video": {
+    "message": "動画"
+  },
+  "stream": {
+    "message": "ストリーム"
+  },
+  "thisVideo": {
+    "message": "この動画"
+  },
+  "chooseQuality": {
+    "message": "SwiftDL で画質を選ぶ"
+  },
+  "downloadWith": {
+    "message": "SwiftDL でダウンロード"
+  },
+  "downloadVideo": {
+    "message": "動画をダウンロード"
+  },
+  "looking": {
+    "message": "ダウンロードできるファイルを探しています…"
+  },
+  "videoAndAudio": {
+    "message": "このページの動画と音声"
+  },
+  "noFile": {
+    "message": "ダウンロードできるファイルはまだ見つかっていません。動画を少し再生してから、もう一度お試しください。"
+  },
+  "updated": {
+    "message": "SwiftDL の拡張機能が更新されました。このページを再読み込みしてから、もう一度お試しください。"
+  },
+  "notSetUp": {
+    "message": "SwiftDL はこのブラウザーでまだ設定されていません。SwiftDL アプリを一度開いてから、もう一度お試しください。"
+  },
+  "couldntTake": {
+    "message": "SwiftDL はこのダウンロードを受け取れませんでした：{error}"
+  },
+  "noAnswer": {
+    "message": "アプリから応答がありません"
+  },
+  "audioOnly": {
+    "message": "音声のみ"
+  },
+  "original": {
+    "message": "オリジナル"
+  },
+  "readingQualities": {
+    "message": "画質を読み取っています…"
+  },
+  "sending": {
+    "message": "送信中…"
+  },
+  "sent": {
+    "message": "送信しました"
+  },
+  "notRunning": {
+    "message": "SwiftDL が起動していないか、ローカル API がオフです"
+  },
+  "notAccepted": {
+    "message": "SwiftDL が要求を受け付けませんでした"
+  },
+  "wrongSecret": {
+    "message": "シークレットが SwiftDL のものと一致しません"
+  }
+}

@@ -1,4 +1,6 @@
 ; Extra steps for the NSIS installer (wired up in tauri.conf.json).
+!define SWIFTDL_UI "${__FILEDIR__}\ui.nsh" ; the window, included by installer.nsi
+
 ; SwiftDL registers itself with browsers on every launch (per user, under
 ; HKCU). Remove those entries on uninstall so nothing is left behind.
 

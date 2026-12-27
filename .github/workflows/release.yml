@@ -106,7 +106,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectPath: app/src-tauri
-          tauriScript: npx --yes @tauri-apps/cli@2
+          # Pinned: windows/installer.nsi is made from this version's template.
+          tauriScript: npx --yes @tauri-apps/cli@2.12.4
           releaseId: ${{ needs.create-release.outputs.id }}
           args: ${{ matrix.args }}
 

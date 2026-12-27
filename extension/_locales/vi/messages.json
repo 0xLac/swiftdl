@@ -1,0 +1,161 @@
+{
+  "description": {
+    "message": "Chuyển lượt tải sang SwiftDL để nhanh hơn và có thể tiếp tục, đồng thời thêm nút tải trên video."
+  },
+  "openSwiftdl": {
+    "message": "Mở SwiftDL"
+  },
+  "checking": {
+    "message": "Đang kiểm tra…"
+  },
+  "onThisPage": {
+    "message": "Trên trang này"
+  },
+  "catch": {
+    "message": "Bắt lượt tải"
+  },
+  "onSite": {
+    "message": "Trên {site}"
+  },
+  "skipUnder": {
+    "message": "Bỏ qua tệp nhỏ hơn"
+  },
+  "off": {
+    "message": "Tắt"
+  },
+  "holdAlt": {
+    "message": "Giữ Alt khi bấm để tải bằng trình duyệt"
+  },
+  "checkConnection": {
+    "message": "Kiểm tra kết nối"
+  },
+  "cantReach": {
+    "message": "Không kết nối được với SwiftDL"
+  },
+  "openOnce": {
+    "message": "Hãy mở ứng dụng một lần. Nếu đã mở rồi, hãy khởi động lại trình duyệt."
+  },
+  "downloadSwiftdl": {
+    "message": "Tải SwiftDL"
+  },
+  "throughPort": {
+    "message": "Kết nối qua cổng"
+  },
+  "portHelp": {
+    "message": "Trong Cài đặt SwiftDL, mục Tốc độ, bật API cục bộ và sao chép mã bí mật. SwiftDL phải đang chạy."
+  },
+  "port": {
+    "message": "Cổng"
+  },
+  "secret": {
+    "message": "Mã bí mật"
+  },
+  "saveTest": {
+    "message": "Lưu và kiểm tra"
+  },
+  "connected": {
+    "message": "Đã kết nối"
+  },
+  "notConnected": {
+    "message": "Chưa kết nối"
+  },
+  "connectedPort": {
+    "message": "Đã kết nối qua cổng"
+  },
+  "noHelper": {
+    "message": "Trình duyệt này không tìm thấy trình trợ giúp của SwiftDL. Hãy cài SwiftDL bằng trình cài đặt (không chỉ tệp .exe), mở một lần rồi tải lại tiện ích này."
+  },
+  "browserSaid": {
+    "message": "Trình duyệt báo: {error}"
+  },
+  "noWorker": {
+    "message": "Tiện ích không liên lạc được với dịch vụ nền của nó. Hãy tải lại tiện ích rồi thử lại."
+  },
+  "okPort": {
+    "message": "SwiftDL đã trả lời qua cổng."
+  },
+  "okHelper": {
+    "message": "Trình trợ giúp của SwiftDL đã trả lời."
+  },
+  "checkFailed": {
+    "message": "Chưa có kết nối. Hãy làm theo các bước bên dưới rồi kiểm tra lại."
+  },
+  "lastAccepted": {
+    "message": "Lượt tải gần nhất: SwiftDL đã nhận."
+  },
+  "lastHelper": {
+    "message": "Lượt tải gần nhất: đã gửi đến SwiftDL."
+  },
+  "lastBrowser": {
+    "message": "Lượt tải gần nhất: SwiftDL không nhận được nên để trình duyệt tải."
+  },
+  "lastFailed": {
+    "message": "Lượt tải gần nhất: không bắt đầu được. Hãy thử lại liên kết gốc."
+  },
+  "audio": {
+    "message": "Âm thanh"
+  },
+  "video": {
+    "message": "Video"
+  },
+  "stream": {
+    "message": "Luồng phát"
+  },
+  "thisVideo": {
+    "message": "Video này"
+  },
+  "chooseQuality": {
+    "message": "Chọn chất lượng trong SwiftDL"
+  },
+  "downloadWith": {
+    "message": "Tải bằng SwiftDL"
+  },
+  "downloadVideo": {
+    "message": "Tải video"
+  },
+  "looking": {
+    "message": "Đang tìm tệp có thể tải…"
+  },
+  "videoAndAudio": {
+    "message": "Video và âm thanh trên trang này"
+  },
+  "noFile": {
+    "message": "Chưa có tệp nào để tải. Hãy phát video một lúc rồi thử lại."
+  },
+  "updated": {
+    "message": "Tiện ích SwiftDL vừa được cập nhật. Hãy tải lại trang này rồi thử lại."
+  },
+  "notSetUp": {
+    "message": "SwiftDL chưa được thiết lập trong trình duyệt này. Hãy mở ứng dụng SwiftDL một lần rồi thử lại."
+  },
+  "couldntTake": {
+    "message": "SwiftDL không nhận được lượt tải này: {error}"
+  },
+  "noAnswer": {
+    "message": "ứng dụng không trả lời"
+  },
+  "audioOnly": {
+    "message": "Chỉ âm thanh"
+  },
+  "original": {
+    "message": "Gốc"
+  },
+  "readingQualities": {
+    "message": "Đang đọc các mức chất lượng…"
+  },
+  "sending": {
+    "message": "Đang gửi…"
+  },
+  "sent": {
+    "message": "Đã gửi"
+  },
+  "notRunning": {
+    "message": "SwiftDL chưa chạy hoặc API cục bộ đang tắt"
+  },
+  "notAccepted": {
+    "message": "SwiftDL không chấp nhận yêu cầu"
+  },
+  "wrongSecret": {
+    "message": "Mã bí mật không giống trong SwiftDL"
+  }
+}

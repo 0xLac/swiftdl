@@ -2,6 +2,7 @@
 //! between the engine and the UI. All state sits behind one mutex that is
 //! never held across an `.await`.
 
+use crate::i18n::tr;
 use crate::settings::Settings;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
@@ -201,6 +202,14 @@ impl DownloadManager {
         settings.tidy_categories();
         settings.tidy_update_interval();
         settings.tidy_list_sort_by();
+        // A language picked in the installer counts once, over the last one.
+        if let Some(code) = crate::i18n::from_installer() {
+            settings.language = code.into();
+            let _ = save_json(&data_dir.join("settings.json"), &settings);
+        } else if settings.language.is_empty() {
+            settings.language = "auto".into();
+        }
+        crate::i18n::set(&settings.language);
         if settings.download_dir.as_os_str().is_empty() {
             settings.download_dir = default_download_dir;
         }
@@ -392,6 +401,12 @@ impl DownloadManager {
         settings.tidy_categories();
         settings.tidy_update_interval();
         settings.tidy_list_sort_by();
+        // Before the event below, which has open windows ask for it.
+        let before = crate::i18n::current();
+        crate::i18n::set(&settings.language);
+        if crate::i18n::current() != before {
+            crate::refresh_tray(&self.app);
+        }
         crate::media::set_proxy(&settings.proxy);
         crate::media::set_bind(&settings.bind_address);
         self.apply_limit(settings.speed_limit_kib);
@@ -440,6 +455,11 @@ impl DownloadManager {
         off
     }
 
+    /// Whether "Ignore speed limit" is ticked in the tray.
+    pub fn limit_is_off(&self) -> bool {
+        self.limit_off.load(Ordering::Relaxed)
+    }
+
     /// A Metalink link: fetches the list, then downloads the file from all its
     /// mirrors, checking the checksum it lists. Returns the file's name and
     /// how many addresses it has.
@@ -484,7 +504,7 @@ impl DownloadManager {
             }
             let item = g.items.iter_mut().find(|item| item.id == id).ok_or("Download not found.")?;
             if item.status == Status::Downloading || item.status == Status::Completed {
-                return Err("Pause the download before changing its queue.".into());
+                return Err("Pause the download first".into());
             }
             item.queue = queue;
         }
@@ -698,7 +718,7 @@ impl DownloadManager {
             g.confirms.insert(token, inc);
             token
         };
-        if let Err(e) = crate::windows::open(&self.app, &format!("new-{token}"), &format!("confirm={token}"), "New download") {
+        if let Err(e) = crate::windows::open(&self.app, &format!("new-{token}"), &format!("confirm={token}"), &tr("New download")) {
             crate::log::line(&format!("could not open the New download window: {e:#}"));
         }
     }
@@ -934,7 +954,7 @@ impl DownloadManager {
         }
         if let Some(name) = notify {
             use tauri_plugin_notification::NotificationExt;
-            let _ = self.app.notification().builder().title("Download complete").body(name).show();
+            let _ = self.app.notification().builder().title(tr("Download complete")).body(name).show();
         }
         if let Some(path) = unpack {
             let app = self.app.clone();
@@ -944,11 +964,11 @@ impl DownloadManager {
                 match crate::extract::unpack(&path) {
                     Ok(dir) => {
                         crate::log::line(&format!("unpacked {name} into {}", dir.display()));
-                        let _ = app.notification().builder().title("Unpacked").body(format!("{name} is in {}", dir.display())).show();
+                        let _ = app.notification().builder().title(tr("Unpacked")).body(format!("{name}\n{}", dir.display())).show();
                     }
                     Err(e) => {
                         crate::log::line(&format!("couldn't unpack {name}: {e:#}"));
-                        let _ = app.notification().builder().title("Couldn't unpack").body(format!("{name}: {e}")).show();
+                        let _ = app.notification().builder().title(tr("Couldn't unpack")).body(format!("{name}: {e}")).show();
                     }
                 }
             });
@@ -1042,7 +1062,7 @@ impl DownloadManager {
         }
         crate::log::line(&format!("continued {name} with a new link"));
         use tauri_plugin_notification::NotificationExt;
-        let _ = self.app.notification().builder().title("Continuing with the new link").body(format!("{name} picks up where it stopped.")).show();
+        let _ = self.app.notification().builder().title(tr("Continuing with the new link")).body(tr("{name} picks up where it stopped.").replace("{name}", &name)).show();
         true
     }
 
@@ -1078,8 +1098,8 @@ impl DownloadManager {
             self.app.exit(0);
             return;
         }
-        let body = if kind == "sleep" { "Going to sleep in a few seconds." } else { "Shutting down in 60 seconds. To cancel, run: shutdown /a" };
-        let _ = self.app.notification().builder().title("Downloads finished").body(body).show();
+        let body = if kind == "sleep" { tr("Going to sleep in a few seconds.") } else { tr("Shutting down in 60 seconds. To cancel, run: shutdown /a") };
+        let _ = self.app.notification().builder().title(tr("Downloads finished")).body(body).show();
         let kind = kind.to_string();
         std::thread::spawn(move || {
             std::thread::sleep(Duration::from_secs(5));

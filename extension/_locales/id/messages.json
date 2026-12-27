@@ -1,0 +1,161 @@
+{
+  "description": {
+    "message": "Mengirim unduhan Anda ke SwiftDL agar lebih cepat dan bisa dilanjutkan, serta menambahkan tombol unduh pada video."
+  },
+  "openSwiftdl": {
+    "message": "Buka SwiftDL"
+  },
+  "checking": {
+    "message": "Memeriksa…"
+  },
+  "onThisPage": {
+    "message": "Di halaman ini"
+  },
+  "catch": {
+    "message": "Tangkap unduhan"
+  },
+  "onSite": {
+    "message": "Di {site}"
+  },
+  "skipUnder": {
+    "message": "Lewati file di bawah"
+  },
+  "off": {
+    "message": "Mati"
+  },
+  "holdAlt": {
+    "message": "Tahan Alt saat mengklik untuk mengunduh di browser"
+  },
+  "checkConnection": {
+    "message": "Periksa koneksi"
+  },
+  "cantReach": {
+    "message": "Tidak bisa terhubung ke SwiftDL"
+  },
+  "openOnce": {
+    "message": "Buka aplikasinya sekali. Jika sudah terbuka, mulai ulang browser."
+  },
+  "downloadSwiftdl": {
+    "message": "Unduh SwiftDL"
+  },
+  "throughPort": {
+    "message": "Hubungkan lewat port saja"
+  },
+  "portHelp": {
+    "message": "Di Pengaturan SwiftDL, bagian Kecepatan, aktifkan API lokal dan salin kunci rahasianya. SwiftDL harus sedang berjalan."
+  },
+  "port": {
+    "message": "Port"
+  },
+  "secret": {
+    "message": "Kunci rahasia"
+  },
+  "saveTest": {
+    "message": "Simpan dan uji"
+  },
+  "connected": {
+    "message": "Terhubung"
+  },
+  "notConnected": {
+    "message": "Tidak terhubung"
+  },
+  "connectedPort": {
+    "message": "Terhubung lewat port"
+  },
+  "noHelper": {
+    "message": "Browser ini tidak menemukan program pembantu SwiftDL. Pasang SwiftDL dengan penginstalnya (bukan hanya file .exe), buka sekali, lalu muat ulang ekstensi ini."
+  },
+  "browserSaid": {
+    "message": "Pesan dari browser: {error}"
+  },
+  "noWorker": {
+    "message": "Ekstensi tidak bisa menghubungi layanan latar belakangnya. Muat ulang ekstensi lalu coba lagi."
+  },
+  "okPort": {
+    "message": "SwiftDL menjawab lewat port."
+  },
+  "okHelper": {
+    "message": "Program pembantu SwiftDL menjawab."
+  },
+  "checkFailed": {
+    "message": "Tidak ada koneksi. Ikuti langkah di bawah lalu periksa lagi."
+  },
+  "lastAccepted": {
+    "message": "Unduhan terakhir: diterima SwiftDL."
+  },
+  "lastHelper": {
+    "message": "Unduhan terakhir: dikirim ke SwiftDL."
+  },
+  "lastBrowser": {
+    "message": "Unduhan terakhir: SwiftDL tidak bisa menerimanya, jadi diserahkan ke browser."
+  },
+  "lastFailed": {
+    "message": "Unduhan terakhir: tidak bisa dimulai. Coba lagi tautan aslinya."
+  },
+  "audio": {
+    "message": "Audio"
+  },
+  "video": {
+    "message": "Video"
+  },
+  "stream": {
+    "message": "Stream"
+  },
+  "thisVideo": {
+    "message": "Video ini"
+  },
+  "chooseQuality": {
+    "message": "Pilih kualitas di SwiftDL"
+  },
+  "downloadWith": {
+    "message": "Unduh dengan SwiftDL"
+  },
+  "downloadVideo": {
+    "message": "Unduh video"
+  },
+  "looking": {
+    "message": "Mencari file yang bisa diunduh…"
+  },
+  "videoAndAudio": {
+    "message": "Video dan audio di halaman ini"
+  },
+  "noFile": {
+    "message": "Belum ada file yang bisa diunduh. Putar videonya sebentar, lalu coba lagi."
+  },
+  "updated": {
+    "message": "Ekstensi SwiftDL baru diperbarui. Muat ulang halaman ini lalu coba lagi."
+  },
+  "notSetUp": {
+    "message": "SwiftDL belum disiapkan di browser ini. Buka aplikasi SwiftDL sekali, lalu coba lagi."
+  },
+  "couldntTake": {
+    "message": "SwiftDL tidak bisa menerima unduhan ini: {error}"
+  },
+  "noAnswer": {
+    "message": "tidak ada jawaban dari aplikasi"
+  },
+  "audioOnly": {
+    "message": "Hanya audio"
+  },
+  "original": {
+    "message": "Asli"
+  },
+  "readingQualities": {
+    "message": "Membaca pilihan kualitas…"
+  },
+  "sending": {
+    "message": "Mengirim…"
+  },
+  "sent": {
+    "message": "Terkirim"
+  },
+  "notRunning": {
+    "message": "SwiftDL tidak berjalan, atau API lokalnya mati"
+  },
+  "notAccepted": {
+    "message": "SwiftDL tidak menerima permintaannya"
+  },
+  "wrongSecret": {
+    "message": "Kunci rahasianya tidak sama dengan yang ada di SwiftDL"
+  }
+}
