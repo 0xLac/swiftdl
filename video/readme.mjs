@@ -130,7 +130,7 @@ if (wants("store")) {
   await showcase(page);
   await page.screenshot({ path: join(store, "4-app.png") });
   await page.close();
-  // Stills from the film: its right side, where the card is.
+  // Stills from the film: its left side, with the card and its caption.
   const film = await browser.newPage();
   await film.setViewport({ width: 1920, height: 1080, deviceScaleFactor: 1280 / 1728 });
   await film.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
@@ -142,7 +142,7 @@ if (wants("store")) {
       await film.evaluate((t) => window.seek(t), at);
       await wait(20);
     }
-    await film.screenshot({ path: join(store, `${name}.png`), clip: { x: 192, y: 0, width: 1728, height: 1080 } });
+    await film.screenshot({ path: join(store, `${name}.png`), clip: { x: 0, y: 0, width: 1728, height: 1080 } });
   }
   await film.close();
 }

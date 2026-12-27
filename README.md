@@ -16,7 +16,7 @@ A free, open-source IDM alternative for Windows, macOS and Linux.
 
 <br />
 
-<img src="docs/assets/demo.gif" width="900" alt="Clicking Download on the Ubuntu website opens SwiftDL's New download card in the corner; the 5.9 GB file then downloads over eight connections at about 29 MB/s and finishes in three and a half minutes" />
+<img src="docs/assets/demo.gif" width="900" alt="Clicking Download on the Ubuntu website opens SwiftDL's New download card in the middle of the screen; the 5.9 GB file then downloads over eight connections at about 29 MB/s and finishes in three and a half minutes" />
 
 <sub>▶&nbsp; <a href="https://github.com/harshsinghsv/swiftdl/releases/download/v0.2.1/swiftdl-launch.mp4"><b>Watch the one-minute launch video</b></a></sub>
 

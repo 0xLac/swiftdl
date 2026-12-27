@@ -78,8 +78,8 @@
 
   /* SwiftDL's own windows */
   iframe { border: 0; background: transparent; }
-  /* the download card, in the bottom right corner of the screen */
-  .dlw { left: 1488px; top: 320px; width: 432px; height: 760px; transform-origin: 50% 80%; }
+  /* the download card, in the middle of the screen */
+  .dlw { left: 744px; top: 160px; width: 432px; height: 760px; }
   .appw { left: 300px; top: 130px; width: 1320px; height: 820px; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 .5px rgba(0,0,0,.3), 0 30px 80px -10px rgba(20,24,40,.4); }
 
   /* cursor (macOS arrow) and click ring */
@@ -93,7 +93,7 @@
   .lede { font-size: 42px; font-weight: 500; letter-spacing: -.025em; color: var(--muted); margin-top: 20px; }
   .caption { left: 50%; bottom: 60px; padding: 18px 34px; border-radius: 999px; background: rgba(255,255,255,.8); backdrop-filter: blur(24px) saturate(1.5);
     box-shadow: 0 0 0 .5px rgba(0,0,0,.12), 0 16px 44px -12px rgba(20,24,50,.38); font-size: 38px; font-weight: 600; letter-spacing: -.025em; white-space: nowrap; }
-  .chip { left: 50%; top: 52px; padding: 11px 20px; border-radius: 999px; background: rgba(18,19,24,.85); backdrop-filter: blur(14px); color: #fff; font-size: 22px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+  .chip { left: 21%; bottom: 150px; padding: 11px 20px; border-radius: 999px; background: rgba(18,19,24,.85); backdrop-filter: blur(14px); color: #fff; font-size: 22px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
 </style>
 </head>
 <body>
@@ -253,14 +253,14 @@ const PAGE = [240, 144]; // where the page sits on screen
 const BTN = [PAGE[0] + 1105, PAGE[1] + 522]; // Ubuntu's Download button
 const CAM = [
   [0, 960, 540, 1], [1.0, 960, 540, 1], [1.8, 1240, 600, 1.22], [2.7, 1394, 230, 1.75], [9.4, 1394, 236, 1.82], [10.0, 960, 540, 1],
-  [C(4.6), 960, 540, 1], [C(6.6), 1240, 610, 1.3], [C(7.9), 1200, 560, 1.3], [C(8.8), 1320, 742, 1.6], [C(20.6), 1320, 742, 1.6], [C(21.2), 960, 540, 1], [E(21.2), 960, 540, 1],
-  [E(22.6), 760, 470, 1.22], [E(23.8), 1000, 330, 1.35], [E(25.0), 1258, 707, 1.45], [E(30.6), 1258, 707, 1.45], [E(31.8), 960, 540, 1], [E(37.4), 960, 540, 1.05],
+  [C(4.6), 960, 540, 1], [C(6.6), 1240, 610, 1.3], [C(7.1), 1220, 600, 1.3], [C(7.9), 960, 540, 1.12], [C(8.3), 960, 540, 1.12], [C(9.3), 860, 540, 1.5], [C(20.6), 860, 540, 1.5], [C(21.2), 960, 540, 1], [E(21.2), 960, 540, 1],
+  [E(22.6), 760, 470, 1.22], [E(23.8), 1000, 330, 1.35], [E(24.3), 1000, 330, 1.35], [E(25.0), 960, 540, 1.12], [E(25.3), 960, 540, 1.12], [E(26.2), 860, 540, 1.5], [E(30.6), 860, 540, 1.5], [E(31.8), 960, 540, 1], [E(37.4), 960, 540, 1.05],
 ];
 // Cursor waypoints: [t, x, y] or [t, frame, selector].
 const CURSOR = [
   [0.5, 1560, 900], [1.55, ...BTN], [C(4.9), 1500, 880], [C(6.9), ...BTN], [C(8.9), ...BTN], [C(10.05), W1, "#c-start"],
-  [C(11.1), W1, "#c-start"], [C(12.15), W1, "[data-a=details]"], [C(13.4), 1400, 930], [E(21.3), 1400, 930], [E(22.6), 700, 470], [E(23.3), 760, 480],
-  [E(24.05), PAGE[0] + 920, PAGE[1] + 97], [E(25.4), PAGE[0] + 920, PAGE[1] + 97], [E(26.4), W2, "#c-start"], [E(26.8), W2, "#c-start"], [E(27.8), 1400, 900],
+  [C(11.1), W1, "#c-start"], [C(12.15), W1, "[data-a=details]"], [C(13.4), 1290, 800], [E(21.3), 1290, 800], [E(22.6), 700, 470], [E(23.3), 760, 480],
+  [E(24.05), PAGE[0] + 920, PAGE[1] + 97], [E(25.4), PAGE[0] + 920, PAGE[1] + 97], [E(26.4), W2, "#c-start"], [E(26.8), W2, "#c-start"], [E(27.8), 1290, 800],
 ];
 // Clicks: time, and what the click does in the real UI.
 const ACTIONS = [
@@ -395,9 +395,9 @@ function frame(t) {
   const rq = near ? prog(t, near, near + .45) : 1;
   css($("ring"), { left: `${mx + 1}px`, top: `${my + 1}px`, opacity: near ? (1 - rq) * cVis : 0, transform: `scale(${.35 + cubic(rq) * .9})` });
 
-  // Captions stay clear of the card while it is up.
+  // Captions stay beside the card while it is up.
   const cap = CAPTIONS.find(([a, b]) => t >= a && t < b);
-  if (cap) { $("cap").textContent = cap[2]; $("cap").style.left = cap[0] > C(8) && cap[0] < E(31) ? "33%" : "50%"; show($("cap"), t, cap[0], cap[1], { y: 26, x: "translateX(-50%)" }); }
+  if (cap) { $("cap").textContent = cap[2]; $("cap").style.left = cap[0] > C(8) && cap[0] < E(31) ? "21%" : "50%"; show($("cap"), t, cap[0], cap[1], { y: 26, x: "translateX(-50%)" }); }
   else css($("cap"), { opacity: 0, visibility: "hidden" });
   show($("ff"), t, C(17.7), C(19.9), { y: -14, x: "translateX(-50%)" });
 }
