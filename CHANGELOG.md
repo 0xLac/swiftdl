@@ -8,6 +8,13 @@ uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - The download card opens in the middle of the screen instead of the bottom right corner, and stays centered as it grows or shrinks. More cards at once open slightly further down and to the right.
+- An opened download is calmer: its details line up under the name, the buttons are smaller, and it stays part of the list instead of turning into a raised card.
+- The list has no progress bars any more: each row says how much is done, the speed and the time left. The download card keeps its bar.
+- A small gap between downloads, so two highlighted ones no longer touch.
+- Selected downloads are marked with a black tick and no colored background.
+
+### Fixed
+- A download opened near the bottom of the list is no longer cut off: the list scrolls to show all of it.
 
 ## [0.8.1] - 2026-12-27
 

@@ -143,12 +143,14 @@ kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; b
 .ghead { display: flex; align-items: center; gap: 7px; height: 38px; padding: 8px 10px 0; color: var(--muted); font-weight: 550; font-size: 12.5px; }
 .ghead span + span { font-weight: 450; }
 .ghead .btn { height: 26px; padding: 0 9px; margin-block: 0; margin-inline: auto -4px; font-size: 12.5px; border-radius: 8px; }
-.item { border-radius: 12px; transition: box-shadow .2s; }
+.item { border-radius: 12px; margin-bottom: 4px; }
 /* Rows off screen cost nothing, so a list of thousands stays quick. */
 .item:not(.open) { content-visibility: auto; contain-intrinsic-size: auto 56px; }
 .item:hover, .item.cur { background: linear-gradient(var(--hover), var(--hover)), var(--panel); }
-.item.sel { background: linear-gradient(var(--active), var(--active)), var(--panel); }
-.item.open { background: var(--elev); box-shadow: 0 0 0 1px var(--border), 0 6px 20px -8px rgba(0, 0, 0, .18); z-index: 2; }
+/* An open download is the same row with more under it: a fine outline, no fill and no shadow. */
+.item.open { background: var(--panel); box-shadow: inset 0 0 0 1px var(--border-2); }
+/* Ticked: the tick says it, in the same black as the buttons. */
+.item.sel { background: var(--panel); }
 .top { position: relative; display: flex; align-items: center; gap: 12px; padding: 9px 10px; min-height: 56px; }
 .hit { position: absolute; inset: 0; width: 100%; border-radius: 12px; outline-offset: -2px; }
 .tile { position: relative; width: 36px; height: 36px; flex: none; border-radius: 10px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); }
@@ -156,7 +158,7 @@ kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; b
 .item .tile svg + svg { opacity: 0; transform: scale(.4); stroke-width: 2.2; }
 .item .tile:hover svg:first-child, .item.sel .tile svg:first-child { opacity: 0; transform: scale(.4); }
 .item .tile:hover svg + svg, .item.sel .tile svg + svg { opacity: 1; transform: none; }
-.item.sel .tile { background: var(--accent); color: #fff; }
+.item.sel .tile { background: var(--primary-bg); color: var(--primary-text); }
 .names { flex: 1; min-width: 0; pointer-events: none; }
 .names > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .names b { font-weight: 550; font-size: 14px; }
@@ -168,10 +170,9 @@ kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; b
 .item .top .act svg { animation: swap .24s var(--spring); }
 @keyframes swap { from { opacity: 0; transform: scale(.5); } }
 
-/* The progress line in the list is the same element as the big view of the
-   parts: it grows when you open a download. */
-.strip { display: flex; gap: 3px; height: 8px; margin-block: 0 12px; margin-inline: 58px 12px; pointer-events: none; transition: height var(--t) var(--spring), margin var(--t) var(--spring); }
-.strip i { flex: 1; border-radius: 4px; background: var(--track); overflow: hidden; }
+/* The progress line of the download card, one piece per part. */
+.strip { display: flex; gap: 3px; pointer-events: none; }
+.strip i { flex: 1; border-radius: 5px; background: var(--track); overflow: hidden; }
 .strip i::before { content: ""; display: block; height: 100%; background: var(--accent); transform: scaleX(var(--p, 0)); transform-origin: left; transition: transform .5s linear; }
 .paused .strip i::before { background: var(--amber-bar); }
 .error .strip i::before { background: var(--red); }
@@ -192,23 +193,28 @@ kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; b
 .completed .end span { width: 92px; }
 .completed .act { opacity: .55; }
 .item:hover .act, .act:focus-visible { opacity: 1; }
-.open .strip { height: 22px; margin: 4px 12px 12px; }
 .indet .strip i::before { width: 30%; transform: none; animation: indet 1.3s ease-in-out infinite; }
 .more { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows var(--t) var(--spring), opacity .2s, visibility .3s; }
 .open .more { grid-template-rows: 1fr; opacity: 1; visibility: visible; }
 .more > div { overflow: hidden; min-height: 0; }
-.graph { display: block; width: calc(100% - 24px); height: 40px; margin: 0 12px 6px; }
-.more .opts { padding: 0 12px; }
-.facts { display: flex; flex-wrap: wrap; gap: 8px 36px; padding: 8px 12px 14px; }
+/* Everything lines up under the name. */
+.more .opts, .facts, .btns { padding-block: 0; padding-inline: 58px 12px; }
+.facts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 20px; min-height: 30px; font-size: 12.5px; }
 .facts > span { overflow-wrap: anywhere; }
-.facts small { display: block; color: var(--muted); font-size: 12px; }
-.btns { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 12px 12px; }
-.btns .btn { height: 32px; }
+.facts small { display: inline-block; margin-inline-end: 6px; color: var(--muted); font-size: inherit; }
+/* The first one lines up with the labels above it. */
+.facts > span:first-child small { min-width: 86px; margin-inline-end: 12px; }
+.graph { display: block; width: 120px; height: 24px; margin-inline-start: auto; }
+.btns { display: flex; flex-wrap: wrap; gap: 6px; padding-block: 8px 12px; }
+.btns .quiet:last-child { margin-inline-end: -11px; }
 
 /* label, value, and maybe a button */
 .opts { padding: 8px 4px 0; }
 .opt { display: flex; align-items: center; gap: 12px; min-height: 40px; }
-.more .opt { min-height: 34px; }
+.more .opt { min-height: 28px; font-size: 12.5px; }
+.more .opt > span:first-child { width: 86px; }
+.more .opt > .act { width: 26px; height: 26px; margin-inline-end: -5px; opacity: 0; }
+.more .opt:hover > .act, .more .opt > .act:focus-visible { opacity: 1; }
 .opt > span:first-child { width: 74px; color: var(--muted); flex: none; }
 .opt > .val { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text; }
 .opt.wrap > .val { white-space: normal; overflow-wrap: anywhere; padding: 6px 0; }
@@ -484,7 +490,7 @@ code { font: 11.5px ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospac
 /* ============ Small windows ============ */
 @media (max-width: 960px) { #btn-all { width: 34px; padding: 0; } #btn-all span { display: none; } .find { width: 160px; } .find:focus-within, .find:has(input:not(:placeholder-shown)) { width: 210px; } }
 @media (max-width: 760px) { #sort-list { display: none; } #btn-sort { display: inline-flex; height: 32px; padding: 0 9px; } #btn-sort svg { width: 13px; height: 13px; } #btn-add { width: 34px; padding: 0; } #btn-add span { display: none; } }
-@media (max-width: 620px) { .find button { display: none; } .find, .find:focus-within, .find:has(input:not(:placeholder-shown)) { width: 116px; } .facts { gap: 8px 24px; } #bulk-all { display: none; } }
+@media (max-width: 620px) { .find button { display: none; } .find, .find:focus-within, .find:has(input:not(:placeholder-shown)) { width: 116px; } #bulk-all { display: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; } }
 
 /* ============ Languages ============ */
