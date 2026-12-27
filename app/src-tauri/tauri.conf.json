@@ -48,6 +48,7 @@
     },
     "windows": {
       "nsis": {
+        "template": "./windows/installer.nsi",
         "installMode": "currentUser",
         "installerIcon": "icons/icon.ico",
         "sidebarImage": "windows/sidebar.bmp",

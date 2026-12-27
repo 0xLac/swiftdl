@@ -418,12 +418,13 @@ pub async fn download_installer(
 /// Runs the verified installer. The caller saves state first, then quits the
 /// app so the installer can replace it; `/P` shows only a progress bar,
 /// `/UPDATE` keeps the user's shortcuts, and `/R` starts SwiftDL again
-/// afterwards.
+/// afterwards. `/LANG` makes its window speak the app's language.
 #[cfg(windows)]
 pub async fn spawn_installer(path: &Path) -> Result<()> {
     crate::log::line("update: download verified, starting the installer");
     std::process::Command::new(path)
         .args(["/P", "/R", "/UPDATE"])
+        .arg(format!("/LANG={}", crate::i18n::current()))
         .spawn()
         .context("could not start the installer")?;
     Ok(())
