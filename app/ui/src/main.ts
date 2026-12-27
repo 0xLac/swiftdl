@@ -1016,8 +1016,9 @@ function openComposer(incoming?: ComposerInput, from: HTMLElement = $("btn-add")
   setState("idle");
   enter(dlg, from);
   $("add-url").focus({ preventScroll: true });
+  // Opened by hand it stays empty until a link is pasted: whatever happens to
+  // be on the clipboard must not be looked up by itself.
   if (incoming?.url) probe();
-  else readClip().then((u) => { if (u && dlg.open && !$("add-url").value) { $("add-url").value = u; $("add-url").select(); probe(); } });
 }
 // Opt-in: switching back to SwiftDL after copying a download link offers to download it.
 let lastClip = "";
@@ -1028,7 +1029,7 @@ window.addEventListener("focus", async () => {
   const file = /\.(zip|rar|7z|iso|exe|msi|dmg|pkg|deb|rpm|apk|mp4|mkv|mp3|flac|pdf|torrent)(\?|#|$)/i.test(u) || /^magnet:/i.test(u);
   if (!file && !(await invoke("is_media_url", { url: u }).catch(() => false))) return;
   lastClip = u;
-  openComposer();
+  openComposer({ url: u });
 });
 const readClip = (): Promise<string | undefined> => (navigator.clipboard?.readText?.() || Promise.resolve("")).then(firstUrl).catch(() => undefined);
 function setState(kind: "idle" | "loading" | "error" | "done", msg = "") {

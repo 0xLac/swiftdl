@@ -6,6 +6,9 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- **New download** opens empty and waits for you to paste a link. It used to take whatever link was on the clipboard and look it up at once, and a video link even replaced the box with another window. **Watch the clipboard** in Settings still offers copied links, if you turn it on.
+
 ## [0.8.0] - 2026-12-27
 
 ### Added
