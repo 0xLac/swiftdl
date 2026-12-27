@@ -23,6 +23,10 @@ const apply = () => {
 };
 media.addEventListener("change", apply);
 
+// Windows 11 rounds the window by itself. Linux leaves a frameless one square,
+// so there the page draws the corners (see styles.css and tauri.linux.conf.json).
+if (/Linux/.test(navigator.userAgent)) document.documentElement.dataset.corners = "own";
+
 window.setTheme = (next: string) => {
   pref = valid(next) ? next : "system";
   try { localStorage.setItem("theme", pref); } catch { /* not remembered, still applied */ }

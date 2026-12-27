@@ -17,6 +17,7 @@ uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - The main window no longer shows a second set of rounded corners inside its own.
+- The main window has rounded corners on Linux too.
 - Opening New download or Settings no longer shrinks the page behind it, and the dialog no longer fades out and jumps as it settles.
 
 ## [0.7.0] - 2026-12-27

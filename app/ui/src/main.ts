@@ -810,6 +810,12 @@ $("btn-settings").onclick = () => openSettings();
 $("empty-ext").onclick = () => openExtensionGuide();
 $("w-min").onclick = () => appWindow?.minimize();
 $("w-max").onclick = () => appWindow?.toggleMaximize();
+// Where the page draws the window's corners, a maximized window has none.
+if (appWindow && document.documentElement.dataset.corners) {
+  const square = async () => { document.documentElement.classList.toggle("full", await appWindow.isMaximized()); };
+  void appWindow.onResized(square);
+  void square();
+}
 $("w-close").onclick = () => appWindow?.close();
 if (!appWindow) $("win-ctrls").hidden = true;
 // Escape puts a window back where it came from, like its close button.

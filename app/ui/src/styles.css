@@ -61,6 +61,12 @@ kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; b
 /* ============ Shell ============ */
 /* Edge to edge: the window itself has the rounded corners. */
 .app { height: 100vh; }
+/* Linux has no rounding of its own, so the page draws it, and a fine edge. */
+:root[data-corners] { --win-r: 12px; }
+:root[data-corners].full { --win-r: 0px; }
+:root[data-corners], :root[data-corners] body { background: transparent; }
+:root[data-corners] :is(.main, .drop), :root[data-corners] .modal::backdrop { border-radius: var(--win-r); }
+:root[data-corners]:not(.full) .app::after { content: ""; position: fixed; inset: 0; z-index: 90; border-radius: var(--win-r); box-shadow: inset 0 0 0 1px var(--border-2); pointer-events: none; }
 .main { position: relative; height: 100%; display: flex; flex-direction: column; min-width: 0; background: var(--panel); overflow: hidden; }
 .header { display: flex; align-items: center; gap: 8px; padding-block: 14px 10px; padding-inline: 20px 12px; flex: none; }
 .header > img { flex: none; margin-inline-end: 4px; }
