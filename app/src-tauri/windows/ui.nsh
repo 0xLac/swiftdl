@@ -437,6 +437,10 @@ Function WindowInit
   !insertmacro TONE $0 0x141110 0xFFFFFF
   System::Call 'dwmapi::DwmSetWindowAttribute(p $HWNDPARENT, i 35, *i r0, i 4)'
   System::Call 'dwmapi::DwmSetWindowAttribute(p $HWNDPARENT, i 36, *i r0, i 4)'
+  ; No small icon or title in it: the logo is right below. The taskbar keeps both.
+  System::Call '*(i 3, i 3) p .r0' ; WTNCA_NODRAWCAPTION | WTNCA_NODRAWICON
+  System::Call 'uxtheme::SetWindowThemeAttribute(p $HWNDPARENT, i 1, p r0, i 8)'
+  System::Free $0
   ; Dark menus too.
   System::Call 'uxtheme::#135(i 1)'
   System::Call 'uxtheme::#136()'
