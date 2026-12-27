@@ -24,6 +24,8 @@ uses [Semantic Versioning](https://semver.org/).
 - Closing the card before downloading cancels it, so there is no separate Cancel button. While downloading, **Cancel download** is under **Details**.
 
 ### Fixed
+- Large new downloads on Windows start right away instead of sitting at about 0 B/s until you pause and resume them (#57, #58). Thanks @bimoalfarrabi.
+- A failed or paused download shows its real error when the progress file can't be saved (#57).
 - The buttons are no longer cut off when a download finishes: the new card measures itself after its content is in place (#56).
 
 ## [0.6.8] - 2026-12-25
