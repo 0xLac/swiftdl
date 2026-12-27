@@ -4,8 +4,10 @@
 import "./styles.css";
 import { invoke, listen, currentWindow, $ } from "./api";
 import type { Item, Settings, IntegrationStatus, BrowserStatus, Incoming, ProbeInfo, Header, Status, Commands, UpdateInfo, PhoneLink } from "./api";
-import { icon, CATS, catOf, catDir, parts, bytes, speed, dur, when, esc, host, segBar, defaultCategories, isAbsolute } from "./util";
+import { icon, CATS, catOf, catDir, bytes, speed, dur, when, esc, host, defaultCategories, isAbsolute, slots, bars } from "./util";
 import type { Category } from "./util";
+import { styledSelect } from "./select";
+import { calm, wait, glide, enter, leave, settled, reorder, EASE } from "./motion";
 
 const appWindow = currentWindow();
 const target = (e: Event) => e.target as HTMLElement;
@@ -20,7 +22,8 @@ const hydrate = () => document.querySelectorAll<HTMLElement>("i[data-icon]").for
 
 const cat = (it: { category: string }) => CATS[it.category] || CATS.Other;
 const typeIcon = (name: string) => `<span class="ni-type" style="--c:${(CATS[name] || CATS.Other).color}">${icon((CATS[name] || CATS.Other).icon)}</span>`;
-const ftile = (it: { category: string }, lg = false) => `<div class="ftile ${lg ? "lg" : ""}" style="--c:${cat(it).color}">${icon(cat(it).icon)}</div>`;
+/** Sets text only when it differs, so nothing is redrawn for no reason. */
+const put = (el: Element | null, text: string) => { if (el && el.textContent !== text) el.textContent = text; };
 
 // Status glyph: a progress ring that fills clockwise while downloading
 // (pause bars inside when paused), a dotted ring when queued, and filled
@@ -44,7 +47,6 @@ const eta = (it: Item) => (it.speed > 0 && it.size ? (it.size - it.downloaded) /
 // Place in the waiting line (1 = next).
 const queuePos = (it: Item) => state.items.filter((i) => i.status === "queued").findIndex((i) => i.id === it.id) + 1;
 const isActive = (it: Item) => it.status === "downloading" || it.status === "queued";
-const ext = (name: string) => (/\.([a-z0-9]{1,5})$/i.exec(name || "") || [])[1]?.toUpperCase() || "";
 const STATUS: Record<Status, string> = { downloading: "Downloading", queued: "Queued", paused: "Paused", completed: "Completed", error: "Failed" };
 
 // ---------- state ----------
@@ -52,22 +54,21 @@ const HISTORY = 120;
 const LIMITS = [0, 256, 1024, 5120, 10240];
 interface State {
   version: string;
-  items: Item[]; settings: Settings | null; view: string; search: string; selected: number | null; picked: Set<number>; pending: Incoming[];
-  speedHist: Map<number, number[]>; totalHist: number[]; typesOpen: boolean; integration: IntegrationStatus | null;
+  items: Item[]; settings: Settings | null; view: string; search: string; selected: number | null; open: number | null; picked: Set<number>; pending: Incoming[];
+  speedHist: Map<number, number[]>; integration: IntegrationStatus | null;
 }
 const state: State = {
   version: "",
-  items: [], settings: null, view: "all", search: "", selected: null, picked: new Set<number>(), pending: [],
-  speedHist: new Map(), totalHist: [], typesOpen: true, integration: null,
+  items: [], settings: null, view: "all", search: "", selected: null, open: null, picked: new Set<number>(), pending: [],
+  speedHist: new Map(), integration: null,
 };
 const missingIds = new Set<number>();
 let missingFetchTimer: number | null = null;
-let selecting = false;
 
 const settings = (): Settings => state.settings as Settings;
 interface View { name: string; icon: string; test: (i: Item) => boolean }
 const VIEWS: Record<string, View> = {
-  all: { name: "All downloads", icon: "inbox", test: () => true },
+  all: { name: "All", icon: "inbox", test: () => true },
   active: { name: "In progress", icon: "arrowDown", test: (i) => i.status !== "completed" && i.status !== "error" },
   completed: { name: "Completed", icon: "doneCircle", test: (i) => i.status === "completed" },
   failed: { name: "Failed", icon: "alert", test: (i) => i.status === "error" },
@@ -80,7 +81,7 @@ function visible() {
     (!q || it.filename.toLowerCase().includes(q) || it.url.toLowerCase().includes(q)));
 }
 const GROUPS: [Status, string][] = [
-  ["downloading", "Downloading"], ["queued", "Queued"], ["paused", "Paused"], ["error", "Failed"], ["completed", "Completed"],
+  ["downloading", "Downloading"], ["queued", "Waiting"], ["paused", "Paused"], ["error", "Failed"], ["completed", "Completed"],
 ];
 function grouped(list: Item[]) {
   const sort = settings()?.listSortBy || "date";
@@ -155,11 +156,8 @@ async function refreshMissing() {
   }
 }
 
-
-
-
 // ---------- charts ----------
-function areaChart(canvas: HTMLCanvasElement, data: number[], { grid = false, fill = true } = {}) {
+function areaChart(canvas: HTMLCanvasElement, data: number[]) {
   const dpr = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w || !h) return;
   if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
@@ -168,30 +166,10 @@ function areaChart(canvas: HTMLCanvasElement, data: number[], { grid = false, fi
   ctx.clearRect(0, 0, w, h);
   const css = getComputedStyle(document.documentElement);
   const accent = css.getPropertyValue("--accent").trim();
-  const line = css.getPropertyValue("--border").trim();
-  const faint = css.getPropertyValue("--faint").trim();
   const max = Math.max(1, ...data) * 1.2;
-  // With a scale, labels get their own margin on the right so the graph
-  // never draws over them.
-  const gutter = grid ? 58 : 0;
-  const pw = w - gutter, top = grid ? 6 : 2, bottom = grid ? 6 : 2;
-  const yOf = (v: number) => h - bottom - (v / max) * (h - top - bottom);
-  if (grid) {
-    ctx.lineWidth = 1;
-    ctx.font = `500 10.5px ${css.getPropertyValue("--font")}`;
-    ctx.textBaseline = "middle";
-    const hasData = data.some((v) => v > 0);
-    for (const frac of [1 / 1.2, 0.5 / 1.2, 0]) {
-      const y = Math.round(yOf(max * frac)) + 0.5;
-      ctx.strokeStyle = line;
-      ctx.setLineDash(frac ? [3, 3] : []);
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(pw, y); ctx.stroke();
-      ctx.fillStyle = faint;
-      if (hasData || !frac) ctx.fillText(frac ? speed(max * frac) : "0", pw + 8, y);
-    }
-    ctx.setLineDash([]);
-  }
-  const n = HISTORY, span = Math.max(Math.min(data.length, n), 30) - 1;
+  const pw = w - 1, bottom = 2;
+  const yOf = (v: number) => h - bottom - (v / max) * (h - 2 - bottom);
+  const n = HISTORY, span = Math.max(Math.min(data.length, n), 12) - 1;
   const pts = data.slice(-n).map((v, i, a): [number, number] => [pw - (a.length - 1 - i) * (pw / span), yOf(v)]);
   if (pts.length < 2) return;
   const path = new Path2D();
@@ -203,189 +181,243 @@ function areaChart(canvas: HTMLCanvasElement, data: number[], { grid = false, fi
   area.lineTo(pts[pts.length - 1][0], h - bottom); area.lineTo(pts[0][0], h - bottom); area.closePath();
   const g = ctx.createLinearGradient(0, 0, 0, h);
   g.addColorStop(0, accent + "40"); g.addColorStop(1, accent + "00");
-  if (fill) { ctx.fillStyle = g; ctx.fill(area); }
+  ctx.fillStyle = g; ctx.fill(area);
   ctx.strokeStyle = accent; ctx.lineWidth = 1.5; ctx.stroke(path);
 }
 
-// ---------- sidebar ----------
+// ---------- tabs ----------
+const tabs = new Map<string, HTMLButtonElement>();
+function buildTabs() {
+  const nav = $("nav");
+  const add = (view: string, label: string, type = false) => {
+    const b = document.createElement("button");
+    b.className = `tab ${type ? "type" : ""}`;
+    b.dataset.view = view;
+    b.innerHTML = `${type ? typeIcon(view) : ""}<span>${label}</span><small class="num"></small>`;
+    b.setAttribute("aria-label", label);
+    if (type) b.title = label;
+    nav.append(b); tabs.set(view, b);
+  };
+  for (const [k, v] of Object.entries(VIEWS)) add(k, v.name);
+  nav.append(document.createElement("hr"));
+  for (const name of Object.keys(CATS)) add(name, name, true);
+  glide(nav);
+  // In a very narrow window the last tabs are off the edge: the wheel reaches them.
+  nav.addEventListener("wheel", (e) => { if (!e.deltaX) nav.scrollLeft += e.deltaY; }, { passive: true });
+}
+const ORDER = () => [...tabs.keys()];
+let tab = "all", tabsKey = "";
 function renderNav() {
-  const count = (fn: (i: Item) => boolean) => state.items.filter(fn).length;
-  const live = state.items.some((i) => i.status === "downloading");
-  const item = (view: string, label: string, ic: string, n: number, extra = "") =>
-    `<button class="nav-item ${state.view === view ? "on" : ""}" data-view="${view}"><span class="ni-icon">${ic}</span><span class="ni-label">${label}</span>${extra}<span class="ni-count">${n || ""}</span></button>`;
-  let html = item("all", "All downloads", icon("inbox"), state.items.length) +
-    item("active", "In progress", icon("arrowDown"), count(VIEWS.active.test), live ? '<span class="ni-live"></span>' : "") +
-    item("completed", "Completed", icon("doneCircle"), count(VIEWS.completed.test));
-  const failed = count(VIEWS.failed.test);
-  if (failed || state.view === "failed") html += item("failed", "Failed", icon("alert"), failed);
-  html += `<button class="nav-sec ${state.typesOpen ? "" : "closed"}" data-toggle="types">Types ${icon("chevDown")}</button>`;
-  if (state.typesOpen) for (const name of Object.keys(CATS)) html += item(name, name, typeIcon(name), count((i) => i.category === name));
-  if ($("nav").innerHTML !== html) $("nav").innerHTML = html;
-
-  const active = state.items.filter((i) => i.status === "downloading");
-  const queued = state.items.filter((i) => i.status === "queued").length;
-  const total = active.reduce((s, i) => s + (i.speed || 0), 0);
-  const [v, u] = total > 0 ? parts(total) : ["0", "B"];
-  $("net-speed").textContent = v;
-  $("net-unit").textContent = `${u}/s`;
-  const left = active.reduce((s, i) => s + Math.max(0, (i.size || 0) - i.downloaded), 0);
-  $("net-foot").textContent = active.length ? `${active.length} active${queued ? `, ${queued} queued` : ""} · ${bytes(left)} left` : queued ? `${queued} queued` : "Idle";
-  const lim = state.settings?.speedLimitKib || 0;
-  $("limit-btn").textContent = lim ? `≤ ${bytes(lim * 1024)}/s` : "No limit";
-  $("limit-btn").classList.toggle("on", !!lim);
-  areaChart($("net-graph"), state.totalHist);
+  const count: Record<string, number> = {};
+  for (const [k, v] of Object.entries(VIEWS)) count[k] = state.items.filter(v.test).length;
+  for (const i of state.items) count[i.category] = (count[i.category] || 0) + 1;
+  for (const [view, b] of tabs) {
+    put(b.querySelector("small"), count[view] ? String(count[view]) : "");
+    const on = view === tab;
+    if (b.classList.contains("on") !== on) b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+    // The two catch-all types only take room when there is something in them.
+    b.hidden = (view === "Images" || view === "Other") && !count[view] && !on;
+  }
+  const key = `${tab} ${innerWidth} ${[...tabs].map(([v, b]) => (b.hidden ? "-" : String(count[v] || "").length)).join("")}`;
+  if (key !== tabsKey) { tabsKey = key; fitTabs(); }
+}
+/** When room is short, type tabs give up their counts, then their names, then every tab its count. */
+function fitTabs() {
+  const nav = $("nav"), over = () => nav.scrollWidth > nav.clientWidth + 1;
+  const steps = ["snug", "tight", "tighter"];
+  nav.classList.remove(...steps);
+  for (const s of steps) if (over()) nav.classList.add(s);
+  tabs.get(tab)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+/** Changing tab is like turning a page: the old list leaves first, then the
+ *  new one comes in from the side you went to. */
+let turn = 0;
+async function turnTo(v: string) {
+  if (v === tab) return;
+  const my = ++turn, way = ORDER().indexOf(v) > ORDER().indexOf(tab) ? 1 : -1, page = [$("rows"), $("empty")];
+  tab = v;
+  renderNav();
+  if (!calm()) {
+    page.forEach((p) => p.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateX(${-14 * way}px)` }], { duration: 100, easing: "ease-in", fill: "forwards" }));
+    await wait(100);
+    if (my !== turn) return;
+  }
+  show(v);
+  if (!calm()) page.forEach((p) => p.animate([{ opacity: 0, transform: `translateX(${26 * way}px)` }, { opacity: 1, transform: "none" }], { duration: 320, easing: EASE }));
+}
+/** Shows a tab at once, with nothing moving. */
+function show(v: string) {
+  turn++;
+  [$("rows"), $("empty")].forEach((p) => p.getAnimations().forEach((a) => a.cancel()));
+  state.view = tab = v; state.open = state.selected = null; state.picked.clear();
+  render(true);
+  $("list").scrollTop = 0;
 }
 
 // ---------- header ----------
 function renderHeader(list: Item[]) {
-  const v = VIEWS[state.view];
-  $("h-icon").innerHTML = v ? icon(v.icon) : typeIcon(state.view);
-  $("h-name").textContent = v ? v.name : state.view;
-  $("h-count").textContent = list.length ? String(list.length) : "";
-  $("btn-pause-all").hidden = !list.some(isActive);
-  $("btn-resume-all").hidden = !list.some((i) => i.status === "paused" || i.status === "error");
-  $("btn-select").hidden = !list.length;
-  $("btn-select").textContent = selecting ? "Done" : "Select";
-  const showBulk = selecting || state.picked.size > 1;
-  $("bulk-bar").hidden = !showBulk || !list.length;
-  if (showBulk && list.length) {
-    const pickedItems = list.filter((i) => state.picked.has(i.id));
-    const n = pickedItems.length;
-    $("bulk-count").textContent = `${n} selected`;
-    $("bulk-all").textContent = list.length && n === list.length ? "Select none" : "Select all";
-    $("bulk-pause").disabled = !pickedItems.some(isActive);
-    $("bulk-resume").disabled = !pickedItems.some((i) => i.status === "paused" || i.status === "error");
-    $("bulk-delete").disabled = !n;
+  const live = state.items.filter((i) => i.status === "downloading"), waiting = state.items.filter((i) => i.status === "queued").length;
+  const total = live.reduce((s, i) => s + (i.speed || 0), 0), lim = state.settings?.speedLimitKib || 0;
+  put($("sub"), (live.length ? `${live.length} downloading${total > 0 ? ` at ${speed(total)}` : ""}` : waiting ? `${waiting} waiting` : "Nothing is downloading")
+    + (lim && live.length ? ` · limited to ${bytes(lim * 1024)}/s` : ""));
+  // One button: pause while anything is going, resume otherwise.
+  const all = $("btn-all"), going = list.some(isActive), can = going || list.some(canResume);
+  all.hidden = !can;
+  const label = going ? "Pause all" : "Resume all";
+  if (can && all.title !== label) { all.title = label; all.setAttribute("aria-label", label); all.innerHTML = `${icon(going ? "pause" : "play")}<span>${label}</span>`; }
+
+  const items = list.filter((i) => state.picked.has(i.id)), n = items.length, bar = $("bulk-bar");
+  bar.classList.toggle("on", n > 0); bar.inert = !n;
+  document.body.classList.toggle("picking", n > 0);
+  if (n) {
+    put($("bulk-count"), `${n} selected`);
+    put($("bulk-all"), n === list.length ? "Select none" : "Select all");
+    $("bulk-pause").hidden = !items.some(isActive);
+    $("bulk-resume").hidden = !items.some(canResume);
+    $("bulk-delete").hidden = !items.some((i) => i.status === "completed");
   }
-  const sortEl = document.getElementById("sort-list") as HTMLElement | null;
-  if (sortEl) {
-    const cur = settings()?.listSortBy || "date";
-    for (const b of sortEl.querySelectorAll<HTMLButtonElement>("[data-v]")) {
-      const on = b.dataset.v === cur;
-      b.classList.toggle("on", on);
-      b.setAttribute("aria-pressed", String(on));
-    }
+  const cur = settings()?.listSortBy || "date";
+  for (const b of $("sort-list").querySelectorAll<HTMLButtonElement>("[data-v]")) {
+    const on = b.dataset.v === cur;
+    if (b.classList.contains("on") !== on) b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+    if (on && $("btn-sort").dataset.v !== cur) { $("btn-sort").dataset.v = cur; $("btn-sort").innerHTML = `${b.textContent}${icon("chevDown")}`; }
   }
 }
 
 // ---------- list ----------
-interface RowEl extends HTMLDivElement { _c: HTMLElement[]; _k: string[] }
-const rowEls = new Map<number, RowEl>(), headEls = new Map<string, HTMLDivElement>();
-function makeRow(id: number): RowEl {
-  const el = document.createElement("div") as RowEl;
-  el.className = "row"; el.dataset.id = String(id);
-  el.innerHTML = `<span class="r-status"></span><div class="r-main"></div><div class="r-meta"></div>`;
-  el._c = [...el.children] as HTMLElement[]; el._k = [];
+// Rows are made once and then kept: only their text, bars and place change.
+interface Row extends HTMLDivElement { key: string; more: string }
+const rowEls = new Map<number, Row>(), headEls = new Map<string, HTMLDivElement>();
+const ACTION: Record<Status, [string, string, string]> = {
+  downloading: ["pause", "Pause", "pause"], queued: ["pause", "Pause", "pause"], paused: ["play", "Resume", "resume"], error: ["retry", "Retry", "resume"], completed: ["folder", "Show in folder", "folder"],
+};
+const slotCount = (it: Item) => (it.remaining?.length || (it.resumable && !it.format && !it.torrentFiles) ? Math.max(1, Math.min(16, settings()?.connections || 8)) : 1);
+function makeRow(it: Item): Row {
+  const el = document.createElement("div") as Row;
+  el.dataset.id = String(it.id);
+  el.innerHTML = `<div class="top"><button class="hit" type="button"></button><button class="tile" type="button" title="Select"></button>
+    <span class="names"><b></b><small class="num"></small></span><span class="end num"><b></b><span></span></span><button class="act" type="button"></button></div>
+    <div class="strip"></div><div class="more"><div></div></div>`;
+  el.key = el.more = "";
   return el;
 }
-function set(el: RowEl, i: number, html: string) { if (el._k[i] !== html) { el._k[i] = html; el._c[i].innerHTML = html; } }
-function meta(it: Item) {
-  const p = Math.floor(pct(it));
-  const mini = (cls: string) => `<span class="mini ${cls}"><i style="width:${pct(it)}%"></i></span><span class="pct">${it.size ? p + "%" : ""}</span>`;
+function describe(it: Item): [string, string, string] {
+  const size = it.size != null ? bytes(it.size) : "";
   switch (it.status) {
-    case "downloading":
-      return `${mini("")}<span class="m-size">${bytes(it.downloaded)} / ${bytes(it.size)}</span><span class="m-speed">${it.speed > 0 ? speed(it.speed) : "Connecting…"}</span><span class="m-eta">${dur(eta(it))}</span>`;
-    case "queued": return `${mini("queued")}<span class="m-size">${it.size ? bytes(it.size) : "—"}</span><span class="m-speed" style="color:var(--muted);font-weight:500">Queued · #${queuePos(it)}</span><span class="m-eta"></span>`;
-    case "paused": return `${mini("paused")}<span class="m-size">${bytes(it.downloaded)} / ${bytes(it.size)}</span><span class="m-speed" style="color:var(--amber);font-weight:500">Paused</span><span class="m-eta"></span>`;
-    case "error": return `<span class="m-size">${bytes(it.size)}</span><span class="m-when">${when(it.addedAt)}</span>`;
-    default: return `<span class="cat"><i style="background:${cat(it).color}"></i>${esc(it.category)}</span><span class="m-size">${bytes(it.size)}</span><span class="m-when">${when(it.completedAt)}</span>`;
+    case "downloading": {
+      const finishing = !!it.size && it.downloaded >= it.size;
+      const what = it.note || (finishing ? "Finishing…" : !it.downloaded && !it.speed ? "Connecting…" : it.size ? `${bytes(it.downloaded)} of ${size}` : `${bytes(it.downloaded)} so far`);
+      const left = eta(it);
+      return [what, it.speed > 0 && !finishing ? speed(it.speed) : "", isFinite(left) && left > 0 ? `${dur(left)} left` : ""];
+    }
+    case "queued": {
+      const at = settings()?.startAt || 0;
+      return [at > Date.now() ? `Starts ${new Date(at).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}` : `Waiting, number ${queuePos(it)} in line`, size, ""];
+    }
+    case "paused": return [it.downloaded ? `Paused at ${bytes(it.downloaded)}${size ? ` of ${size}` : ""}` : "Paused", size, ""];
+    case "error": return [it.error || "Failed", size, when(it.addedAt)];
+    default: return [missingIds.has(it.id) ? "This file was moved or deleted" : it.category, size, when(it.completedAt)];
   }
 }
-function updateRow(el: RowEl, it: Item) {
-  el.classList.toggle("sel", state.selected === it.id || state.picked.has(it.id));
-  set(el, 0, selecting ? `<input type="checkbox" class="r-check" aria-label="Select ${esc(it.filename)}"${state.picked.has(it.id) ? " checked" : ""}>` : statusIcon(it));
-  const e = ext(it.filename);
-  set(el, 1, `<span class="r-name" title="${esc(it.filename)}">${esc(it.filename.replace(/\.[^.]+$/, "") || it.filename)}</span>${e ? `<span class="r-ext">${e}</span>` : ""}${it.status === "completed" && missingIds.has(it.id) ? `<span class="r-missing">Missing file</span>` : ""}${it.status === "error" ? `<span class="r-err">${esc(it.error || "Failed")}</span>` : ""}`);
-  set(el, 2, meta(it));
+function updateRow(el: Row, it: Item) {
+  const open = state.open === it.id, picked = state.picked.has(it.id);
+  const text = describe(it);
+  const key = [it.status, it.filename, it.category, it.downloaded, it.connections, it.peers, it.seeds, it.queue, it.path, open, picked, state.selected === it.id, missingIds.has(it.id), slotCount(it), ...text].join("|");
+  if (el.key === key) return;
+  el.key = key;
+  const live = it.status === "downloading";
+  el.className = `item ${it.status}${open ? " open" : ""}${picked ? " sel" : ""}${state.selected === it.id ? " cur" : ""}${missingIds.has(it.id) && it.status === "completed" ? " missing" : ""}${live && !it.size ? " indet" : ""}`;
+  const [top, strip, more] = el.children as unknown as HTMLElement[];
+  const [hit, tile, names, end, act] = top.children as unknown as HTMLElement[];
+  if (hit.title !== it.filename) { hit.title = it.filename; hit.setAttribute("aria-label", it.filename); tile.setAttribute("aria-label", `Select ${it.filename}`); }
+  hit.setAttribute("aria-expanded", String(open));
+  tile.setAttribute("aria-pressed", String(picked));
+  if (tile.dataset.cat !== it.category) { tile.dataset.cat = it.category; tile.style.setProperty("--c", cat(it).color); tile.innerHTML = icon(cat(it).icon) + icon("check"); }
+  put(names.children[0], it.filename); put(names.children[1], text[0]);
+  put(end.children[0], text[1]); put(end.children[1], text[2]);
+  const [ic, label, name] = ACTION[it.status];
+  if (act.dataset.row !== name) { act.dataset.row = name; act.innerHTML = icon(ic); act.title = label; }
+  act.setAttribute("aria-label", `${label}: ${it.filename}`);
+  if (it.status !== "completed") bars(strip, slots(it, slotCount(it)));
+  if (open) updateDetails(el, more.firstElementChild as HTMLElement, it);
 }
-function renderList() {
-  const list = visible();
-  const nodes = [];
-  for (const g of grouped(list)) {
+/** What a row shows once it is opened. Built when first opened, and again only when the facts change. */
+function updateDetails(el: Row, box: HTMLElement, it: Item) {
+  const queues = Object.keys(settings()?.queues || {});
+  const key = [it.status, it.path, it.url, it.error, it.queue, queues.join(), it.verified].join("|");
+  if (el.more !== key) {
+    el.more = key;
+    const dir = it.path.replace(/[\\/][^\\/]*$/, "");
+    const fact = (k: string, v: string, id = "") => `<span><small>${k}</small><span${id ? ` data-f="${id}"` : ""}>${v}</span></span>`;
+    const main = it.status === "completed" ? ["open", "Open"] : it.status === "error" ? ["resume", "Retry"] : isActive(it) ? ["pause", "Pause"] : ["resume", "Resume"];
+    const locked = it.status === "downloading" || it.status === "completed";
+    box.innerHTML = `
+      <canvas class="graph" hidden></canvas>
+      <div class="opts">
+        ${it.status === "error" ? `<div class="opt wrap"><span>Problem</span><span class="val err">${esc(it.error || "Failed")}</span></div>` : ""}
+        <div class="opt"><span>Saved to</span><button type="button" class="val link" data-ins="folder" title="${esc(it.path)}">${esc(dir)}</button><button type="button" class="act" data-ins="copy-path" title="Copy path" aria-label="Copy path">${icon("copy")}</button></div>
+        <div class="opt"><span>Address</span><span class="val" title="${esc(it.url)}">${esc(it.url)}</span><button type="button" class="act" data-ins="copy" title="Copy link (C)" aria-label="Copy link">${icon("copy")}</button></div>
+        ${queues.length ? `<div class="opt"><span>Queue</span><select class="queue-select" data-queue aria-label="Download queue" ${locked ? "disabled" : ""}><option value="">Default</option>${queues.map((q) => `<option value="${esc(q)}"${q === it.queue ? " selected" : ""}>${esc(q)}</option>`).join("")}</select></div>` : ""}
+      </div>
+      <div class="facts num">
+        ${it.status === "downloading" ? fact(it.torrentFiles ? "Peers" : "Connections", "", "conns") + fact("Fastest", "", "peak") : ""}
+        ${it.status === "completed" ? "" : fact("Pause and resume", it.resumable ? "Yes" : "Not on this server")}
+        ${fact("Added", new Date(it.addedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }))}
+        ${it.completedAt ? fact("Finished", new Date(it.completedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })) : ""}
+        ${it.verified ? fact("Checksum", "SHA-256 matches") : ""}
+      </div>
+      <div class="btns">
+        <button type="button" class="btn primary" data-ins="${main[0]}">${main[1]}</button>
+        ${it.status === "error" ? `<button type="button" class="btn" data-ins="browser" title="Open the link in your browser, which downloads it with your own session">Download in browser</button>` : ""}
+        <button type="button" class="btn" data-ins="folder">Show in folder</button>
+        <button type="button" class="btn" data-ins="more">More</button>
+        <span class="grow"></span><button type="button" class="btn quiet" data-ins="remove">Remove</button>
+      </div>`;
+  }
+  if (it.status !== "downloading") return;
+  put(box.querySelector("[data-f=conns]"), String((it.torrentFiles ? it.peers : it.connections) || "None yet"));
+  const hist = state.speedHist.get(it.id) || [], graph = box.querySelector<HTMLCanvasElement>(".graph")!;
+  put(box.querySelector("[data-f=peak]"), speed(Math.max(0, ...hist)));
+  graph.hidden = hist.length < 4 || !hist.some((v) => v > 0);
+  if (!graph.hidden) areaChart(graph, hist);
+}
+const listOrder = { key: "" };
+function renderList(still: boolean) {
+  const list = visible(), groups = grouped(list), want: HTMLElement[] = [];
+  for (const g of groups) {
     let h = headEls.get(g.s);
-    if (!h) { h = document.createElement("div"); h.className = "ghead"; headEls.set(g.s, h); }
-    const right = g.s === "downloading" ? speed(g.items.reduce((s, i) => s + (i.speed || 0), 0)) : g.s === "completed" ? bytes(g.items.reduce((s, i) => s + (i.size || 0), 0)) : "";
-    const html = `${statusIcon({ status: g.s, size: 4, downloaded: 3 })}<span>${g.title}</span><span class="gc">${g.items.length}</span><span class="gr">${right}</span>${g.s === "completed" ? `<button type="button" class="gclear" data-clear title="Remove finished downloads from the list (the files stay)">Clear</button>` : ""}`;
-    if (h.innerHTML !== html) h.innerHTML = html;
-    nodes.push(h);
+    if (!h) {
+      h = document.createElement("div"); h.className = "ghead num";
+      h.innerHTML = `<span>${g.title}</span><span></span>${g.s === "completed" ? `<button type="button" class="btn quiet" data-clear title="Remove finished downloads from the list (the files stay)">Clear</button>` : ""}`;
+      headEls.set(g.s, h);
+    }
+    put(h.children[1], g.s === "completed" ? `${g.items.length} · ${bytes(g.items.reduce((s, i) => s + (i.size || 0), 0))}` : String(g.items.length));
+    want.push(h);
     for (const it of g.items) {
       let el = rowEls.get(it.id);
-      if (!el) { el = makeRow(it.id); rowEls.set(it.id, el); }
+      if (!el) { el = makeRow(it); rowEls.set(it.id, el); }
       updateRow(el, it);
-      nodes.push(el);
+      want.push(el);
     }
   }
+  const key = groups.map((g) => `${g.s}:${g.items.map((i) => i.id).join()}`).join(";");
+  if (key !== listOrder.key || still) { listOrder.key = key; reorder($("rows"), want, still || calm()); }
   for (const id of rowEls.keys()) if (!byId(id)) rowEls.delete(id);
-  const root = $("rows");
-  if (root.children.length !== nodes.length || nodes.some((n, i) => root.children[i] !== n)) root.replaceChildren(...nodes);
 
-  $("empty").hidden = list.length > 0;
-  scheduleRefreshMissing();
-  if (!list.length) {
-    const q = state.search.trim();
-    $("empty-title").textContent = q ? "No results" : state.items.length ? "Nothing here" : "No downloads yet";
-    $("empty-text").textContent = q ? `No downloads match “${q}”.` : state.items.length ? "Downloads in this view will show up here." : "Paste a link, drop one onto this window, or start a download in your browser.";
-    $("empty-actions").hidden = !!q || state.items.length > 0;
+  const none = !list.length;
+  $("empty").hidden = !none;
+  if (none) {
+    const q = state.search.trim(), first = !q && !state.items.length;
+    put($("empty-title"), q ? "No results" : first ? "No downloads yet" : "Nothing here");
+    put($("empty-text"), q ? `Nothing matches “${q}”.` : first ? "Paste a link, drop one onto this window, or start a download in your browser." : "Downloads that belong here will show up on their own.");
+    $("empty-actions").hidden = !first;
   }
+  scheduleRefreshMissing();
   return list;
 }
-
-// ---------- inspector ----------
-let insKey: string | null = null;
-function renderInspector() {
-  const panel = $("inspector");
-  const it = byId(state.selected);
-  if (!it) { panel.hidden = true; insKey = null; return; }
-  panel.hidden = false;
-  const key = `${it.id}:${it.status}`;
-  const dl = it.status === "downloading";
-  if (insKey !== key) {
-    insKey = key;
-    panel.innerHTML = `<div class="ins-scroll">
-        <div class="ins-top"><span class="ins-glyph">${icon(cat(it).icon)}</span><div class="ins-head"><div class="ins-title">${esc(it.filename)}</div><div class="ins-meta" id="ins-chips"></div></div><button class="sq-btn" data-ins="close" title="Close (Esc)">${icon("x")}</button></div>
-        <div class="ins-sec"><div class="ins-sec-head">Progress<span id="ins-pct"></span></div><div class="segbar" id="ins-bar"></div><dl class="props" id="ins-stats"></dl></div>
-        <div class="ins-sec" id="ins-graph-sec"><div class="ins-sec-head">Speed<span id="ins-peak"></span></div><canvas id="ins-graph"></canvas></div>
-        <div class="ins-sec"><div class="ins-sec-head">Details</div><dl class="props" id="ins-props"></dl></div>
-      </div>
-      <div class="ins-foot" id="ins-foot"></div>`;
-  }
-  const finishing = dl && !!it.size && it.downloaded >= it.size;
-  const meta = `<span class="st-${it.status}">${finishing ? "Finishing…" : STATUS[it.status]}</span><span class="trunc">from ${esc(host(it.url))}</span>`;
-  if ($("ins-chips").innerHTML !== meta) $("ins-chips").innerHTML = meta;
-
-  $("ins-pct").textContent = it.size ? `${Math.floor(pct(it))}%` : "";
-  const bar = $("ins-bar");
-  bar.className = `segbar ${it.status}`;
-  segBar(bar, null, undefined, pct(it));
-  const row = (k: string, v: string) => `<dt>${k}</dt><dd><span>${v}</span></dd>`;
-  const stats = it.status === "completed"
-    ? row("Size", bytes(it.size)) + row("Finished", when(it.completedAt) || "—") + (it.verified ? row("Checksum", "SHA-256 matches") : "")
-    : row("Downloaded", it.size ? `${bytes(it.downloaded)} of ${bytes(it.size)}` : bytes(it.downloaded)) +
-      (dl && !finishing ? row("Speed", speed(it.speed)) + row("Time left", dur(eta(it))) : "") +
-      (dl && it.connections ? row("Connections", String(it.connections)) : "");
-  if ($("ins-stats").innerHTML !== stats) $("ins-stats").innerHTML = stats;
-
-  const hist = state.speedHist.get(it.id) || [];
-  $("ins-graph-sec").hidden = !hist.some((v: number) => v > 0);
-  if (!$("ins-graph-sec").hidden) { areaChart($("ins-graph"), hist, { fill: false }); $("ins-peak").textContent = `Peak ${speed(Math.max(...hist))}`; }
-
-  const dir = it.path.replace(/[\\/][^\\/]*$/, "");
-  const props = `
-    <dt>Location</dt><dd><button type="button" class="link" data-ins="folder" title="${esc(it.path)}">${esc(dir)}</button><button type="button" class="copy" data-ins="copy-path" title="Copy path" aria-label="Copy path">${icon("copy")}</button></dd>
-    <dt>Source</dt><dd><span title="${esc(it.url)}">${esc(it.url)}</span><button type="button" class="copy" data-ins="copy" title="Copy link" aria-label="Copy link">${icon("copy")}</button></dd>
-    <dt>Queue</dt><dd><select class="queue-select" id="ins-queue" aria-label="Download queue" ${it.status === "downloading" || it.status === "completed" ? "disabled" : ""}><option value="">Default</option>${Object.keys(settings().queues || {}).map((q) => `<option value="${esc(q)}"${q === it.queue ? " selected" : ""}>${esc(q)}</option>`).join("")}</select></dd>
-    <dt>Resumable</dt><dd><span>${it.resumable ? "Yes" : "No, the server doesn't support it"}</span></dd>
-    <dt>Added</dt><dd><span>${new Date(it.addedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</span></dd>
-    ${it.error ? `<dt>Error</dt><dd><span style="color:var(--red)" title="${esc(it.error)}">${esc(it.error)}</span></dd>` : ""}`;
-  if ($("ins-props").innerHTML !== props) $("ins-props").innerHTML = props;
-
-  const primary = it.status === "completed" ? `<button class="btn primary" data-ins="open">Open</button>`
-    : it.status === "error" ? `<button class="btn" data-ins="browser" title="Open the link in your browser, which downloads it with your own session">Download in browser</button><button class="btn primary" data-ins="resume">Retry</button>`
-    : isActive(it) ? `<button class="btn" data-ins="pause">Pause</button>`
-    : `<button class="btn primary" data-ins="resume">Resume</button>`;
-  const foot = `<button class="btn" data-ins="folder">Show in folder</button>${primary}<button class="btn icon" data-ins="more" title="More">${icon("more")}</button>`;
-  if ($("ins-foot").innerHTML !== foot) $("ins-foot").innerHTML = foot;
-}
+function toggleOpen(id: number) { state.open = state.open === id ? null : id; render(); }
 
 // ---------- browser integration ----------
 let loadedOnce = false;
@@ -501,25 +533,45 @@ function renderBrowserPanel() {
 $("set-log").onclick = () => call("open_log");
 $("browser-list").addEventListener("click", (e) => { const b = target(e).closest<HTMLElement>("[data-add]"); if (b) openExtensionGuide(b.dataset.add); });
 
-function render() {
-  if (state.selected != null && !byId(state.selected)) state.selected = null;
-  for (const id of [...state.picked]) if (!byId(id)) state.picked.delete(id);
-  const list = renderList();
+function render(still = false) {
+  const has = new Set(state.items.map((i) => i.id));
+  if (state.selected != null && !has.has(state.selected)) state.selected = null;
+  if (state.open != null && !has.has(state.open)) state.open = null;
+  for (const id of [...state.picked]) if (!has.has(id)) state.picked.delete(id);
+  const list = renderList(still);
   renderNav();
   renderHeader(list);
-  renderInspector();
 }
 
 // ---------- toasts ----------
 type ToastKind = "info" | "ok" | "err" | "dl";
-function toast(msg: string, kind: ToastKind = "info") {
+interface ToastButton { label: string; run: () => void }
+function pushToast(el: HTMLElement, ms: number) {
+  $("toasts").append(el);
+  const close = () => { if (el.classList.contains("out")) return; el.classList.add("out"); setTimeout(() => el.remove(), calm() ? 0 : 200); };
+  setTimeout(close, ms);
+  el.addEventListener("click", (e) => { if (target(e).closest("button")) close(); });
+  while ($("toasts").children.length > 3) $("toasts").firstElementChild?.remove();
+}
+function toast(msg: string, kind: ToastKind = "info", button?: ToastButton) {
   const el = document.createElement("div");
   el.className = "toast";
   const ic = kind === "ok" ? "check" : kind === "err" ? "alert" : kind === "dl" ? "download" : "info";
-  el.innerHTML = `<span class="t-ic ${kind}">${icon(ic)}</span><span>${msg}</span>`;
-  $("toasts").append(el);
-  setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 200); }, 2800);
-  while ($("toasts").children.length > 3) $("toasts").firstElementChild?.remove();
+  el.innerHTML = `<span class="t-ic ${kind}">${icon(ic)}</span><span class="t-text">${msg}</span>${button ? `<button type="button" class="btn">${button.label}</button>` : ""}`;
+  if (button) el.querySelector("button")!.onclick = button.run;
+  pushToast(el, button ? UNDO_MS : 3200);
+}
+/** A download finished while you are looking at the app: the file, and what to do with it. */
+function finishedToast(it: Item) {
+  $("toasts").querySelector(".rich")?.remove();
+  const el = document.createElement("div"), took = activeMs.get(it.id) || 0;
+  el.className = "toast rich";
+  el.innerHTML = `<span class="tile" style="--c:${cat(it).color}">${icon(cat(it).icon)}<span class="badge">${icon("check")}</span></span>
+    <span class="names"><b title="${esc(it.filename)}">${esc(it.filename)}</b><small class="num">Finished · ${bytes(it.size)}${took >= 1000 ? ` in ${dur(took / 1000)}` : ""}</small></span>
+    <button type="button" class="act" title="Show in folder" aria-label="Show in folder">${icon("folder")}</button><button type="button" class="btn">Open</button>`;
+  el.querySelector<HTMLElement>(".act")!.onclick = () => act("folder", it);
+  el.querySelector<HTMLElement>(".btn")!.onclick = () => act("open", it);
+  pushToast(el, 6000);
 }
 /** invoke(), with any error shown as a toast. */
 async function call<K extends keyof Commands>(cmd: K, ...args: Commands[K][0] extends void ? [] : [Commands[K][0]]): Promise<Commands[K][1]> {
@@ -527,6 +579,7 @@ async function call<K extends keyof Commands>(cmd: K, ...args: Commands[K][0] ex
 }
 
 // ---------- actions ----------
+const canResume = (i: Item) => i.status === "paused" || i.status === "error";
 const resume = (ids: number[]) => { if (ids.length) call("resume", { ids }); };
 const restart = (ids: number[]) => { if (ids.length) call("restart", { ids }); };
 const pause = (ids: number[]) => { if (ids.length) call("pause", { ids }); };
@@ -535,49 +588,57 @@ function toggle(it: Item | null | undefined) {
   if (!it || it.status === "completed") return;
   if (isActive(it)) pause([it.id]); else resume([it.id]);
 }
-function askDelete(it: Item | null | undefined) {
-  if (!it) return;
-  const dlg = $("dlg-delete");
-  const live = it.status !== "completed";
-  $("del-title").textContent = live ? "Cancel this download?" : "Remove from list?";
-  $("del-text").textContent = live ? `“${it.filename}” will stop and its partial data will be deleted.` : `“${it.filename}” will be removed from SwiftDL.`;
-  $("del-ok").textContent = live ? "Cancel download" : "Remove";
-  $("del-files").checked = false;
-  $("del-files-row").hidden = live;
-  dlg.returnValue = "";
-  dlg.onclose = () => {
-    if (dlg.returnValue !== "ok") return;
-    call("remove", { ids: [it.id], deleteFiles: $("del-files").checked });
-    toast(live ? "Download cancelled" : "Removed from list", "ok");
+// Removing can be undone: the rows go at once and running ones pause, but the
+// app is only told to forget them when the note with Undo is gone.
+const UNDO_MS = 6000;
+const removing = new Set<number>(), revive = new Set<number>(), unsaved = new Set<() => void>();
+function remove(items: Item[]) {
+  if (!items.length) return;
+  const ids = items.map((i) => i.id), live = items.filter(isActive).map((i) => i.id);
+  pause(live);
+  ids.forEach((id) => { removing.add(id); revive.delete(id); state.picked.delete(id); });
+  state.items = state.items.filter((i) => !removing.has(i.id));
+  render();
+  let open = true;
+  const commit = () => {
+    if (!open) return;
+    open = false; unsaved.delete(commit);
+    invoke("remove", { ids, deleteFiles: false }).catch((e) => { ids.forEach((id) => removing.delete(id)); toast(esc(String(e)), "err"); });
   };
-  dlg.showModal();
+  const timer = setTimeout(commit, UNDO_MS);
+  unsaved.add(commit);
+  toast(items.length === 1 ? `Removed ${esc(items[0].filename)}` : `Removed ${items.length} downloads`, "ok", {
+    label: "Undo",
+    run: async () => {
+      if (!open) return;
+      open = false; clearTimeout(timer); unsaved.delete(commit);
+      ids.forEach((id) => removing.delete(id));
+      // Pausing can take a moment, so these start again once they have stopped (see ingest).
+      live.forEach((id) => revive.add(id));
+      ingest((await invoke("get_state")).items);
+    },
+  });
 }
-// The downloads an action applies to. While picking several, exactly the ticked
-// ones on screen (what the bar counts); otherwise the selected one.
-const chosen = (): Item[] => {
-  if (selecting || state.picked.size > 1) return visible().filter((i) => state.picked.has(i.id));
-  const ids = new Set(state.picked);
-  if (state.selected != null) ids.add(state.selected);
-  return state.items.filter((i) => ids.has(i.id));
-};
-function askDeleteMany(items: Item[]) {
-  if (items.length < 2) return askDelete(items[0]);
-  const dlg = $("dlg-delete");
-  const live = items.filter((i) => i.status !== "completed").length;
-  $("del-title").textContent = `Remove ${items.length} downloads?`;
-  $("del-text").textContent = live ? `${live} still running or waiting will stop and their partial data will be deleted. The rest will be removed from SwiftDL.` : `${items.length} downloads will be removed from SwiftDL.`;
-  $("del-ok").textContent = `Remove ${items.length}`;
-  $("del-files").checked = false;
-  $("del-files-row").hidden = live === items.length;
+addEventListener("pagehide", () => [...unsaved].forEach((commit) => commit()));
+/** Deleting the files themselves can't be undone, so this asks first. */
+function askDelete(items: Item[]) {
+  if (!items.length) return;
+  const dlg = $("dlg-delete"), files = items.filter((i) => i.status === "completed").length, rest = items.length - files;
+  put($("del-title"), files === 1 ? "Delete this file?" : `Delete ${files} files?`);
+  put($("del-text"), `${items.length === 1 ? `“${items[0].filename}” will be deleted from your computer` : `${files === 1 ? "The file" : "The files"} will be deleted from your computer`} and removed from SwiftDL.${rest ? ` ${rest} unfinished download${rest === 1 ? "" : "s"} will be cancelled too.` : ""} This can't be undone.`);
+  put($("del-ok"), files === 1 ? "Delete file" : `Delete ${files} files`);
   dlg.returnValue = "";
   dlg.onclose = () => {
     if (dlg.returnValue !== "ok") return;
-    call("remove", { ids: items.map((i) => i.id), deleteFiles: $("del-files").checked });
+    call("remove", { ids: items.map((i) => i.id), deleteFiles: true });
     state.picked.clear();
-    toast(`Removed ${items.length} downloads`, "ok");
+    toast(items.length === 1 ? "File deleted" : `Deleted ${items.length} downloads`, "ok");
   };
   dlg.showModal();
 }
+// The downloads an action applies to: the ticked ones on screen (what the bar
+// counts), otherwise the current one.
+const chosen = (): Item[] => (state.picked.size ? visible().filter((i) => state.picked.has(i.id)) : state.items.filter((i) => i.id === state.selected));
 function manyMenu(items: Item[], x: number, y: number) {
   const ids = items.map((i) => i.id);
   showMenu(x, y, [
@@ -585,7 +646,8 @@ function manyMenu(items: Item[], x: number, y: number) {
     { icon: "pause", label: `Pause ${items.length}`, run: () => pause(ids) },
     { icon: "play", label: `Resume ${items.length}`, run: () => resume(ids) },
     "-",
-    { icon: "trash", label: `Remove ${items.length}…`, danger: true, run: () => askDeleteMany(items) },
+    { icon: "x", label: `Remove ${items.length}`, keys: ["Del"], run: () => remove(items) },
+    { icon: "trash", label: "Delete files…", danger: true, enabled: items.some((i) => i.status === "completed"), run: () => askDelete(items) },
   ]);
 }
 function act(name: string, it: Item | null | undefined, anchor?: HTMLElement) {
@@ -598,20 +660,32 @@ function act(name: string, it: Item | null | undefined, anchor?: HTMLElement) {
     case "browser": return void call("open_in_browser", { url: it.url });
     case "copy": return void copy(it.url, "Link copied");
     case "copy-path": return void copy(it.path, "Path copied");
-    case "delete": return askDelete(it);
-    case "more": { const r = anchor!.getBoundingClientRect(); return itemMenu(it, r.right - 220, r.top - 8, true); }
+    case "remove": return remove([it]);
+    case "more": { const r = anchor!.getBoundingClientRect(); return itemMenu(it, r.left, r.top - 8, true); }
   }
 }
-function select(id: number | null, scroll = true) {
+/** Makes a download the current one, for the keyboard. */
+function select(id: number | null, focus = false) {
   state.selected = id;
   render();
-  if (scroll && id != null) rowEls.get(id)?.scrollIntoView({ block: "nearest" });
+  if (id == null) return;
+  const el = rowEls.get(id);
+  if (focus) el?.querySelector<HTMLElement>(".hit")?.focus({ preventScroll: true });
+  el?.scrollIntoView({ block: "nearest" });
+}
+/** Brings a download into view, whatever is being shown now. */
+function reveal(id: number) {
+  const it = byId(id);
+  if (!it) return;
+  if (state.search) { state.search = $("q").value = ""; }
+  if (!VIEWS[state.view]?.test(it)) show("all"); else render(true);
+  select(id);
 }
 function move(d: number) {
   const ids = orderIds();
   if (!ids.length) return;
   const i = state.selected == null ? -1 : ids.indexOf(state.selected);
-  select(ids[i < 0 ? (d > 0 ? 0 : ids.length - 1) : Math.max(0, Math.min(ids.length - 1, i + d))]);
+  select(ids[i < 0 ? (d > 0 ? 0 : ids.length - 1) : Math.max(0, Math.min(ids.length - 1, i + d))], true);
 }
 
 // ---------- menus ----------
@@ -652,125 +726,124 @@ function itemMenu(it: Item, x: number, y: number, above = false) {
     { icon: "link", label: "Replace link from clipboard", enabled: it.status === "error" || it.status === "paused", run: () => replaceLink(it) },
     { icon: "link", label: "Copy link", keys: ["C"], run: () => act("copy", it) },
     "-",
-    { icon: "trash", label: it.status === "completed" ? "Remove…" : "Cancel download…", keys: ["Del"], danger: true, run: () => askDelete(it) },
+    { icon: "check", label: state.picked.has(it.id) ? "Unselect" : "Select", run: () => { if (state.picked.has(it.id)) state.picked.delete(it.id); else state.picked.add(it.id); render(); } },
+    { icon: "x", label: "Remove", keys: ["Del"], run: () => remove([it]) },
+    { icon: "trash", label: "Delete file…", danger: true, enabled: it.status === "completed", run: () => askDelete([it]) },
   ], above);
 }
-document.addEventListener("mousedown", (e) => { if (!target(e).closest<HTMLElement>("#menu") && !target(e).closest<HTMLElement>("#limit-btn") && !target(e).closest<HTMLElement>("[data-ins=more]")) $("menu").hidden = true; });
+document.addEventListener("mousedown", (e) => { if (!target(e).closest<HTMLElement>("#menu") && !target(e).closest<HTMLElement>("[data-ins=more], #btn-sort")) $("menu").hidden = true; });
 document.addEventListener("contextmenu", (e) => { if (!target(e).closest<HTMLElement>("input, textarea")) e.preventDefault(); });
 
 // ---------- events ----------
-// Double-click is read from mousedown's click count: a live row's details
-// are replaced every half second, and "dblclick" doesn't fire when the
-// element under the first click is gone by the second.
-$("rows").addEventListener("click", async (e) => {
-  if (!target(e).closest<HTMLElement>("[data-clear]")) return;
-  const ids = state.items.filter((i) => i.status === "completed").map((i) => i.id);
-  if (!ids.length) return;
-  await call("remove", { ids, deleteFiles: false });
-  toast(`Cleared ${ids.length} from the list`, "ok");
-});
-$("rows").addEventListener("mousedown", (e) => {
-  const r = target(e).closest<HTMLElement>(".row"), it = r ? byId(Number(r.dataset.id)) : undefined;
-  if (!it || e.button !== 0) return;
-  if (selecting) {
-    e.preventDefault();
-    if (state.picked.has(it.id)) state.picked.delete(it.id); else state.picked.add(it.id);
-    render();
-    return;
-  }
-  if (e.detail === 2) { if (it.status === "completed") act("open", it); else toggle(it); return; }
-  // Ctrl/Cmd+click adds or removes one; Shift+click takes everything in between.
-  if (e.ctrlKey || e.metaKey) {
-    if (state.selected != null) state.picked.add(state.selected);
-    if (state.picked.has(it.id) && state.selected !== it.id) state.picked.delete(it.id); else state.picked.add(it.id);
-    state.selected = it.id;
-    render();
-    return;
-  }
+let before: number | null = null; // what was open before a click, for a double click
+$("rows").addEventListener("click", (e) => {
+  if (target(e).closest("[data-clear]")) return remove(visible().filter((i) => i.status === "completed"));
+  const row = target(e).closest<HTMLElement>(".item"), it = row ? byId(Number(row.dataset.id)) : undefined;
+  if (!it) return;
+  const ins = target(e).closest<HTMLElement>("[data-ins]");
+  if (ins) return act(ins.dataset.ins!, it, ins);
+  const quick = target(e).closest<HTMLElement>("[data-row]");
+  if (quick) return act(quick.dataset.row!, it);
+  // Shift+click takes everything in between.
   if (e.shiftKey && state.selected != null) {
     const ids = orderIds(), a = ids.indexOf(state.selected), b = ids.indexOf(it.id);
-    if (a >= 0 && b >= 0) { state.picked = new Set(ids.slice(Math.min(a, b), Math.max(a, b) + 1)); render(); return; }
+    if (a >= 0 && b >= 0) { state.picked = new Set(ids.slice(Math.min(a, b), Math.max(a, b) + 1)); return render(); }
   }
-  state.picked.clear();
-  select(it.id, false);
+  const tile = target(e).closest(".tile"), mod = e.ctrlKey || e.metaKey;
+  if (!tile && !target(e).closest(".hit")) return;
+  // The icon ticks a download; so does the whole row while others are ticked.
+  if (tile || mod || state.picked.size) {
+    if (mod && !state.picked.size && state.selected != null && state.selected !== it.id) state.picked.add(state.selected);
+    if (state.picked.has(it.id)) state.picked.delete(it.id); else state.picked.add(it.id);
+    state.selected = it.id;
+    return render();
+  }
+  state.selected = it.id;
+  if (e.detail === 2) { state.open = before; render(); if (it.status === "completed") act("open", it); else toggle(it); return; }
+  before = state.open;
+  toggleOpen(it.id);
 });
-$("rows").addEventListener("contextmenu", (e) => { const r = target(e).closest<HTMLElement>(".row"); const it = r ? byId(Number(r.dataset.id)) : undefined; if (it && state.picked.size > 1 && state.picked.has(it.id)) { e.preventDefault(); manyMenu(chosen(), e.clientX, e.clientY); } else if (it) { e.preventDefault(); itemMenu(it, e.clientX, e.clientY); } });
-$("list").addEventListener("mousedown", (e) => { if (!target(e).closest<HTMLElement>(".row") && !target(e).closest<HTMLElement>(".ghead") && !target(e).closest<HTMLElement>(".empty") && !target(e).closest<HTMLElement>("#bulk-bar") && state.selected != null) { state.selected = null; render(); } });
-$("inspector").addEventListener("change", async (e) => {
-  const input = target(e) as HTMLSelectElement;
-  const it = byId(state.selected);
-  if (input.id !== "ins-queue" || !it) return;
+$("rows").addEventListener("change", async (e) => {
+  const input = target(e) as HTMLSelectElement, it = byId(Number(input.closest<HTMLElement>(".item")?.dataset.id));
+  if (!("queue" in input.dataset) || !it) return;
   try { await invoke("set_queue", { id: it.id, queue: input.value }); }
-  catch (error) { toast(String(error), "err"); renderInspector(); }
+  catch (error) { toast(esc(String(error)), "err"); input.value = it.queue; }
 });
-$("inspector").addEventListener("click", (e) => {
-  const b = target(e).closest<HTMLElement>("[data-ins]");
-  if (!b) return;
-  if (b.dataset.ins === "close") { state.selected = null; render(); return; }
-  act(b.dataset.ins!, byId(state.selected), b);
+$("rows").addEventListener("contextmenu", (e) => {
+  const r = target(e).closest<HTMLElement>(".item"), it = r ? byId(Number(r.dataset.id)) : undefined;
+  if (!it) return;
+  e.preventDefault();
+  if (state.picked.size > 1 && state.picked.has(it.id)) manyMenu(chosen(), e.clientX, e.clientY); else itemMenu(it, e.clientX, e.clientY);
 });
-$("nav").addEventListener("click", (e) => {
-  if (target(e).closest<HTMLElement>("[data-toggle]")) { state.typesOpen = !state.typesOpen; render(); return; }
-  const b = target(e).closest<HTMLElement>("[data-view]");
-  if (b) { state.view = b.dataset.view!; state.search = ""; render(); }
+$("list").addEventListener("mousedown", (e) => { if (!target(e).closest(".item, .ghead, .empty, .onboard") && (state.selected != null || state.open != null)) { state.selected = state.open = null; render(); } });
+$("nav").addEventListener("click", (e) => { const b = target(e).closest<HTMLElement>("[data-view]"); if (b) void turnTo(b.dataset.view!); });
+$("btn-all").onclick = () => {
+  const list = visible(), going = list.filter(isActive);
+  if (going.length) pause(going.map((i) => i.id)); else resume(list.filter(canResume).map((i) => i.id));
+};
+const unpick = () => { state.picked.clear(); render(); };
+$("bulk-done").onclick = unpick;
+$("bulk-all").onclick = () => { const ids = orderIds(); state.picked = ids.every((id) => state.picked.has(id)) ? new Set() : new Set(ids); render(); };
+$("bulk-pause").onclick = () => { pause(chosen().filter(isActive).map((i) => i.id)); unpick(); };
+$("bulk-resume").onclick = () => { resume(chosen().filter(canResume).map((i) => i.id)); unpick(); };
+$("bulk-remove").onclick = () => remove(chosen());
+$("bulk-delete").onclick = () => askDelete(chosen());
+const sortBy = (v: string) => { if (["date", "name", "size"].includes(v) && settings().listSortBy !== v) void saveSettings({ ...settings(), listSortBy: v as Settings["listSortBy"] }); };
+$("sort-list").addEventListener("click", (e) => { const b = target(e).closest<HTMLElement>("[data-v]"); if (b) sortBy(b.dataset.v!); });
+$("btn-sort").onclick = () => {
+  const r = $("btn-sort").getBoundingClientRect();
+  showMenu(r.right - 220, r.bottom + 6, [{ title: "Sort by" }, ...["name", "date", "size"].map((v): MenuEntry => ({ label: v[0].toUpperCase() + v.slice(1), checked: v === (settings().listSortBy || "date"), run: () => sortBy(v) }))]);
+};
+$("q").addEventListener("input", () => { state.search = $("q").value; render(); });
+$("q").addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { e.preventDefault(); if ($("q").value) { $("q").value = state.search = ""; render(); } else $("q").blur(); }
+  else if (e.key === "ArrowDown" || e.key === "Enter") { e.preventDefault(); state.selected = null; move(1); }
 });
-$("btn-pause-all").onclick = () => pause(visible().filter(isActive).map((i) => i.id));
-$("btn-resume-all").onclick = () => resume(visible().filter((i: Item) => i.status === "paused" || i.status === "error").map((i) => i.id));
-const exitSelect = () => { selecting = false; state.picked.clear(); render(); };
-$("btn-select").onclick = () => { if (selecting) exitSelect(); else { selecting = true; if (state.selected != null) state.picked.add(state.selected); render(); } };
-$("bulk-done").onclick = exitSelect;
-$("bulk-all").onclick = () => { const ids = orderIds(); const all = ids.length && ids.every((id) => state.picked.has(id)); state.picked = all ? new Set() : new Set(ids); render(); };
-$("bulk-pause").onclick = () => pause(chosen().filter(isActive).map((i) => i.id));
-$("bulk-resume").onclick = () => resume(chosen().filter((i) => i.status === "paused" || i.status === "error").map((i) => i.id));
-$("bulk-delete").onclick = () => { const items = chosen(); if (items.length) askDeleteMany(items); };
-document.getElementById("sort-list")?.addEventListener("click", (e) => {
-  const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-v]");
-  if (!b?.dataset.v) return;
-  const v = b.dataset.v as Settings["listSortBy"];
-  if (!["date","name","size"].includes(v as string)) return;
-  if (settings().listSortBy === v) return;
-  void saveSettings({ ...settings(), listSortBy: v });
-});
-$("btn-add").onclick = $("empty-add").onclick = () => openComposer();
-$("btn-palette").onclick = $("btn-search").onclick = () => openPalette();
+$("btn-add").onclick = () => openComposer();
+$("empty-add").onclick = () => openComposer(undefined, $("empty-add"));
+$("btn-palette").onclick = () => openPalette();
 $("btn-settings").onclick = () => openSettings();
 $("empty-ext").onclick = () => openExtensionGuide();
 $("w-min").onclick = () => appWindow?.minimize();
 $("w-max").onclick = () => appWindow?.toggleMaximize();
 $("w-close").onclick = () => appWindow?.close();
 if (!appWindow) $("win-ctrls").hidden = true;
+// Escape puts a window back where it came from, like its close button.
+for (const [id, close] of [["dlg-add", () => leave($("dlg-add"))], ["dlg-settings", () => closeSettings()], ["dlg-grab", () => leave($("dlg-grab"))], ["dlg-playlist", () => leave($("dlg-playlist"))]] as [string, () => void][])
+  $(id).addEventListener("cancel", (e) => { if (e.target === $(id)) { e.preventDefault(); close(); } });
 
 async function setLimit(k: number) {
   await saveSettings({ ...settings(), speedLimitKib: k });
   toast(k ? `Speed limited to ${bytes(k * 1024)}/s` : "Speed limit removed", "ok");
 }
-const limitEntries = (): MenuLine[] => [
-  { title: "Speed limit" },
-  ...LIMITS.map((k): MenuEntry => ({ label: k ? `${bytes(k * 1024)}/s` : "No limit", checked: k === settings().speedLimitKib, run: () => setLimit(k) })),
-  "-",
-  { icon: "sliders", label: "Custom…", run: () => openSettings("speed") },
-];
-$("limit-btn").onclick = (e) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); showMenu(r.left, r.top - 6, limitEntries(), true); };
 
 document.addEventListener("keydown", (e) => {
   const mod = e.ctrlKey || e.metaKey, k = e.key;
-  if (mod && k.toLowerCase() === "k") { e.preventDefault(); if (!$("dlg-palette").open) openPalette(); return; }
+  if (mod && k.toLowerCase() === "k") { e.preventDefault(); if (!document.querySelector("dialog[open]")) openPalette(); return; }
   if (document.querySelector("dialog[open]") || target(e).closest?.("input, textarea, select")) return;
+  // Space and Enter press the button that has the focus.
+  if ((k === " " || k === "Enter") && target(e).closest?.("button") && !target(e).matches(".hit")) return;
   const it = byId(state.selected);
   if (mod && k.toLowerCase() === "n") { e.preventDefault(); openComposer(); }
+  else if (mod && k.toLowerCase() === "f") { e.preventDefault(); $("q").select(); }
   else if (mod && k === ",") { e.preventDefault(); openSettings(); }
   else if (mod && k.toLowerCase() === "a") { e.preventDefault(); state.picked = new Set(orderIds()); render(); }
   else if (mod) return;
   else if (k === "ArrowDown" || k === "j") { e.preventDefault(); move(1); }
   else if (k === "ArrowUp" || k === "k") { e.preventDefault(); move(-1); }
+  else if ((k === "ArrowRight" || k === "ArrowLeft") && it) { e.preventDefault(); if ((k === "ArrowRight") !== (state.open === it.id)) toggleOpen(it.id); }
   else if (k === " ") { e.preventDefault(); toggle(it); }
   else if (k === "Enter" && it) { e.preventDefault(); if (it.status === "completed") act("open", it); else toggle(it); }
-  else if ((k === "Delete" || k === "Backspace") && (it || state.picked.size)) { e.preventDefault(); const items = chosen(); if (items.length) askDeleteMany(items); }
+  else if (k === "Delete" || k === "Backspace") { e.preventDefault(); const items = chosen(); if (e.shiftKey && items.some((i) => i.status === "completed")) askDelete(items); else remove(items); }
   else if (k === "o" && it) act("folder", it);
   else if (k === "c" && it) act("copy", it);
-  else if (k === "n") openComposer();
-  else if (k === "/") { e.preventDefault(); openPalette(); }
-  else if (k === "Escape") { selecting = false; state.selected = null; state.picked.clear(); render(); }
+  else if (k === "n") { e.preventDefault(); openComposer(); }
+  else if (k === "/") { e.preventDefault(); $("q").focus(); }
+  else if (k === "Escape") {
+    if (!$("menu").hidden) $("menu").hidden = true;
+    else if (state.picked.size) unpick();
+    else { state.selected = state.open = null; render(); }
+  }
 });
 
 const firstUrl = (t: string | null | undefined) => (t || "").split(/\s+/).find((s) => /^(https?:\/\/|magnet:\?)\S+$/i.test(s));
@@ -841,11 +914,11 @@ function paletteItems(q: string): PalLine[] {
     { icon: "globe", label: "Set up browser extension", run: () => openExtensionGuide() },
   ].filter((a) => match(a.label));
   const views: PalItem[] = [
-    ...Object.entries(VIEWS).map(([k, v]): PalItem => ({ icon: v.icon, label: `Go to ${v.name}`, run: () => { state.view = k; render(); } })),
-    ...Object.keys(CATS).map((c): PalItem => ({ type: c, label: `Go to ${c}`, run: () => { state.view = c; render(); } })),
+    ...Object.entries(VIEWS).map(([k, v]): PalItem => ({ icon: v.icon, label: `Go to ${v.name}`, run: () => show(k) })),
+    ...Object.keys(CATS).map((c): PalItem => ({ type: c, label: `Go to ${c}`, run: () => show(c) })),
   ].filter((a) => match(a.label));
   const dls = state.items.filter((i) => q && (i.filename.toLowerCase().includes(q) || i.url.toLowerCase().includes(q))).slice(0, 8)
-    .map((i): PalItem => ({ status: i, label: i.filename, sub: STATUS[i.status], run: () => { state.view = "all"; select(i.id); } }));
+    .map((i): PalItem => ({ status: i, label: i.filename, sub: STATUS[i.status], run: () => { reveal(i.id); if (state.open !== i.id) toggleOpen(i.id); } }));
   if (dls.length) out.push({ title: "Downloads" }, ...dls);
   if (actions.length) out.push({ title: "Actions" }, ...actions);
   if (views.length && q) out.push({ title: "Navigation" }, ...views);
@@ -897,22 +970,21 @@ $("dlg-palette").addEventListener("click", (e) => { if (e.target === $("dlg-pale
 const add: { headers: Header[]; seq: number; timer: number; dirTouched: boolean; dir: string; info: ProbeInfo | null; suggest: string } =
   { headers: [], seq: 0, timer: 0, dirTouched: false, dir: "", info: null, suggest: "" };
 interface ComposerInput { url: string; headers?: Header[]; filename?: string | null }
-function openComposer(incoming?: ComposerInput) {
+function openComposer(incoming?: ComposerInput, from: HTMLElement = $("btn-add")) {
   const dlg = $("dlg-add");
   if (dlg.open) return;
   add.headers = incoming?.headers || [];
   add.suggest = incoming?.filename || "";
-  add.dirTouched = false;
-  add.info = null;
-  add.dir = state.settings?.downloadDir || "";
   $("add-url").value = incoming?.url || "";
-  $("add-file").hidden = true;
-  renderChips();
+  for (const id of ["add-mirrors", "add-sum"]) { $(id).value = ""; $(id).classList.remove("bad"); }
+  add.dirTouched = false;
+  more(false);
+  setInfo(null);
   setState("idle");
-  dlg.showModal();
-  $("add-url").focus();
+  enter(dlg, from);
+  $("add-url").focus({ preventScroll: true });
   if (incoming?.url) probe();
-  else readClip().then((u) => { if (u && !$("add-url").value) { $("add-url").value = u; $("add-url").select(); probe(); } });
+  else readClip().then((u) => { if (u && dlg.open && !$("add-url").value) { $("add-url").value = u; $("add-url").select(); probe(); } });
 }
 // Opt-in: switching back to SwiftDL after copying a download link offers to download it.
 let lastClip = "";
@@ -929,23 +1001,35 @@ const readClip = (): Promise<string | undefined> => (navigator.clipboard?.readTe
 function setState(kind: "idle" | "loading" | "error" | "done", msg = "") {
   const el = $("add-state");
   el.className = `comp-state ${kind === "error" ? "err" : ""}`;
-  el.innerHTML = kind === "loading" ? `<span class="spinner"></span>Fetching file details…` : kind === "error" ? `${icon("alert")}${esc(msg)}` : kind === "idle" ? `SwiftDL checks the file's name and size before downloading.` : "";
+  el.innerHTML = kind === "loading" ? `<span class="spinner"></span>Checking the file…` : kind === "error" ? `${icon("alert")}<span>${esc(msg)}</span>` : kind === "idle" ? "You'll see the file's name and size before anything downloads." : "";
   el.hidden = kind === "done";
   $("add-start").disabled = $("add-later").disabled = kind !== "done";
+  $("add-paste").hidden = !!$("add-url").value;
 }
-function renderChips() {
-  const i = add.info;
-  const folder = add.dir.split(/[\\/]/).filter(Boolean).slice(-2).join(" / ") || add.dir;
-  $("add-chips").innerHTML = i ? [
-    `<span class="chip">${icon("hash")}<span>${i.size != null ? bytes(i.size) : "Unknown size"}</span></span>`,
-    `<span class="chip"><i class="dot" style="background:${(CATS[i.category] || CATS.Other).color}"></i><span>${esc(i.category)}</span></span>`,
-    i.resumable ? `<span class="chip ok">${icon("bolt")}<span>Up to ${state.settings?.connections || 8} connections</span></span>` : `<span class="chip warn">${icon("info")}<span>Single connection, no resume</span></span>`,
-    `<button type="button" class="chip" id="add-folder" title="${esc(add.dir)}">${icon("folder")}<span>${esc(folder)}</span>${icon("chevDown")}</button>`,
-  ].join("") : "";
+/** The file about to be downloaded, with what you may want to change first. */
+function setInfo(info: ProbeInfo | null) {
+  add.info = info;
+  const box = $("add-file");
+  box.classList.toggle("on", !!info); box.inert = !info;
+  if (!info) return;
+  $("add-filename").value = info.filename;
+  $("add-type").value = info.category;
+  put($("add-sub"), [info.size != null ? bytes(info.size) : "Unknown size", host($("add-url").value), info.resumable ? "can pause and resume" : "can't pause and resume"].filter(Boolean).join(" · "));
+  if (!add.dirTouched) setAddDir(info.dir);
+  setAddType(info.category);
 }
+const setAddDir = (dir: string) => { add.dir = dir; put($("add-dir"), dir); $("add-dir").title = dir; };
+const setAddType = (name: string) => { const c = CATS[name] || CATS.Other; $("add-tile").style.setProperty("--c", c.color); $("add-tile").innerHTML = icon(c.icon); };
+function more(on: boolean) { $("add-extra").classList.toggle("on", on); $("add-extra").inert = !on; $("add-more").setAttribute("aria-expanded", String(on)); }
+$("add-type").innerHTML = Object.keys(CATS).map((c) => `<option>${c}</option>`).join("");
+styledSelect($("add-type"));
+$("add-type").addEventListener("change", () => { const c = $("add-type").value; setAddType(c); if (!add.dirTouched) setAddDir(catDir(settings(), c)); });
+$("add-more").onclick = () => more(!$("add-extra").classList.contains("on"));
+for (const id of ["add-mirrors", "add-sum"]) $(id).addEventListener("input", () => $(id).classList.remove("bad"));
 async function probe() {
   const url = $("add-url").value.trim();
-  if (!/^(https?:\/\/|ftp:\/\/|magnet:\?)\S+/i.test(url)) { add.info = null; $("add-file").hidden = true; renderChips(); if (url) setState("error", "Paste a web link (http://, https:// or ftp://) or a magnet link"); else setState("idle"); return; }
+  setInfo(null);
+  if (!/^(https?:\/\/|ftp:\/\/|magnet:\?)\S+/i.test(url)) { add.seq++; if (url) setState("error", "Paste a web link (http://, https:// or ftp://) or a magnet link"); else setState("idle"); return; }
   // A playlist page: choose which videos, and video or audio.
   if (await invoke("is_playlist_url", { url }).catch(() => false)) {
     $("dlg-add").close();
@@ -957,7 +1041,7 @@ async function probe() {
     try {
       const [name, n] = await invoke("add_metalink", { url });
       $("dlg-add").close();
-      if (state.view !== "all" && state.view !== "active") state.view = "all";
+      if (state.view !== "all" && state.view !== "active") show("all");
       toast(`Downloading ${esc(name)} from ${n} address${n === 1 ? "" : "es"}`, "dl");
     } catch (e) { setState("error", `Couldn't read that Metalink: ${e}`); }
     return;
@@ -978,19 +1062,14 @@ async function probe() {
     const name = suggested || info.filename;
     const category = suggested ? catOf(name, settings().categories) : info.category;
     const resolved = suggested ? { ...info, filename: name, category, dir: catDir(settings(), category) } : info;
-    add.info = resolved;
-    if (!add.dirTouched) add.dir = resolved.dir;
     // A name from the extension (e.g. the video page's title) beats a
     // generic server name like "videoplayback".
-    $("add-filename").value = name;
-    $("add-tile").innerHTML = ftile(resolved);
-    $("add-sub").textContent = host(url);
-    $("add-file").hidden = false;
-    renderChips();
+    await settled($("dlg-add"));
+    if (seq !== add.seq) return;
+    setInfo(resolved);
     setState("done");
   } catch (e) {
     if (seq !== add.seq) return;
-    add.info = null; $("add-file").hidden = true; renderChips();
     setState("error", `Couldn't reach that link: ${e}`);
   }
 }
@@ -1011,7 +1090,7 @@ async function openPlaylist(url: string) {
   $("pl-title").textContent = "";
   $("pl-state").textContent = "Reading the playlist…";
   renderPlaylist();
-  $("dlg-playlist").showModal();
+  enter($("dlg-playlist"));
   try {
     const info = await invoke("probe_playlist", { url });
     pl.items = info.entries; pl.picked = new Set(info.entries.map((e) => e.url));
@@ -1020,7 +1099,7 @@ async function openPlaylist(url: string) {
     renderPlaylist();
   } catch (e) { $("pl-state").textContent = `Couldn't read that playlist: ${e}`; }
 }
-$("pl-x").onclick = () => $("dlg-playlist").close();
+$("pl-x").onclick = () => leave($("dlg-playlist"));
 $("pl-chips").addEventListener("click", (e) => { const b = target(e).closest<HTMLElement>("[data-m]"); if (b) { pl.mode = b.dataset.m!; renderPlaylist(); } });
 $("pl-list").addEventListener("change", (e) => { const i = target(e) as HTMLInputElement; if (i.dataset.u) { i.checked ? pl.picked.add(i.dataset.u) : pl.picked.delete(i.dataset.u); renderPlaylist(); } });
 $("pl-all").onclick = () => { pl.picked = pl.picked.size === pl.items.length ? new Set() : new Set(pl.items.map((e) => e.url)); renderPlaylist(); };
@@ -1028,7 +1107,7 @@ $("pl-go").onclick = async () => {
   const entries = pl.items.filter((e) => pl.picked.has(e.url)).map((e) => ({ url: e.url, title: e.title }));
   const n = await invoke("add_playlist", { entries, mode: pl.mode }).catch(() => 0);
   $("dlg-playlist").close();
-  if (state.view !== "all" && state.view !== "active") state.view = "all";
+  if (state.view !== "all" && state.view !== "active") show("all");
   toast(`Adding ${n} download${n === 1 ? "" : "s"}`, "dl");
 };
 
@@ -1072,11 +1151,11 @@ $("add-grab").onclick = () => {
   $("dlg-add").close();
   $("grab-url").value = /^https?:\/\//i.test(url) ? url : "";
   grabRequest++; grab.all = []; grab.picked.clear(); grab.cat = "File"; grab.q = ""; $("grab-filter").value = ""; $("grab-state").textContent = ""; renderGrab();
-  $("dlg-grab").showModal();
+  enter($("dlg-grab"));
   $("grab-url").focus();
   if ($("grab-url").value) loadGrab();
 };
-$("grab-x").onclick = () => $("dlg-grab").close();
+$("grab-x").onclick = () => leave($("dlg-grab"));
 $("grab-url").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); loadGrab(); } });
 $("grab-url").addEventListener("paste", () => setTimeout(loadGrab, 50));
 $("grab-filter").addEventListener("input", () => { grab.q = $("grab-filter").value; renderGrab(); });
@@ -1086,7 +1165,7 @@ $("grab-all").onclick = () => { const list = grabVisible(); const all = list.eve
 $("grab-go").onclick = async () => {
   const n = await invoke("add_links", { text: [...grab.picked].join("\n") }).catch(() => 0);
   $("dlg-grab").close();
-  if (state.view !== "all" && state.view !== "active") state.view = "all";
+  if (state.view !== "all" && state.view !== "active") show("all");
   toast(`Adding ${n} download${n === 1 ? "" : "s"}`, "dl");
 };
 
@@ -1101,7 +1180,7 @@ function openLinkReview(urls: string[]) {
   grab.q = "";
   $("grab-state").textContent = `${urls.length} link${urls.length === 1 ? "" : "s"} ready to review`;
   renderGrab();
-  if (!$("dlg-grab").open) $("dlg-grab").showModal();
+  if (!$("dlg-grab").open) enter($("dlg-grab"));
   $("grab-filter").focus();
 }
 
@@ -1115,13 +1194,13 @@ $("add-url").addEventListener("paste", (e) => {
   openLinkReview(urls);
 });
 $("add-url").addEventListener("input", () => { clearTimeout(add.timer); add.timer = window.setTimeout(probe, 400); });
-$("add-chips").addEventListener("click", async (e) => {
-  if (!target(e).closest<HTMLElement>("#add-folder")) return;
+$("add-folder").onclick = async () => {
   const dir = await call("pick_folder", { start: add.dir || null });
-  if (dir) { add.dir = dir; add.dirTouched = true; renderChips(); }
-});
-$("add-paste").onclick = async () => { const u = await readClip(); if (u) { $("add-url").value = u; probe(); } else toast("No link on the clipboard"); };
-$("add-x").onclick = () => $("dlg-add").close();
+  if (dir) { add.dirTouched = true; setAddDir(dir); }
+};
+$("add-paste").onclick = async () => { const u = await readClip(); if (u) { $("add-url").value = u; probe(); } else setState("error", "There is no link on the clipboard"); };
+$("add-x").onclick = () => leave($("dlg-add"));
+$("dlg-add").addEventListener("mousedown", (e) => { if (e.target === $("dlg-add") && !add.info) void leave($("dlg-add")); });
 $("add-later").onclick = () => submitAdd(false);
 $("form-add").addEventListener("submit", (e) => { e.preventDefault(); if (!$("add-start").disabled) submitAdd(true); });
 $("dlg-add").addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !$("add-start").disabled) { e.preventDefault(); submitAdd(true); } });
@@ -1129,11 +1208,20 @@ $("dlg-add").addEventListener("close", () => { add.seq++; setTimeout(nextPending
 async function submitAdd(start: boolean) {
   const filename = $("add-filename").value.trim();
   if (!filename) return;
-  const id = await call("add_download", { req: { url: $("add-url").value.trim(), filename, dir: add.dir || settings().downloadDir, headers: add.headers, start } });
-  $("dlg-add").close();
-  if (state.view !== "all" && state.view !== "active") state.view = "all";
-  select(id);
-  toast(start ? `Downloading ${esc(filename)}` : `${esc(filename)} added for later`, start ? "dl" : "ok");
+  const sum = $("add-sum").value.trim().toLowerCase(), mirrors = $("add-mirrors").value.split(/[\s,]+/).filter(Boolean);
+  const bad = (id: string, why: string) => { more(true); $(id).classList.add("bad"); $(id).title = why; $(id).focus(); };
+  if (sum && !/^[a-f0-9]{64}$/.test(sum)) return bad("add-sum", "A SHA-256 is 64 letters and digits");
+  if (mirrors.some((m) => !/^https?:\/\/\S+$/i.test(m))) return bad("add-mirrors", "Mirrors are http(s) links, separated by spaces or commas");
+  $("add-start").disabled = $("add-later").disabled = true;
+  let id: number;
+  try {
+    id = await invoke("add_download", { req: { url: $("add-url").value.trim(), filename, dir: add.dir || settings().downloadDir, headers: add.headers, start, checksum: sum || null, mirrors } });
+    ingest((await invoke("get_state")).items);
+  } catch (e) { setState("error", `Couldn't add the download: ${e}`); $("add-start").disabled = $("add-later").disabled = false; return; }
+  // The window shrinks into the row it just made.
+  reveal(id);
+  void leave($("dlg-add"), rowEls.get(id));
+  if (!start) toast(`${esc(filename)} saved for later`, "ok");
 }
 function nextPending() {
   if ($("dlg-add").open) return;
@@ -1214,7 +1302,6 @@ $("set-theme").addEventListener("click", (e) => {
   window.setTheme(setThemeChoice);
 });
 const restoreTheme = () => { window.setTheme(settings().theme); applyScale(settings().uiScale); };
-$("dlg-settings").addEventListener("cancel", restoreTheme); // Escape
 $("dlg-settings").addEventListener("close", () => { restoreTheme(); applyScale(state.settings?.uiScale); });
 function openSettings(tab = "general") {
   const s = settings();
@@ -1272,10 +1359,12 @@ function openSettings(tab = "general") {
   renderLimits();
   $("set-err").textContent = "";
   showTab(tab);
-  $("dlg-settings").showModal();
+  enter($("dlg-settings"), $("btn-settings"));
 }
 function renderLimits() {
-  $("set-limits").innerHTML = LIMITS.map((k) => `<button type="button" data-k="${k}" class="${k === setLimitKib ? "on" : ""}">${k ? bytes(k * 1024) + "/s" : "Off"}</button>`).join("");
+  const box = $("set-limits");
+  if (!box.querySelector("[data-k]")) box.insertAdjacentHTML("beforeend", LIMITS.map((k) => `<button type="button" data-k="${k}">${k ? bytes(k * 1024) + "/s" : "None"}</button>`).join(""));
+  box.querySelectorAll<HTMLElement>("[data-k]").forEach((b) => b.classList.toggle("on", Number(b.dataset.k) === setLimitKib));
   const c = $("set-limit-custom");
   if (document.activeElement !== c) c.value = LIMITS.includes(setLimitKib) ? "" : String(setLimitKib);
 }
@@ -1284,7 +1373,11 @@ $("set-limit-custom").addEventListener("input", (e) => { setLimitKib = Math.max(
 function showTab(tab: string) {
   $("set-err").textContent = "";
   $("set-nav").querySelectorAll<HTMLElement>("[data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
-  document.querySelectorAll<HTMLElement>("[data-panel]").forEach((p) => (p.hidden = p.dataset.panel !== tab));
+  document.querySelectorAll<HTMLElement>("[data-panel]").forEach((p) => {
+    const on = p.dataset.panel === tab;
+    if (on && p.hidden && $("dlg-settings").open && !calm()) p.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: EASE });
+    p.hidden = !on;
+  });
   // Nothing to save on these tabs (Browser has a setting only once the store listing exists).
   ($("dlg-settings").querySelector(".set-foot") as HTMLElement).hidden = tab === "about" || (tab === "browser" && !state.integration?.storeAvailable);
 }
@@ -1415,7 +1508,8 @@ async function showAi(enable = false) {
 }
 $("set-ai").onclick = () => showAi();
 $("set-browse").onclick = async () => { const d = await call("pick_folder", { start: setDir || null }); if (d) { setDir = d; $("set-dir").textContent = d; } };
-$("set-cancel").onclick = $("set-x").onclick = () => { restoreTheme(); $("dlg-settings").close(); };
+const closeSettings = () => { restoreTheme(); void leave($("dlg-settings")); };
+$("set-cancel").onclick = $("set-x").onclick = closeSettings;
 async function saveSettings(s: Settings) {
   await call("set_settings", { settings: s });
   // The backend tidies some values (categories), so keep its copy.
@@ -1486,25 +1580,35 @@ $("form-settings").addEventListener("submit", async (e) => {
     skippedUpdateVersion: settings().skippedUpdateVersion,
     listSortBy: settings().listSortBy || "date",
   });
-  $("dlg-settings").close();
+  void leave($("dlg-settings"));
   toast("Settings saved", "ok");
 });
 
 // ---------- data ----------
+const activeMs = new Map<number, number>();
+let lastTick = 0;
 function ingest(items: Item[]) {
-  state.items = items;
-  let total = 0;
-  for (const it of items) {
+  const now = Date.now(), gap = Math.min(2000, now - lastTick), was = new Map(state.items.map((i) => [i.id, i.status]));
+  lastTick = now;
+  // Undone removals start again as soon as they have finished pausing.
+  for (const it of items) if (revive.has(it.id) && it.status !== "downloading") { revive.delete(it.id); if (it.status === "paused") resume([it.id]); }
+  const ids = new Set(items.map((i) => i.id));
+  for (const id of removing) if (!ids.has(id)) removing.delete(id);
+  state.items = items.filter((i) => !removing.has(i.id));
+  const done: Item[] = [];
+  for (const it of state.items) {
+    if (it.status === "completed" && ["downloading", "queued"].includes(was.get(it.id) || "")) done.push(it);
     if (it.status !== "downloading") continue;
     const h = state.speedHist.get(it.id) || [];
     h.push(it.speed || 0);
     if (h.length > HISTORY) h.shift();
     state.speedHist.set(it.id, h);
-    total += it.speed || 0;
+    // How long it took, if SwiftDL's window saw it from the start.
+    if (activeMs.has(it.id)) activeMs.set(it.id, activeMs.get(it.id)! + gap);
+    else if (!it.size || it.downloaded < it.size * .1) activeMs.set(it.id, 0);
   }
-  state.totalHist.push(total);
-  if (state.totalHist.length > HISTORY) state.totalHist.shift();
   render();
+  if (done.length && settings()?.notifyOnComplete && document.visibilityState === "visible") finishedToast(done[done.length - 1]);
 }
 // Updates: checked a few seconds after start, then on the interval from
 // Settings. A skipped version stays quiet; the next one shows again.
@@ -1727,6 +1831,8 @@ listen("update-progress", (e) => {
 }).catch(() => {});
 async function boot() {
   hydrate();
+  buildTabs();
+  document.querySelectorAll<HTMLElement>(".seg").forEach(glide);
   const s = await invoke("get_state");
   state.settings = s.settings;
   window.setTheme(s.settings.theme);
@@ -1749,13 +1855,6 @@ async function boot() {
   // A one-time setting finished (when-done fired, or the queue's start time came).
   await listen("settings", (e) => { state.settings = e.payload; scheduleUpdateChecks(); if ($("dlg-settings").open) openSettings(); });
   await listen("incoming", () => invoke("get_state").then((s) => { state.pending.push(...s.pending); nextPending(); }));
-  setInterval(() => {
-    if (!state.items.some((i) => i.status === "downloading")) {
-      state.totalHist.push(0);
-      if (state.totalHist.length > HISTORY) state.totalHist.shift();
-      areaChart($("net-graph"), state.totalHist);
-    }
-  }, 500);
   addEventListener("resize", () => render());
 }
 boot();

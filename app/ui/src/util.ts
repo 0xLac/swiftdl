@@ -147,3 +147,18 @@ export function segBar(el: HTMLElement, size: number | null, segments: [number, 
   fills.forEach(([l, w], k) => { const i = el.children[k] as HTMLElement; i.style.left = `${l}%`; i.style.width = `${w}%`; });
   marks.forEach((l, k) => { (el.children[fills.length + k] as HTMLElement).style.left = `${l}%`; });
 }
+
+/** How much of each equal part of the file is in, from 0 to 1. Exact when the
+ *  engine says which bytes are left; otherwise it fills from the left. */
+export function slots(it: { size: number | null; downloaded: number; remaining?: [number, number][] }, n: number): number[] {
+  const { size, downloaded } = it, each = (f: (k: number) => number) => Array.from({ length: n }, (_, k) => Math.max(0, Math.min(1, f(k))));
+  if (!size) return each(() => 0);
+  if (!downloaded || !it.remaining?.length) return each((k) => (downloaded / size) * n - k);
+  const w = size / n;
+  return each((k) => 1 - it.remaining!.reduce((left, [a, b]) => left + Math.max(0, Math.min(b, (k + 1) * w) - Math.max(a, k * w)), 0) / w);
+}
+/** Draws them: one bar in parts, each filling on its own. */
+export function bars(el: HTMLElement, parts: number[]) {
+  if (el.childElementCount !== parts.length) el.innerHTML = "<i></i>".repeat(parts.length);
+  parts.forEach((p, n) => (el.children[n] as HTMLElement).style.setProperty("--p", p.toFixed(4)));
+}

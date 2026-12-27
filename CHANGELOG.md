@@ -6,6 +6,18 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Undo** after removing downloads, for a few seconds. Deleting the file itself is now a separate action that asks first.
+- **More options** in New download: type, mirrors and a SHA-256 to check the file against.
+- Search box in the window that filters the list as you type (`/` or `Ctrl F`). `Ctrl K` still opens the commands.
+- A note with **Open** and **Show in folder** when a download finishes while you are using SwiftDL.
+
+### Changed
+- New main window: one panel, with the sidebar's views as tabs along the top. Changing tabs, sorting, finishing and removing move smoothly, and follow the system's reduced motion setting.
+- Each download shows its progress in parts, one per connection. Click a download to open its details in place instead of a side panel.
+- Click a file's icon to select several, instead of a separate Select button.
+- The speed limit is in Settings → Speed; the Network box is gone. The line under the name shows the total speed.
+
 ## [0.6.8] - 2026-12-25
 
 ### Added

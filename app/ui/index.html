@@ -7,76 +7,59 @@
 </head>
 <body>
   <div class="app">
-    <!-- Sidebar -->
-    <aside class="sidebar">
-      <div class="side-top" data-tauri-drag-region>
-        <div class="brand" data-tauri-drag-region><img src="logo.svg" alt="" width="20" height="20"><span>SwiftDL</span></div>
-        <button class="sq-btn" id="btn-palette" title="Search and commands (Ctrl K)"><i data-icon="search"></i></button>
-        <button class="sq-btn bordered" id="btn-add" title="New download (Ctrl N)"><i data-icon="compose"></i></button>
-      </div>
-      <nav class="nav" id="nav"></nav>
-      <div class="side-bottom">
-        <div class="net" id="net">
-          <div class="net-head"><span>Network</span><button class="limit" id="limit-btn" title="Speed limit"></button></div>
-          <div class="net-speed"><b id="net-speed">0</b><span id="net-unit">B/s</span></div>
-          <canvas id="net-graph"></canvas>
-          <div class="net-foot" id="net-foot">Idle</div>
-        </div>
-        <button class="nav-item" id="btn-settings"><span class="ni-icon"><i data-icon="settings"></i></span><span class="ni-label">Settings</span></button>
-      </div>
-    </aside>
-
-    <!-- Main card -->
     <main class="main">
       <header class="header" data-tauri-drag-region>
-        <div class="h-title" data-tauri-drag-region><span class="h-icon" id="h-icon"></span><span id="h-name">All downloads</span><span class="h-count" id="h-count"></span></div>
-        <div class="h-actions">
-          <div class="seg sort-seg" id="sort-list" role="group" aria-label="Sort downloads">
-            <button type="button" data-v="name">Name</button>
-            <button type="button" data-v="date" class="on">Date</button>
-            <button type="button" data-v="size">Size</button>
-          </div>
-          <button class="ghost-btn" id="btn-pause-all" title="Pause all" aria-label="Pause all"><i data-icon="pause"></i><span>Pause all</span></button>
-          <button class="ghost-btn" id="btn-resume-all" title="Resume all" aria-label="Resume all"><i data-icon="play"></i><span>Resume all</span></button>
-          <button class="ghost-btn" id="btn-select" title="Select multiple downloads">Select</button>
-          <button class="search-btn" id="btn-search" title="Search (Ctrl K)" aria-label="Search"><i data-icon="search"></i><span>Search</span><kbd>Ctrl K</kbd></button>
-          <span class="win-ctrls" id="win-ctrls">
-            <button id="w-min" title="Minimize"><svg viewBox="0 0 10 10"><path d="M1 5h8" /></svg></button>
-            <button id="w-max" title="Maximize"><svg viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7" rx="1.2" /></svg></button>
-            <button id="w-close" class="close" title="Close"><svg viewBox="0 0 10 10"><path d="M2 2l6 6M8 2 2 8" /></svg></button>
-          </span>
+        <img src="logo.svg" alt="" width="34" height="34" data-tauri-drag-region>
+        <div class="title" data-tauri-drag-region><h1 data-tauri-drag-region>SwiftDL</h1><p class="num" id="sub" data-tauri-drag-region></p></div>
+        <div class="find" id="find">
+          <i data-icon="search"></i>
+          <input id="q" placeholder="Search" aria-label="Search downloads" autocomplete="off" spellcheck="false">
+          <button type="button" id="btn-palette" title="Commands (Ctrl K)" aria-label="Commands"><kbd>Ctrl K</kbd></button>
         </div>
+        <button class="btn" id="btn-all" hidden></button>
+        <button class="btn primary" id="btn-add" title="New download (Ctrl N)" aria-label="New download"><i data-icon="plus"></i><span>New download</span></button>
+        <button class="act" id="btn-settings" title="Settings (Ctrl ,)" aria-label="Settings"><i data-icon="settings"></i></button>
+        <span class="win-ctrls" id="win-ctrls">
+          <button id="w-min" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 10 10"><path d="M1 5h8" /></svg></button>
+          <button id="w-max" title="Maximize" aria-label="Maximize"><svg viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7" rx="1.2" /></svg></button>
+          <button id="w-close" class="close" title="Close" aria-label="Close"><svg viewBox="0 0 10 10"><path d="M2 2l6 6M8 2 2 8" /></svg></button>
+        </span>
       </header>
-      <div class="body">
-        <div class="list" id="list">
-          <div class="onboard" id="update" hidden></div>
-          <div class="onboard" id="onboard" hidden></div>
-          <div class="bulk-bar" id="bulk-bar" hidden>
-            <span id="bulk-count">0 selected</span>
-            <button type="button" class="link-btn" id="bulk-all">Select all</button>
-            <span class="grow"></span>
-            <button type="button" class="btn sm" id="bulk-pause">Pause</button>
-            <button type="button" class="btn sm" id="bulk-resume">Resume</button>
-            <button type="button" class="btn sm danger" id="bulk-delete">Delete</button>
-            <button type="button" class="btn sm" id="bulk-done">Done</button>
-          </div>
-          <div id="rows"></div>
-          <div class="empty" id="empty" hidden>
-            <div class="empty-icon"><i data-icon="download"></i></div>
-            <h2 id="empty-title">No downloads yet</h2>
-            <p id="empty-text">Paste a link, drop one onto this window, or start a download in your browser.</p>
-            <div class="empty-actions" id="empty-actions">
-              <button class="btn primary" id="empty-add"><i data-icon="plus"></i>New download <kbd>Ctrl N</kbd></button>
-              <button class="btn" id="empty-ext"><i data-icon="globe"></i>Get the browser extension</button>
-            </div>
+      <div class="bar" data-tauri-drag-region>
+        <nav class="nav" id="nav" aria-label="Show"></nav>
+        <div class="seg sort-seg" id="sort-list" role="group" aria-label="Sort downloads">
+          <button type="button" data-v="name">Name</button>
+          <button type="button" data-v="date" class="on">Date</button>
+          <button type="button" data-v="size">Size</button>
+        </div>
+        <button type="button" class="btn quiet" id="btn-sort" title="Sort downloads"></button>
+      </div>
+      <div class="list" id="list">
+        <div class="onboard" id="update" hidden></div>
+        <div class="onboard" id="onboard" hidden></div>
+        <div id="rows"></div>
+        <div class="empty" id="empty" hidden>
+          <h2 id="empty-title">No downloads yet</h2>
+          <p id="empty-text"></p>
+          <div class="empty-actions" id="empty-actions">
+            <button class="btn primary" id="empty-add"><i data-icon="plus"></i>New download</button>
+            <button class="btn" id="empty-ext"><i data-icon="globe"></i>Get the browser extension</button>
           </div>
         </div>
-        <aside class="inspector" id="inspector" hidden></aside>
+      </div>
+      <div class="bulk-bar" id="bulk-bar" role="group" aria-label="Selected downloads" inert>
+        <span class="num" id="bulk-count"></span>
+        <button type="button" class="btn quiet" id="bulk-all">Select all</button>
+        <button type="button" class="btn" id="bulk-resume">Resume</button>
+        <button type="button" class="btn" id="bulk-pause">Pause</button>
+        <button type="button" class="btn" id="bulk-remove">Remove</button>
+        <button type="button" class="btn" id="bulk-delete">Delete files…</button>
+        <button type="button" class="act" id="bulk-done" title="Clear selection (Esc)" aria-label="Clear selection"><i data-icon="x"></i></button>
       </div>
     </main>
   </div>
 
-  <div class="toasts" id="toasts"></div>
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
   <div class="drop" id="drop" hidden><div class="drop-card"><i data-icon="download"></i><b>Drop to download</b><span>SwiftDL will fetch the file's details first</span></div></div>
 
   <!-- Command palette -->
@@ -87,48 +70,50 @@
   </dialog>
 
   <!-- New download -->
-  <dialog id="dlg-add" class="modal composer">
+  <dialog id="dlg-add" class="modal composer" aria-label="New download">
     <form method="dialog" id="form-add">
-      <div class="comp-top">
-        <span class="crumb"><img src="logo.svg" alt="" width="14" height="14">SwiftDL</span><i data-icon="chevron" class="crumb-sep"></i><span class="crumb-cur">New download</span>
-        <span class="grow"></span>
-        <button type="button" class="sq-btn" id="add-x" title="Close (Esc)"><i data-icon="x"></i></button>
+      <div class="card-top">
+        <img src="logo.svg" alt="" width="36" height="36">
+        <input id="add-url" class="link" type="url" placeholder="Paste a link to download" aria-label="Link to download" required autocomplete="off" spellcheck="false">
+        <button type="button" class="btn" id="add-paste">Paste</button>
+        <button type="button" class="act" id="add-x" title="Close (Esc)" aria-label="Close"><i data-icon="x"></i></button>
       </div>
-      <input id="add-url" class="comp-url" type="url" placeholder="Paste a link…" required autocomplete="off" spellcheck="false">
-      <div class="comp-file" id="add-file" hidden>
-        <div id="add-tile"></div>
-        <div class="cf-body">
-          <input id="add-filename" class="cf-name" spellcheck="false" aria-label="File name">
-          <div class="cf-sub" id="add-sub"></div>
+      <div class="comp-state" id="add-state" role="status"></div>
+      <div class="unfold" id="add-file"><div>
+        <div class="filebox">
+          <span class="tile" id="add-tile"></span>
+          <span class="fbody"><input id="add-filename" class="fname" spellcheck="false" aria-label="File name" title="Click to rename"><small class="num" id="add-sub"></small></span>
         </div>
-      </div>
-      <div class="comp-state" id="add-state"></div>
-      <div class="chips" id="add-chips"></div>
+        <div class="opts">
+          <div class="opt"><span>Save to</span><span class="val path" id="add-dir"></span><button type="button" class="btn sm" id="add-folder">Change</button></div>
+          <button type="button" class="morebtn" id="add-more" aria-expanded="false" aria-controls="add-extra">More options <i data-icon="chevDown"></i></button>
+          <div class="unfold" id="add-extra"><div>
+            <div class="opt"><span>Type</span><select id="add-type" aria-label="Type"></select></div>
+            <div class="opt"><span>Mirrors</span><input id="add-mirrors" aria-label="Mirrors" placeholder="Other links to the same file" title="Other addresses of the same file. The parts are shared between all of them, and a failing one is skipped." spellcheck="false" autocomplete="off"></div>
+            <div class="opt"><span>SHA-256</span><input id="add-sum" aria-label="SHA-256" placeholder="Paste it to check the file" spellcheck="false" autocomplete="off"></div>
+          </div></div>
+        </div>
+      </div></div>
       <div class="comp-foot">
-        <button type="button" class="ghost-btn" id="add-paste"><i data-icon="clipboard"></i>Paste from clipboard</button>
-        <button type="button" class="ghost-btn" id="add-grab" title="List the files a web page links to"><i data-icon="search"></i>Find files on a page</button>
+        <button type="button" class="btn quiet" id="add-grab" title="List the files a web page links to">Find files on a page</button>
         <span class="grow"></span>
         <button type="button" class="btn" id="add-later">Download later</button>
-        <button type="submit" class="btn primary" id="add-start">Download <kbd>Ctrl ↵</kbd></button>
+        <button type="submit" class="btn primary" id="add-start">Download</button>
       </div>
     </form>
   </dialog>
 
-  <!-- Settings -->
+  <!-- Find files on a page, and playlists -->
   <dialog id="dlg-grab" class="modal composer grab">
     <form method="dialog" id="form-grab">
-      <div class="comp-top">
-        <span class="crumb"><img src="logo.svg" alt="" width="14" height="14">SwiftDL</span><i data-icon="chevron" class="crumb-sep"></i><span class="crumb-cur">Find files on a page</span>
-        <span class="grow"></span>
-        <button type="button" class="sq-btn" id="grab-x" title="Close (Esc)"><i data-icon="x"></i></button>
-      </div>
-      <input id="grab-url" class="comp-url" type="url" aria-label="Page address" placeholder="Paste a page address…" autocomplete="off" spellcheck="false">
+      <div class="dlg-head"><h2>Find files on a page</h2><button type="button" class="act" id="grab-x" title="Close (Esc)" aria-label="Close"><i data-icon="x"></i></button></div>
+      <input id="grab-url" class="txt" type="url" aria-label="Page address" placeholder="Paste a page address…" autocomplete="off" spellcheck="false">
       <div class="comp-state" id="grab-state" role="status" aria-live="polite"></div>
-      <input id="grab-filter" class="grab-filter" type="search" placeholder="Filter by name or address…" aria-label="Filter found links" autocomplete="off">
+      <input id="grab-filter" class="txt grab-filter" type="search" placeholder="Filter by name or address…" aria-label="Filter found links" autocomplete="off">
       <div class="chips" id="grab-chips"></div>
       <div class="grab-list" id="grab-list"></div>
       <div class="comp-foot">
-        <button type="button" class="ghost-btn" id="grab-all">Select all</button>
+        <button type="button" class="btn quiet" id="grab-all">Select all</button>
         <span class="grow"></span>
         <button type="button" class="btn primary" id="grab-go" disabled>Download</button>
       </div>
@@ -136,35 +121,30 @@
   </dialog>
   <dialog id="dlg-playlist" class="modal composer grab">
     <form method="dialog" id="form-playlist">
-      <div class="comp-top">
-        <span class="crumb"><img src="logo.svg" alt="" width="14" height="14">SwiftDL</span><i data-icon="chevron" class="crumb-sep"></i><span class="crumb-cur">Playlist</span>
-        <span class="grow"></span>
-        <button type="button" class="sq-btn" id="pl-x" title="Close (Esc)"><i data-icon="x"></i></button>
-      </div>
-      <div class="comp-url" id="pl-title" style="font-size:16px"></div>
+      <div class="dlg-head"><h2>Playlist</h2><button type="button" class="act" id="pl-x" title="Close (Esc)" aria-label="Close"><i data-icon="x"></i></button></div>
+      <div class="pl-title" id="pl-title"></div>
       <div class="comp-state" id="pl-state"></div>
       <div class="chips" id="pl-chips"><button type="button" class="chip" data-m="high"><span>Video, up to 1080p</span></button><button type="button" class="chip" data-m="best"><span>Video, best available</span></button><button type="button" class="chip" data-m="audio"><span>Audio only</span></button></div>
       <div class="grab-list" id="pl-list"></div>
       <div class="comp-foot">
-        <button type="button" class="ghost-btn" id="pl-all">Select none</button>
+        <button type="button" class="btn quiet" id="pl-all">Select none</button>
         <span class="grow"></span>
         <button type="button" class="btn primary" id="pl-go" disabled>Download</button>
       </div>
     </form>
   </dialog>
+  <!-- Settings -->
   <dialog id="dlg-settings" class="modal settings">
     <form method="dialog" id="form-settings">
-      <nav class="set-nav" id="set-nav">
-        <div class="set-nav-title">Settings</div>
-        <button type="button" data-tab="general" class="on"><i data-icon="sliders"></i>General</button>
-        <button type="button" data-tab="speed"><i data-icon="gauge"></i>Speed</button>
-        <button type="button" data-tab="browser"><i data-icon="globe"></i>Browser</button>
-        <button type="button" data-tab="about"><i data-icon="info"></i>About</button>
+      <div class="dlg-head"><h2>Settings</h2><button type="button" class="act" id="set-x" title="Close (Esc)" aria-label="Close settings"><i data-icon="x"></i></button></div>
+      <nav class="seg set-nav" id="set-nav" aria-label="Settings pages">
+        <button type="button" data-tab="general" class="on">General</button>
+        <button type="button" data-tab="speed">Speed</button>
+        <button type="button" data-tab="browser">Browser</button>
+        <button type="button" data-tab="about">About</button>
       </nav>
       <div class="set-main">
-        <button type="button" class="sq-btn set-close" id="set-x" title="Close (Esc)" aria-label="Close settings"><i data-icon="x"></i></button>
         <section data-panel="general">
-          <h2>General</h2>
           <div class="set-group">
             <div class="set-row"><div class="sr-text"><b>Theme</b><span>System follows your computer's light or dark setting</span></div>
               <div class="seg theme-seg" id="set-theme"><button type="button" data-v="system">System</button><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div></div>
@@ -211,7 +191,6 @@
           </div>
         </section>
         <section data-panel="speed" hidden>
-          <h2>Speed</h2>
           <div class="set-group">
             <div class="set-row"><div class="sr-text"><b>Connections per download</b><span>More connections are faster on servers that limit each one</span></div><div class="stepper" data-for="set-conns"><button type="button" data-d="-1" aria-label="Decrease connections per download">−</button><input id="set-conns" type="number" min="1" max="32" aria-label="Connections per download"><button type="button" data-d="1" aria-label="Increase connections per download">+</button></div></div>
             <div class="set-row"><div class="sr-text"><b>Simultaneous downloads</b><span>Others wait in the queue</span></div><div class="stepper" data-for="set-concurrent"><button type="button" data-d="-1" aria-label="Decrease simultaneous downloads">−</button><input id="set-concurrent" type="number" min="1" max="10" aria-label="Simultaneous downloads"><button type="button" data-d="1" aria-label="Increase simultaneous downloads">+</button></div></div>
@@ -220,12 +199,12 @@
           <div class="set-group">
             <div class="set-row col"><div class="sr-text"><b>Speed limit</b><span>Shared across all downloads</span></div>
               <div class="seg" id="set-limits"></div>
-              <label class="custom">Custom <input id="set-limit-custom" type="number" min="0" step="64" placeholder="—"> KB/s</label>
+              <label class="custom">Custom <input id="set-limit-custom" type="number" min="0" step="64" placeholder="Any"> KB/s</label>
             </div>
           </div>
           <div class="set-group">
             <div class="set-row"><div class="sr-text"><b>Proxy</b><span>Like http://127.0.0.1:8080 or socks5://127.0.0.1:1080. Empty follows your system. Restart SwiftDL to apply.</span></div><input id="set-proxy" class="txt" placeholder="None" spellcheck="false" autocomplete="off"></div>
-            <div class="set-row"><div class="sr-text"><b>Debrid service</b><span>Links from file-hosting sites the service supports download through your account there.</span></div>
+            <div class="set-row col"><div class="sr-text"><b>Debrid service</b><span>Links from file-hosting sites the service supports download through your account there.</span></div>
               <div class="seg" id="set-debrid-provider"><button type="button" data-v="realdebrid">Real-Debrid</button><button type="button" data-v="alldebrid">AllDebrid</button><button type="button" data-v="premiumize">Premiumize</button></div></div>
             <div class="set-row"><div class="sr-text"><b>Debrid API token</b><span>From the service's account page: real-debrid.com/apitoken, alldebrid.com/apikeys or premiumize.me/account.</span></div><input id="set-debrid" class="txt" type="password" placeholder="Not used" spellcheck="false" autocomplete="off"></div>
             <div class="set-row"><div class="sr-text"><b>Network address</b><span>Send downloads out only from this address, such as your VPN's. If it goes away, downloads stop instead of using another route. Restart SwiftDL to apply.</span></div><input id="set-bind" class="txt" placeholder="Any" spellcheck="false" autocomplete="off"></div>
@@ -256,7 +235,6 @@
           </div>
         </section>
         <section data-panel="browser" hidden>
-          <h2>Browser extension</h2>
           <p class="lead">The extension sends browser downloads to SwiftDL, with your cookies so downloads behind a login work, and adds a download button to videos.</p>
           <div class="ext-status" id="ext-status"></div>
           <div class="set-group" id="browser-list"></div>
@@ -280,7 +258,6 @@
     </form>
   </dialog>
 
-  <!-- Confirm -->
   <!-- Install the extension from the folder SwiftDL ships with -->
   <dialog id="dlg-ext" class="modal guide">
     <form method="dialog">
@@ -305,12 +282,11 @@
 
   <dialog id="dlg-delete" class="modal confirm">
     <form method="dialog">
-      <h3 id="del-title">Remove download?</h3>
+      <h3 id="del-title"></h3>
       <p id="del-text"></p>
-      <label class="check" id="del-files-row"><input type="checkbox" id="del-files"><span>Also delete the file from disk</span></label>
       <div class="confirm-foot">
         <button value="cancel" class="btn">Cancel</button>
-        <button value="ok" class="btn danger" id="del-ok">Remove</button>
+        <button value="ok" class="btn danger" id="del-ok">Delete</button>
       </div>
     </form>
   </dialog>
