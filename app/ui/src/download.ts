@@ -11,7 +11,7 @@ import type { Item, Incoming, Header, MediaInfo, TorrentInfo, AddRequest, Settin
 import { icon, CATS, catOf, catDir, bytes, speed, dur, when, esc, host, catInfo, slots, partCount, bars } from "./util";
 import { styledSelect } from "./select";
 import { t, tm, isolate } from "./i18n";
-import { TIME } from "./motion";
+import { TIME, calm } from "./motion";
 
 const root = $("root"), view = $("view");
 
@@ -20,7 +20,7 @@ const root = $("root"), view = $("view");
 // glides. The window is made taller before the card grows, and shorter once
 // it has shrunk, so the card is never cut off.
 const MARGIN = 32;
-let shown = 0, shrinkTimer = 0;
+let shown = 0, shrinkWait: (() => void) | null = null;
 async function fit() {
   const screenHeight = screen?.availHeight > 0 ? screen.availHeight : 812;
   const max = Math.max(208, Math.min(748, screenHeight - 2 * MARGIN));
@@ -29,13 +29,36 @@ async function fit() {
   if (!height || height === shown) return;
   const first = !shown, grows = height > shown;
   shown = height;
-  clearTimeout(shrinkTimer);
+  shrinkWait?.();
+  shrinkWait = null;
   const resize = () => invoke("fit_window", { height: height + MARGIN }).catch(() => { shown = 0; setTimeout(fit, 400); });
   if (first || grows) await resize();
   if (shown && shown !== height) return;
   root.style.height = `${height}px`;
   if (first) requestAnimationFrame(() => root.classList.add("ready"));
-  else if (!grows) shrinkTimer = window.setTimeout(resize, TIME + 40);
+  else if (!grows) {
+    const shrink = calm() ? resize : () => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clean();
+        if (shrinkWait === clean) shrinkWait = null;
+        resize();
+      };
+      const onEnd = (e: TransitionEvent) => {
+        if (e.target === root && e.propertyName === "height") finish();
+      };
+      const timer = window.setTimeout(finish, TIME * 2);
+      const clean = () => {
+        root.removeEventListener("transitionend", onEnd);
+        clearTimeout(timer);
+      };
+      root.addEventListener("transitionend", onEnd);
+      shrinkWait = clean;
+    };
+    shrink();
+  }
 }
 new ResizeObserver(fit).observe(view);
 // Again once the page has settled; some screens report their size late.
@@ -59,7 +82,7 @@ const row = (label: string, value: string, button = "") => `<div class="opt"><sp
 const text = (v: string, cls = "") => `<span class="val ${cls}" title="${esc(v)}">${cls === "path" ? `<bdi>${esc(v)}</bdi>` : esc(v)}</span>`;
 const copyBtn = `<button type="button" class="act" data-a="copy" title="${t("Copy link")}" aria-label="${t("Copy link")}">${icon("copy")}</button>`;
 const moreBtn = (label: string, id: string, on = false) => `<button type="button" class="morebtn" data-more="${id}" aria-expanded="${on}" aria-controls="${id}">${label} ${icon("chevDown")}</button>`;
-const swap = (html: string) => { view.innerHTML = `<div class="swap">${html}</div>`; };
+const swap = (html: string, lift = true) => { view.innerHTML = `<div class="swap${lift ? "" : " no-lift"}">${html}</div>`; };
 
 // ---------- New download ----------
 /** The question every kind of download starts with. */
@@ -346,7 +369,7 @@ function render() {
       swap(`${top(t("Download complete"))}
         <div class="filebox tall"><div class="who">${tile(cat, `<span class="badge">${icon("check")}</span>`)}${names(esc(dir))}</div><div class="strip whole"></div></div>
         <div class="stats num">${stat(t("Size"), bytes(it.size ?? it.downloaded))}${secs ? stat(t("Time"), dur(secs)) + stat(t("Average speed"), speed((it.size ?? it.downloaded) / secs)) : stat(t("Finished"), when(it.completedAt))}</div>
-        <div class="two"><button type="button" class="btn" data-a="folder">${icon("folder")}${t("Show in folder")}</button><button type="button" class="btn primary" data-a="open">${t("Open")}</button></div>`);
+        <div class="two"><button type="button" class="btn" data-a="folder">${icon("folder")}${t("Show in folder")}</button><button type="button" class="btn primary" data-a="open">${t("Open")}</button></div>`, false);
       bars(view.querySelector<HTMLElement>(".strip")!, Array(slotCount(it)).fill(1));
     } else {
       swap(`${top(t("Download failed"))}

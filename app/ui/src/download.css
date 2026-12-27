@@ -17,6 +17,7 @@ body.dlw { overflow: hidden; --win-edge: rgba(15, 15, 25, .12); }
 @keyframes card { from { opacity: 0; transform: translateY(12px); } }
 #view { overflow-y: auto; padding: 12px; }
 .swap { animation: lift .3s var(--spring); }
+.swap.no-lift { animation: none; }
 @keyframes lift { from { opacity: .35; transform: translateY(8px); } }
 
 .card-top strong { flex: 1; min-width: 0; font-size: 15.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
