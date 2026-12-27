@@ -6,13 +6,17 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.7.1] - 2026-12-27
+## [0.7.2] - 2026-12-27
 
 ### Changed
+- Sleep and Shut down after all downloads finish now count down 60 seconds in the main window, with a **Cancel** button, the same on Windows, macOS and Linux. Linux and macOS used to do it after 5 seconds, with no way to cancel in SwiftDL (#66).
+- The main window says when SwiftDL will quit, sleep or shut down after the downloads, with a button to turn it off.
 - The main window opens smaller (860 × 560) and can be made smaller too.
 - Finished downloads take one line each. Failed ones say what happened and how far they got, without a red bar.
 
 ### Fixed
+- A choice to sleep or shut down is forgotten when SwiftDL restarts, so one made days ago no longer turns the computer off (#66).
+- A download that starts during the countdown is waited for.
 - The main window no longer shows a second set of rounded corners inside its own.
 - The main window has rounded corners on Linux too.
 - Opening New download or Settings no longer shrinks the page behind it, and the dialog no longer fades out and jumps as it settles.
