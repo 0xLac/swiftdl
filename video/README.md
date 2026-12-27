@@ -24,6 +24,12 @@ node render.mjs --still 14,31  # single frames, for checking a scene
 node capture.mjs --force       # capture the web pages again
 ```
 
+The README's pictures of the app come from the same material:
+
+```bash
+node readme.mjs                # docs/assets: screenshots, demo.gif, youtube.gif
+```
+
 It needs Chrome (or Edge) and ffmpeg; set `CHROME` or `FFMPEG` if they aren't
 found. The video is silent; add music in any editor.
 

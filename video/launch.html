@@ -78,7 +78,8 @@
 
   /* SwiftDL's own windows */
   iframe { border: 0; background: transparent; }
-  .dlw { width: 552px; height: 760px; transform-origin: 50% 25%; }
+  /* the download card, in the bottom right corner of the screen */
+  .dlw { left: 1488px; top: 320px; width: 432px; height: 760px; transform-origin: 50% 80%; }
   .appw { left: 300px; top: 130px; width: 1320px; height: 820px; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 .5px rgba(0,0,0,.3), 0 30px 80px -10px rgba(20,24,40,.4); }
 
   /* cursor (macOS arrow) and click ring */
@@ -143,8 +144,8 @@
     </div>
   </div>
 
-  <iframe class="abs dlw" id="win1" src="../app/dist/download.html?confirm=1&video" style="left:684px;top:286px"></iframe>
-  <iframe class="abs dlw" id="win2" src="../app/dist/download.html?confirm=2&video&yt" style="left:684px;top:250px"></iframe>
+  <iframe class="abs dlw" id="win1" src="../app/dist/download.html?confirm=1&video"></iframe>
+  <iframe class="abs dlw" id="win2" src="../app/dist/download.html?confirm=2&video&yt"></iframe>
 
   <svg class="cursor abs" id="cursor" viewBox="0 0 26 38"><path d="M2 2v26.5l6.3-6.1 4.4 10.1 4.3-1.9-4.3-9.9h8.8z" fill="#000" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>
   <div class="ring abs" id="ring"></div>
@@ -195,8 +196,13 @@ function keys(list, t) {
 // ---------- the real UI in the frames ----------
 const W1 = $("win1"), W2 = $("win2"), APP = $("appw");
 const doc = (f) => f.contentDocument, win = (f) => f.contentWindow;
+const pinned = {};
+const click = (frame, sel) => { pinned[frame.id + sel] = inFrame(frame, sel); doc(frame).querySelector(sel).click(); };
 // Centre of an element inside a frame, in screen (pre-camera) pixels.
 function inFrame(frame, sel) {
+  // Once clicked, a button may move or go: the cursor stays where it clicked.
+  const key = frame.id + sel;
+  if (pinned[key]) return pinned[key];
   const el = doc(frame)?.querySelector(sel);
   if (!el) return null;
   const r = el.getBoundingClientRect();
@@ -208,6 +214,8 @@ window.ready = (async () => {
   await Promise.all([W1, W2, APP].map(loaded));
   await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
   await new Promise((r) => setTimeout(r, 400)); // the frames' first render (probe answers, lists)
+  for (const f of [W1, W2]) Object.defineProperty(win(f).screen, "availHeight", { value: 1040 });
+  win(W1).Date.now = () => EPOCH + clock1; win(W2).Date.now = () => EPOCH + clock2;
   // The main window's sample list: the download we film has finished there.
   win(APP).__video.set(1, { status: "completed", downloaded: 6.1 * 1024 ** 3, completedAt: Date.now() - 60000 });
 })();
@@ -245,24 +253,23 @@ const PAGE = [240, 144]; // where the page sits on screen
 const BTN = [PAGE[0] + 1105, PAGE[1] + 522]; // Ubuntu's Download button
 const CAM = [
   [0, 960, 540, 1], [1.0, 960, 540, 1], [1.8, 1240, 600, 1.22], [2.7, 1394, 230, 1.75], [9.4, 1394, 236, 1.82], [10.0, 960, 540, 1],
-  [C(4.6), 960, 540, 1], [C(6.6), 1240, 610, 1.3], [C(7.9), 1200, 560, 1.3], [C(8.8), 960, 500, 1.6], [C(11.6), 960, 500, 1.6],
-  [C(12.8), 960, 560, 1.48], [C(17.4), 960, 560, 1.48], [C(19.9), 960, 520, 1.5], [C(21.2), 960, 540, 1], [E(21.2), 960, 540, 1],
-  [E(22.6), 760, 470, 1.22], [E(23.8), 1000, 330, 1.35], [E(25.0), 960, 470, 1.6], [E(30.6), 960, 470, 1.6], [E(31.8), 960, 540, 1], [E(37.4), 960, 540, 1.05],
+  [C(4.6), 960, 540, 1], [C(6.6), 1240, 610, 1.3], [C(7.9), 1200, 560, 1.3], [C(8.8), 1320, 742, 1.6], [C(20.6), 1320, 742, 1.6], [C(21.2), 960, 540, 1], [E(21.2), 960, 540, 1],
+  [E(22.6), 760, 470, 1.22], [E(23.8), 1000, 330, 1.35], [E(25.0), 1258, 707, 1.45], [E(30.6), 1258, 707, 1.45], [E(31.8), 960, 540, 1], [E(37.4), 960, 540, 1.05],
 ];
 // Cursor waypoints: [t, x, y] or [t, frame, selector].
 const CURSOR = [
   [0.5, 1560, 900], [1.55, ...BTN], [C(4.9), 1500, 880], [C(6.9), ...BTN], [C(8.9), ...BTN], [C(10.05), W1, "#c-start"],
-  [C(11.1), W1, "#c-start"], [C(12.15), W1, "[data-a=details]"], [E(21.3), W1, "[data-a=details]"], [E(22.6), 700, 470], [E(23.3), 760, 480],
-  [E(24.05), PAGE[0] + 920, PAGE[1] + 97], [E(25.4), PAGE[0] + 920, PAGE[1] + 97], [E(26.4), W2, "#c-start"],
+  [C(11.1), W1, "#c-start"], [C(12.15), W1, "[data-a=details]"], [C(13.4), 1400, 930], [E(21.3), 1400, 930], [E(22.6), 700, 470], [E(23.3), 760, 480],
+  [E(24.05), PAGE[0] + 920, PAGE[1] + 97], [E(25.4), PAGE[0] + 920, PAGE[1] + 97], [E(26.4), W2, "#c-start"], [E(26.8), W2, "#c-start"], [E(27.8), 1400, 900],
 ];
 // Clicks: time, and what the click does in the real UI.
 const ACTIONS = [
   [1.7, () => {}],
   [C(7.05), () => {}],
-  [C(10.2), () => doc(W1).querySelector("#c-start").click()],
-  [C(12.3), () => doc(W1).querySelector("[data-a=details]").click()],
+  [C(10.2), () => click(W1, "#c-start")],
+  [C(12.3), () => click(W1, "[data-a=details]")],
   [E(24.2), () => {}],
-  [E(26.55), () => doc(W2).querySelector("#c-start").click()],
+  [E(26.55), () => click(W2, "#c-start")],
 ];
 const CAPTIONS = [
   [2.5, 6.0, "Your browser downloads on a single connection."],
@@ -287,9 +294,14 @@ function cursorAt(t) {
 
 let id1 = null, id2 = null, lastT = -1, done = 0, appTick = 0;
 const GB = 1024 ** 3, MB = 1024 ** 2;
+// The cards time the download themselves, so their clocks follow the story:
+// 3 min 31 s for Ubuntu, 18 s for the video.
+const EPOCH = Date.now();
+let clock1 = 0, clock2 = 0;
 const mins = (s) => `${Math.floor(s / 60)} min ${String(Math.floor(s % 60)).padStart(2, "0")} s`;
 
 function feed(t) {
+  clock1 = prog(t, C(10.2), C(19.9)) * 212000; clock2 = prog(t, E(26.55), E(30.0)) * 18000;
   if (id1 != null) {
     const S = 5.9 * GB, complete = t >= C(19.9);
     const p1 = lerp(0, .3, smooth(prog(t, C(10.4), C(17.6)))), frac = complete ? 1 : lerp(p1, 1, inOut(prog(t, C(17.6), C(19.9))));
@@ -297,15 +309,16 @@ function feed(t) {
     const speed = complete ? 0 : (1.4 + 27.6 * ramp + Math.sin(t * 5.3) * .6 * ramp + Math.sin(t * 2.1) * .3) * MB;
     const f = simAt(frac);
     win(W1).__video.set(id1, complete
-      ? { status: "completed", downloaded: S, size: S, speed: 0, connections: 0, completedAt: Date.now(), segments: [] }
+      ? { status: "completed", downloaded: S, size: S, speed: 0, connections: 0, completedAt: Date.now(), segments: [], remaining: [] }
       : { status: "downloading", size: S, downloaded: Math.round(frac * S), speed, connections: t < C(10.6) ? 0 : f.segs.filter(([, p, e]) => p < e).length,
-          segments: f.segs.map(([s, p, e]) => [Math.round(s * S), Math.round(p * S), Math.round(e * S)]) });
+          segments: f.segs.map(([s, p, e]) => [Math.round(s * S), Math.round(p * S), Math.round(e * S)]),
+          remaining: f.segs.filter(([, p, e]) => p < e).map(([, p, e]) => [Math.round(p * S), Math.round(e * S)]) });
   }
   if (id2 != null) {
     const S = 412 * MB, merging = t >= E(29.3) && t < E(30.0), complete = t >= E(30.0);
     const f = merging || complete ? 1 : cubic(prog(t, E(26.8), E(29.3)));
     win(W2).__video.set(id2, {
-      format: "bv*[height=1080]+ba/b[height=1080]/bv*[height<=1080]+ba/b", size: S, downloaded: Math.round(f * S), connections: merging || complete ? 0 : 1,
+      format: "bv*[height=1080]+ba/b[height=1080]/bv*[height<=1080]+ba/b", size: S, downloaded: Math.round(f * S), remaining: [], connections: merging || complete ? 0 : 1,
       speed: merging || complete ? 0 : (23.8 + Math.sin(t * 4.7) * 1.4) * MB, note: merging ? "Merging video and audio" : null,
       status: complete ? "completed" : "downloading", completedAt: complete ? Date.now() : null,
     });
@@ -382,10 +395,26 @@ function frame(t) {
   const rq = near ? prog(t, near, near + .45) : 1;
   css($("ring"), { left: `${mx + 1}px`, top: `${my + 1}px`, opacity: near ? (1 - rq) * cVis : 0, transform: `scale(${.35 + cubic(rq) * .9})` });
 
+  // Captions stay clear of the card while it is up.
   const cap = CAPTIONS.find(([a, b]) => t >= a && t < b);
-  if (cap) { $("cap").textContent = cap[2]; show($("cap"), t, cap[0], cap[1], { y: 26, x: "translateX(-50%)" }); }
+  if (cap) { $("cap").textContent = cap[2]; $("cap").style.left = cap[0] > C(8) && cap[0] < E(31) ? "33%" : "50%"; show($("cap"), t, cap[0], cap[1], { y: 26, x: "translateX(-50%)" }); }
   else css($("cap"), { opacity: 0, visibility: "hidden" });
   show($("ff"), t, C(17.7), C(19.9), { y: -14, x: "translateX(-50%)" });
+}
+
+// The cards' own animations run on the film's clock, not on how long a frame
+// takes to draw: each is stopped when it starts and moved along by hand.
+const running = new Map();
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
+function animate(t) {
+  for (const f of [W1, W2]) for (const a of doc(f).getAnimations()) {
+    // The bars get a new length every frame, so they are always in place already.
+    if (a.transitionProperty === "transform") { a.finish(); continue; }
+    if (!running.has(a)) { a.pause(); running.set(a, t); }
+    if (a.playState === "finished") continue; // still listed while it holds its last frame
+    const at = (t - running.get(a)) * 1000, end = a.effect.getComputedTiming().endTime;
+    if (at >= end) a.finish(); else a.currentTime = at;
+  }
 }
 
 // The film clicks real UI, so it plays forward: each step fires the clicks
@@ -407,6 +436,9 @@ window.seek = async (t) => {
   feed(t);
   await new Promise((r) => setTimeout(r, 0));
   frame(t);
+  // Twice: a card that changed size starts to glide one frame later.
+  await nextFrame(); animate(t);
+  await nextFrame(); animate(t);
   lastT = t;
 };
 </script>

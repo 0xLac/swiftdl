@@ -16,7 +16,7 @@ The free, open-source download manager for Windows, macOS and Linux.
 
 <br />
 
-<img src="docs/assets/demo.gif" width="900" alt="Clicking Download on the Ubuntu website opens SwiftDL's New download window; after Start, the 5.9 GB file downloads over eight connections at about 29 MB/s" />
+<img src="docs/assets/demo.gif" width="900" alt="Clicking Download on the Ubuntu website opens SwiftDL's New download card in the corner; the 5.9 GB file then downloads over eight connections at about 29 MB/s and finishes in three and a half minutes" />
 
 <sub>▶&nbsp; <a href="https://github.com/harshsinghsv/swiftdl/releases/download/v0.2.1/swiftdl-launch.mp4"><b>Watch the one-minute launch video</b></a></sub>
 
@@ -49,11 +49,11 @@ It's light, too: the Windows installer is under 6 MB. The engine is written in R
 
 Click a download in your browser and SwiftDL takes it from there, with your cookies, so downloads behind a login still work. On video sites, the **Download video** button on the player lets you pick a quality, from 4K and HDR down to audio only:
 
-<p align="center"><img src="docs/assets/youtube.gif" width="820" alt="On a YouTube video, SwiftDL's Download video button opens a window with the quality set to 1080p60; the 412 MB video downloads and merges" /></p>
+<p align="center"><img src="docs/assets/youtube.gif" width="820" alt="On a YouTube video, SwiftDL's Download video button opens a card with the quality set to 1080p60; the 412 MB video downloads and merges" /></p>
 
 Everything lands in one place: live speed, every connection, queue, pause and resume.
 
-<p align="center"><img src="docs/assets/app-dark.png" width="1000" alt="SwiftDL main window: downloads grouped by status, with live speed, connections and a detail panel" /></p>
+<p align="center"><img src="docs/assets/app-dark.png" width="1000" alt="SwiftDL main window: tabs along the top, downloads grouped by status, and one opened to show its connections, speed graph and details" /></p>
 
 ## Download
 
@@ -82,24 +82,24 @@ who published the file, so get both files from the official release.
 <tr>
 <td width="50%" valign="top">
 
-### A window for every download
+### A card for every download
 
-When your browser hands over a file, a small window asks where to save it. Press **Start** and the same window shows live progress, each connection's position and speed, and finally a **Download complete** summary with **Open** and **Show in folder**.
+When your browser hands over a file, a small card in the corner of the screen asks where to save it. Press **Download** and the same card shows live progress for each connection, and finally a **Download complete** summary with the time, the average speed, **Open** and **Show in folder**.
 
 </td>
 <td width="50%" valign="top">
-<img src="docs/assets/window-progress.png" alt="Download window with live progress and the per-connection view" />
+<img src="docs/assets/window-progress.png" alt="Download card with live progress and the details of each connection" />
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<img src="docs/assets/window-new.png" alt="New download window with the file's address, size, category and save location" />
+<img src="docs/assets/window-new.png" alt="New download card with the file's name, size, save location, type, mirrors, SHA-256 and address" />
 </td>
 <td width="50%" valign="top">
 
 ### Know what you're getting first
 
-SwiftDL checks the file before downloading: its real name, size, type and whether the server can resume it. Pick a category and folder, or **Download later** to queue it.
+SwiftDL checks the file before downloading: its real name, size, type and whether the server can resume it. Pick a folder and type, or **Download later** to queue it.
 
 </td>
 </tr>
@@ -115,7 +115,7 @@ SwiftDL checks the file before downloading: its real name, size, type and whethe
 
 </td>
 <td width="50%" valign="top">
-<img src="docs/assets/window-complete.png" alt="Download complete window with Open and Show in folder" />
+<img src="docs/assets/window-complete.png" alt="Download complete card: 5.90 GB in 3 minutes 31 seconds, with Open and Show in folder" />
 </td>
 </tr>
 </table>
