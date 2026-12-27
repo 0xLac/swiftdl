@@ -6,6 +6,7 @@
 //   node readme.mjs cards      the download card
 //   node readme.mjs demo       demo.gif, a stretch of the launch film
 //   node readme.mjs youtube    youtube.gif, likewise
+//   node readme.mjs store      the Firefox Add-ons listing (docs/store/firefox)
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync } from "node:fs";
@@ -39,8 +40,8 @@ const neutral = (page) => page.evaluate(() => {
   for (let n; (n = walk.nextNode()); ) if (n.data.includes("Users\\Harsh")) n.data = n.data.replace("Users\\Harsh", "Users\\you");
 });
 
-async function app(theme) {
-  const page = await open("index.html?video&uptodate", theme, { width: 1320, deviceScaleFactor: 2 });
+/** The main window, busy, with its first download opened. */
+async function showcase(page) {
   await page.evaluate(async () => {
     for (let i = 0; i < 40; i++) { window.__video.step(); await new Promise((r) => setTimeout(r, 0)); }
     document.querySelector(".item .hit").click();
@@ -50,6 +51,11 @@ async function app(theme) {
   await wait(700);
   await page.evaluate(() => document.activeElement.blur());
   await neutral(page);
+}
+
+async function app(theme) {
+  const page = await open("index.html?video&uptodate", theme, { width: 1320, deviceScaleFactor: 2 });
+  await showcase(page);
   await page.screenshot({ path: join(assets, `app-${theme}.png`) });
   if (theme === "dark") {
     await page.evaluate(() => document.getElementById("btn-palette").click());
@@ -114,6 +120,28 @@ if (wants("cards")) {
   await card("window-progress", "id=1", "dark", details);
   await card("window-progress-light", "id=2", "light", steps(8));
   await card("window-complete", "confirm=1", "dark", finish);
+}
+if (wants("store")) {
+  const store = join(here, "../docs/store/firefox");
+  const page = await open("index.html?video&uptodate", "light", { width: 1280, height: 800 });
+  await showcase(page);
+  await page.screenshot({ path: join(store, "4-app.png") });
+  await page.close();
+  // Stills from the film: its right side, where the card is.
+  const film = await browser.newPage();
+  await film.setViewport({ width: 1920, height: 1080, deviceScaleFactor: 1280 / 1728 });
+  await film.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
+  await film.goto(`${origin}/video/launch.html`, { waitUntil: "networkidle0" });
+  await film.evaluate(() => window.ready);
+  for (const [t, name] of [[25.5, "1-download-window"], [40.2, "3-youtube"]]) {
+    // Play up to the moment, so the card's own animations have finished.
+    for (let at = t - 1.5; at <= t + 0.001; at += 0.05) {
+      await film.evaluate((t) => window.seek(t), at);
+      await wait(20);
+    }
+    await film.screenshot({ path: join(store, `${name}.png`), clip: { x: 192, y: 0, width: 1728, height: 1080 } });
+  }
+  await film.close();
 }
 if (wants("demo")) await gif("demo", 16.2, 29.85, { fps: 20, pace: 1.6, width: 900, hold: 2 });
 if (wants("youtube")) await gif("youtube", 38.2, 44.85, { fps: 16, pace: 1.4, width: 820, hold: 1.6 });
