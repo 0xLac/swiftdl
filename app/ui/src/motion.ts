@@ -31,17 +31,6 @@ export function glide(box: HTMLElement) {
 }
 
 type Box = { left: number; top: number; width: number; height: number };
-const app = () => document.querySelector<HTMLElement>(".app");
-/** Where an element will be once the page behind a dialog is back at full size. */
-function restingBox(el: HTMLElement): Box {
-  const a = app();
-  if (!a?.contains(el)) return el.getBoundingClientRect();
-  const was = a.style.cssText;
-  a.style.transition = "none"; a.style.transform = "none";
-  const { left, top, width, height } = el.getBoundingClientRect();
-  a.style.cssText = was;
-  return { left, top, width, height };
-}
 const onScreen = (b: Box) => b.width > 0 && b.height > 0 && b.top < innerHeight && b.top + b.height > 0;
 
 const origin = new WeakMap<HTMLDialogElement, HTMLElement>();
@@ -61,10 +50,10 @@ function hold(dlg: HTMLDialogElement, size: Box) {
 export function enter(dlg: HTMLDialogElement, from?: HTMLElement | null) {
   if (dlg.open) return;
   const start = from?.getBoundingClientRect();
+  // Growing out of a button is its whole entrance: without this, the plain one
+  // shifts the place measured below, then plays again at the end.
+  dlg.classList.toggle("grown", !!from && !!start && onScreen(start));
   dlg.showModal();
-  app()?.classList.add("back");
-  // However it closes, the page comes back once no window is left.
-  dlg.addEventListener("close", () => { if (!document.querySelector("dialog[open]")) app()?.classList.remove("back"); }, { once: true });
   origin.delete(dlg);
   if (!from || !start || !onScreen(start)) return;
   origin.set(dlg, from);
@@ -82,11 +71,7 @@ export const settled = (dlg: HTMLDialogElement): Promise<void> => opening.get(dl
 export async function leave(dlg: HTMLDialogElement, into?: HTMLElement | null) {
   if (!dlg.open || leaving.has(dlg)) return;
   const goal = into || origin.get(dlg);
-  const end = goal && restingBox(goal);
-  // A dialog opened from another one (Settings) leaves the page as it is.
-  const a = app(), last = document.querySelectorAll("dialog[open]").length < 2;
-  if (last) a?.classList.remove("back");
-  if (last && goal && !calm()) a?.animate([{ transform: "scale(.985)" }, { transform: "none" }], { duration: TIME, easing: EASE });
+  const end = goal?.getBoundingClientRect();
   if (calm()) return dlg.close();
   leaving.add(dlg);
   dlg.classList.add("out");

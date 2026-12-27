@@ -59,9 +59,15 @@ kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; b
 ::-webkit-scrollbar-track { background: transparent; }
 
 /* ============ Shell ============ */
-.app { height: 100vh; padding: 8px; transition: transform var(--t) var(--spring); }
-.app.back { transform: scale(.985); }
-.main { position: relative; height: 100%; display: flex; flex-direction: column; min-width: 0; border-radius: 14px; background: var(--panel); box-shadow: var(--shadow-card); overflow: hidden; }
+/* Edge to edge: the window itself has the rounded corners. */
+.app { height: 100vh; }
+/* Linux has no rounding of its own, so the page draws it, and a fine edge. */
+:root[data-corners] { --win-r: 12px; }
+:root[data-corners].full { --win-r: 0px; }
+:root[data-corners], :root[data-corners] body { background: transparent; }
+:root[data-corners] :is(.main, .drop), :root[data-corners] .modal::backdrop { border-radius: var(--win-r); }
+:root[data-corners]:not(.full) .app::after { content: ""; position: fixed; inset: 0; z-index: 90; border-radius: var(--win-r); box-shadow: inset 0 0 0 1px var(--border-2); pointer-events: none; }
+.main { position: relative; height: 100%; display: flex; flex-direction: column; min-width: 0; background: var(--panel); overflow: hidden; }
 .header { display: flex; align-items: center; gap: 8px; padding: 14px 12px 10px 20px; flex: none; }
 .header > img { flex: none; margin-right: 4px; }
 .title { flex: 1; min-width: 0; }
@@ -155,7 +161,7 @@ kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; b
 .names > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .names b { font-weight: 550; font-size: 14px; }
 .names small { color: var(--muted); font-size: 12.5px; }
-.item.error .names small, .item.missing .names small { color: var(--red); }
+.item.missing .names small { color: var(--red); }
 .item.paused .names small { color: var(--amber); }
 .end { text-align: right; color: var(--muted); font-size: 12.5px; white-space: nowrap; pointer-events: none; }
 .end b { display: block; color: var(--text); font-weight: 550; font-size: 13.5px; }
@@ -169,7 +175,23 @@ kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; b
 .strip i::before { content: ""; display: block; height: 100%; background: var(--accent); transform: scaleX(var(--p, 0)); transform-origin: left; transition: transform .5s linear; }
 .paused .strip i::before { background: var(--amber-bar); }
 .error .strip i::before { background: var(--red); }
-.completed .strip, .queued .strip { display: none; }
+.completed .strip, .queued .strip, .error .strip { display: none; }
+
+/* Nothing is moving in these, so they step back: one quiet line for a finished
+   file, and a failed one says what happened without a red bar. */
+.error .tile { --c: var(--red) !important; }
+.error .names small::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 7px 2px 1px; border-radius: 3px; background: var(--red); }
+.completed .top { min-height: 44px; padding: 5px 10px; }
+.item.completed:not(.open) { contain-intrinsic-size: auto 44px; }
+.completed .tile { width: 32px; height: 32px; margin: 0 2px; border-radius: 9px; }
+.completed .tile svg.ic { width: 16px; height: 16px; }
+.completed:not(.missing) .names small { display: none; }
+.completed .names b { font-weight: 500; }
+.completed .end { display: flex; }
+.completed .end b { width: 74px; font-weight: 450; font-size: 12.5px; color: var(--muted); }
+.completed .end span { width: 84px; }
+.completed .act { opacity: .55; }
+.item:hover .act, .act:focus-visible { opacity: 1; }
 .open .strip { height: 22px; margin: 4px 12px 12px; }
 .indet .strip i::before { width: 30%; transform: none; animation: indet 1.3s ease-in-out infinite; }
 .more { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows var(--t) var(--spring), opacity .2s, visibility .3s; }
@@ -246,7 +268,7 @@ kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; b
 
 /* ============ Dialogs ============ */
 .modal { padding: 0; border: 0; border-radius: 18px; background: var(--elev); color: var(--text); box-shadow: var(--shadow-pop); max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); outline: 0; }
-.modal[open] { animation: pop .22s var(--spring); }
+.modal[open]:not(.grown) { animation: pop .22s var(--spring); }
 @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.985); } }
 .modal::backdrop { background: var(--veil); animation: veil .3s; }
 .modal.out::backdrop { opacity: 0; transition: opacity .28s; }
