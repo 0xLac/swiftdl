@@ -191,8 +191,8 @@ export interface Commands {
   show_main: [void, void];
   /** Opens the main window at one download. */
   show_item: [{ id: number }, void];
-  /** Makes a download's card window as tall as the card needs. */
-  fit_window: [{ height: number }, void];
+  /** Makes a card's window as tall as the card needs. The ratio is devicePixelRatio, which includes Windows' text size. Returns the height the screen has room for. */
+  fit_window: [{ height: number; ratio: number }, number];
   check_update: [void, UpdateInfo | null];
   get_update: [void, UpdateInfo | null];
   set_skipped_update_version: [{ version: string }, void];

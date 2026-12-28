@@ -278,10 +278,11 @@ pub fn show_item(m: Mgr, id: u64) {
     let _ = m.app_handle().emit_to("main", "reveal", id);
 }
 
-/// Makes a download's card window as tall as its card, keeping its bottom edge.
+/// Makes a card's window as tall as its card. `ratio` is the page's own pixel ratio (see `windows::fit`).
+/// Returns how tall the screen is, in the page's pixels.
 #[tauri::command]
-pub fn fit_window(window: tauri::WebviewWindow, height: f64) -> Result<(), String> {
-    crate::windows::fit(&window, height).map_err(|e| e.to_string())
+pub fn fit_window(window: tauri::WebviewWindow, height: f64, ratio: f64) -> Result<f64, String> {
+    crate::windows::fit(&window, height, ratio).map_err(|e| e.to_string())
 }
 
 #[tauri::command]

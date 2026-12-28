@@ -33,6 +33,9 @@ let sent = 0;
 // and sit half the delta away from where it belongs on screen, so hold it at
 // its old position with a matching translateY and let go once the viewport
 // agrees with the new window.
+// The height the screen has room for, as fit_window last said. The page's own
+// screen.availHeight leaves out Windows' text size.
+let room = Infinity;
 async function fitWindow(height: number): Promise<void> {
   const delta = sent ? height - sent : 0;
   sent = height;
@@ -42,7 +45,8 @@ async function fitWindow(height: number): Promise<void> {
   const shift = delta / 2;
   let held = "";
   try {
-    await invoke("fit_window", { height: height + MARGIN });
+    room = await invoke("fit_window", { height: height + MARGIN, ratio: devicePixelRatio });
+    if (height > Math.max(208, room - 2 * MARGIN)) setTimeout(fit);
     if (!shift || Math.abs(window.innerHeight - expected) <= 2) return;
     held = `translateY(${shift}px)`;
     root.style.transform = held;
@@ -79,7 +83,7 @@ async function fitWindow(height: number): Promise<void> {
 }
 async function fit() {
   const screenHeight = screen?.availHeight > 0 ? screen.availHeight : 812;
-  const max = Math.max(208, Math.min(748, screenHeight - 2 * MARGIN));
+  const max = Math.max(208, Math.min(748, Math.min(screenHeight, room) - 2 * MARGIN));
   view.style.maxHeight = `${max}px`;
   const height = view.offsetHeight;
   if (!height || height === shown) return;

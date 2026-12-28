@@ -76,6 +76,24 @@ fn grow_up(top: i32, old_height: u32, height: u32, top_limit: i32) -> (i32, u32)
     (new_top.max(top_limit.min(top)), height)
 }
 
+/// How many screen pixels one of the page's pixels takes. On Windows the page
+/// knows best: "Text size" in the accessibility settings enlarges everything
+/// in it on top of the screen's `scale`, and a window sized by the screen
+/// alone would cut the card off (#95).
+fn page_scale(scale: f64, ratio: f64) -> f64 {
+    if cfg!(windows) && ratio.is_finite() && (0.5..=16.0).contains(&ratio) { ratio } else { scale }
+}
+
+/// The left edge of a window that becomes `width` wide around its middle,
+/// within the screen (`limits`: its left and right). One that was already
+/// partly off the screen isn't pulled back in.
+fn widen_around_middle(left: i32, old_width: u32, width: u32, limits: (i32, i32)) -> i32 {
+    if width == old_width {
+        return left;
+    }
+    resize_around_middle(left, old_width, width, limits)
+}
+
 fn is_download_card(label: &str) -> bool {
     label.starts_with("dl-") || label.starts_with("new-")
 }
@@ -92,23 +110,31 @@ fn current_monitor(app: &AppHandle) -> Option<Monitor> {
         .or_else(|| app.primary_monitor().ok().flatten())
 }
 
-/// Makes a card's window `height` tall (logical pixels). Download cards grow
+/// Makes a card's window `height` tall and as wide as a card, both in the
+/// page's pixels, of which each is `ratio` screen pixels. Download cards grow
 /// around their middle; the update card sits in the bottom-right corner and
-/// grows upwards from there, its bottom edge staying put.
-pub fn fit(w: &WebviewWindow, height: f64) -> tauri::Result<()> {
+/// grows upwards from there, its bottom and right edges staying put.
+/// Returns the height the screen has room for, in the page's pixels.
+pub fn fit(w: &WebviewWindow, height: f64, ratio: f64) -> tauri::Result<f64> {
     if !is_download_card(w.label()) && !is_update_card(w.label()) {
-        return Ok(());
+        return Ok(f64::MAX);
     }
     let (scale, pos, size) = (w.scale_factor()?, w.outer_position()?, w.outer_size()?);
+    let scale = page_scale(scale, ratio);
     let height = (height.clamp(120.0, 1200.0) * scale).round() as u32;
-    let limits = w.current_monitor()?.map_or((i32::MIN, i32::MAX), |m| {
+    let width = (WINDOW_WIDTH * scale).round() as u32;
+    let (limits, sides) = w.current_monitor()?.map_or(((i32::MIN, i32::MAX), (i32::MIN, i32::MAX)), |m| {
         let area = m.work_area();
-        (area.position.y, area.position.y + area.size.height as i32)
+        (
+            (area.position.y, area.position.y + area.size.height as i32),
+            (area.position.x, area.position.x + area.size.width as i32),
+        )
     });
-    let (top, height) = if is_update_card(w.label()) {
-        grow_up(pos.y, size.height, height, limits.0)
+    let (left, top, height) = if is_update_card(w.label()) {
+        let (top, height) = grow_up(pos.y, size.height, height, limits.0);
+        (pos.x + size.width as i32 - width as i32, top, height)
     } else {
-        (resize_around_middle(pos.y, size.height, height, limits), height)
+        (widen_around_middle(pos.x, size.width, width, sides), resize_around_middle(pos.y, size.height, height, limits), height)
     };
     // In one step on Windows, so the card is never seen jumping.
     #[cfg(windows)]
@@ -122,15 +148,15 @@ pub fn fit(w: &WebviewWindow, height: f64) -> tauri::Result<()> {
         const SWP_NOACTIVATE: u32 = 0x0010;
         let hwnd = w.hwnd()?;
         unsafe {
-            SetWindowPos(hwnd.0, std::ptr::null_mut(), pos.x, top, size.width as i32, height as i32, SWP_NOZORDER | SWP_NOACTIVATE);
+            SetWindowPos(hwnd.0, std::ptr::null_mut(), left, top, width as i32, height as i32, SWP_NOZORDER | SWP_NOACTIVATE);
         }
     }
     #[cfg(not(windows))]
     {
-        w.set_size(PhysicalSize::new(size.width, height))?;
-        w.set_position(PhysicalPosition::new(pos.x, top))?;
+        w.set_size(PhysicalSize::new(width, height))?;
+        w.set_position(PhysicalPosition::new(left, top))?;
     }
-    Ok(())
+    Ok(f64::from(limits.1.saturating_sub(limits.0)) / scale)
 }
 
 /// Puts a window in front of whatever the user is doing, like IDM's dialogs.
@@ -313,6 +339,23 @@ mod tests {
         assert_eq!(grow_up(740, 300, 560, 0), (480, 560));
         // Near the top it keeps that edge and grows down at full height.
         assert_eq!(grow_up(20, 300, 560, 0), (0, 560));
+    }
+
+    #[test]
+    fn a_card_follows_the_page_when_windows_enlarges_text() {
+        // Text at 120% on a screen at 125%: the page's pixels are 1.5 wide.
+        let expected = if cfg!(windows) { 1.5 } else { 1.25 };
+        assert_eq!(page_scale(1.25, 1.5), expected);
+        // A ratio that makes no sense leaves the screen's own.
+        for bad in [0.0, -1.0, f64::NAN, f64::INFINITY, 400.0] {
+            assert_eq!(page_scale(1.25, bad), 1.25);
+        }
+        // It widens around its middle, stays put at the same width, and
+        // stays on the screen.
+        assert_eq!(widen_around_middle(690, 540, 648, (0, 1920)), 636);
+        assert_eq!(widen_around_middle(-30, 540, 540, (0, 1920)), -30);
+        assert_eq!(widen_around_middle(10, 540, 648, (0, 1920)), 0);
+        assert_eq!(widen_around_middle(1370, 540, 648, (0, 1920)), 1272);
     }
 
     #[test]

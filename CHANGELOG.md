@@ -29,6 +29,7 @@ uses [Semantic Versioning](https://semver.org/).
 - In streams picked with the browser extension, a piece that takes much longer than the others is asked for a second time, and whichever arrives first counts.
 
 ### Fixed
+- The download window is no longer cut off at the bottom when **Text size** in the Windows accessibility settings is above 100% (#95).
 - Mirrors on other sites no longer receive the original site's cookies and login.
 - A server that allows fewer connections than SwiftDL opens no longer makes the whole download fail. It goes on over the connections the server allows, and the others wait as long as the server asks.
 - The speed limit now covers videos, streams and torrents too. It only slowed down ordinary files before.
