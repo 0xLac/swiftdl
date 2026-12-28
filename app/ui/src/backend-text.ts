@@ -7,6 +7,8 @@ export const BACKEND = [
   "Getting {tool}", "Unpacking {tool}", "Updating {tool}", "Clearing yt-dlp cache",
   "Starting", "Retrying", "Finishing", "Getting video details", "Joining video and audio", "Merging video and audio",
   "Checking the file", "Finding peers", "Checking existing pieces", "Downloading from {n} peers", "{n} seeding",
+  "A file with that name already exists", "That name can't be used", "Only finished downloads can be renamed",
+  "The file is no longer at its saved location", "Couldn't rename the file: {error}", "Download not found",
   // Links
   "Only web, ftp and magnet links and .torrent files are supported", "File name is empty", "That isn't a web link",
   "That's a large file, not a web page", "This link opens a web page, not a file. The site may need you to sign in or confirm first.",

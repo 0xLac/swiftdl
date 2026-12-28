@@ -254,6 +254,11 @@ pub fn get_item(m: Mgr, id: u64) -> Option<Item> {
     m.item(id)
 }
 
+#[tauri::command]
+pub fn rename_download(m: Mgr, id: u64, filename: String) -> Result<Item, String> {
+    m.rename_download(id, &filename)
+}
+
 /// The browser download a "New download" window was opened for.
 #[tauri::command]
 pub fn confirm_info(m: Mgr, token: u64) -> Option<Incoming> {

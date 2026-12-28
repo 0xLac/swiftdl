@@ -186,6 +186,7 @@ export interface Commands {
   integration_status: [void, IntegrationStatus];
   open_store: [Browser, void];
   get_item: [{ id: number }, Item | null];
+  rename_download: [{ id: number; filename: string }, Item];
   confirm_info: [{ token: number }, Incoming | null];
   forget_confirm: [{ token: number }, void];
   show_main: [void, void];

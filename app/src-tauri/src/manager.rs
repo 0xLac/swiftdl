@@ -589,6 +589,42 @@ impl DownloadManager {
         self.inner.lock().unwrap().items.iter().find(|i| i.id == id).cloned()
     }
 
+    /// Renames a finished download's file on disk and in the list.
+    pub fn rename_download(self: &Arc<Self>, id: u64, filename: &str) -> Result<Item, String> {
+        // category_of needs the settings, read before taking the lock below.
+        let name = filename.trim().to_string();
+        let category = self.settings().category_of(&name);
+        let updated = {
+            let mut g = self.inner.lock().unwrap();
+            let Some(at) = g.items.iter().position(|i| i.id == id) else {
+                return Err("Download not found".into());
+            };
+            if g.items[at].status != Status::Completed {
+                return Err("Only finished downloads can be renamed".into());
+            }
+            let old_path = g.items[at].path.clone();
+            let target_path = rename_target(&old_path, &name)?;
+            // Another download may hold the name in the list while its
+            // file is only `<name>.part` on disk; refuse to take it.
+            if path_taken_by_other(&g.items, id, &target_path) {
+                return Err("A file with that name already exists".into());
+            }
+            let target = rename_saved_file(&old_path, &name)?;
+            let item = &mut g.items[at];
+            item.filename = target
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_else(|| name.clone());
+            item.path = target;
+            item.category = category;
+            item.clone()
+        };
+        self.changed();
+        self.save();
+        let _ = self.app.emit("downloads", self.snapshot());
+        Ok(updated)
+    }
+
     /// Returns ids (from given list) whose completed file still exists on disk.
     pub fn files_exists(&self, ids: &[u64]) -> Vec<u64> {
         if ids.is_empty() {
@@ -1551,6 +1587,70 @@ enum Kind {
     Torrent(Vec<usize>),
 }
 
+/// The path a rename to `name` would land on: the same folder, the new
+/// name. Refuses a name that is empty or can't be a file name.
+fn rename_target(old_path: &Path, name: &str) -> Result<PathBuf, String> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err("File name is empty".into());
+    }
+    if name == "."
+        || name == ".."
+        || name.ends_with('.')
+        || name
+            .chars()
+            .any(|c| c == '/' || c == '\\' || c.is_control() || "<>:\"|?*".contains(c))
+    {
+        return Err("That name can't be used".into());
+    }
+    let Some(parent) = old_path.parent() else {
+        return Err("The file is no longer at its saved location".into());
+    };
+    Ok(parent.join(name))
+}
+
+/// Whether any other download in the list already has `target` as its
+/// path, whatever its status. An unfinished download's file is only on
+/// disk as `<name>.part`, so a check of the filesystem alone would miss
+/// it — and renaming onto its name would let it overwrite the renamed
+/// file when it finishes, or lose its saved progress if the renamed
+/// download is later removed. Case is ignored, like Windows and macOS
+/// file systems treat it.
+fn path_taken_by_other(items: &[Item], id: u64, target: &Path) -> bool {
+    let target = target.to_string_lossy().to_lowercase();
+    items
+        .iter()
+        .any(|item| item.id != id && item.path.to_string_lossy().to_lowercase() == target)
+}
+
+/// Renames a downloaded file in place to a new name in the same folder.
+/// Pure of any app state, so it can be tested on its own. Refuses a name
+/// that is empty or can't be a file name, a file that has gone, and a name
+/// another file already has (the rename would silently overwrite it).
+fn rename_saved_file(old_path: &Path, name: &str) -> Result<PathBuf, String> {
+    let target = rename_target(old_path, name)?;
+    if !old_path.exists() {
+        return Err("The file is no longer at its saved location".into());
+    }
+    if target == old_path {
+        return Ok(old_path.to_path_buf());
+    }
+    if target.exists() {
+        // The same file under a different case (a case-only rename on a
+        // case-insensitive file system) is fine; anything else would be
+        // overwritten, so refuse it.
+        let same = matches!(
+            (std::fs::canonicalize(&target), std::fs::canonicalize(old_path)),
+            (Ok(a), Ok(b)) if a == b
+        );
+        if !same {
+            return Err("A file with that name already exists".into());
+        }
+    }
+    std::fs::rename(old_path, &target).map_err(|e| format!("Couldn't rename the file: {e}"))?;
+    Ok(target)
+}
+
 pub fn to_header_map(headers: &[(String, String)]) -> HeaderMap {
     let mut map = HeaderMap::new();
     for (k, v) in headers {
@@ -1949,5 +2049,187 @@ mod files_exists_tests {
         assert!(!DownloadManager::should_open_progress_window(1, 5, 0));
         assert!(!DownloadManager::should_open_progress_window(1, 0, 1));
         assert!(!DownloadManager::should_open_progress_window(0, 0, 0));
+    }
+}
+
+#[cfg(test)]
+mod rename_saved_file_tests {
+    use super::{Item, Status, path_taken_by_other, rename_saved_file};
+    use std::path::PathBuf;
+
+    fn scratch(name: &str) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("swiftdl-rename-test-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn renames_a_file_and_keeps_its_contents() {
+        let dir = scratch("file");
+        let old = dir.join("old.txt");
+        std::fs::write(&old, b"contents").unwrap();
+        let new = rename_saved_file(&old, "new.txt").unwrap();
+        assert_eq!(new, dir.join("new.txt"));
+        assert!(!old.exists());
+        assert_eq!(std::fs::read(&new).unwrap(), b"contents");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn renames_a_directory_too() {
+        let dir = scratch("dir");
+        let old = dir.join("folder");
+        std::fs::create_dir(&old).unwrap();
+        std::fs::write(old.join("inside.txt"), b"x").unwrap();
+        let new = rename_saved_file(&old, "renamed").unwrap();
+        assert!(!old.exists());
+        assert!(new.join("inside.txt").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn same_name_is_a_noop() {
+        let dir = scratch("noop");
+        let old = dir.join("same.txt");
+        std::fs::write(&old, b"x").unwrap();
+        assert_eq!(rename_saved_file(&old, "same.txt").unwrap(), old);
+        assert_eq!(std::fs::read(&old).unwrap(), b"x");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn rejects_names_that_cant_be_a_file() {
+        let dir = scratch("names");
+        let old = dir.join("keep.txt");
+        std::fs::write(&old, b"x").unwrap();
+        assert_eq!(
+            rename_saved_file(&old, ""),
+            Err("File name is empty".into())
+        );
+        assert_eq!(
+            rename_saved_file(&old, "   "),
+            Err("File name is empty".into())
+        );
+        for name in [
+            ".",
+            "..",
+            "a/b",
+            "a\\b",
+            "trailing.",
+            "bad:name",
+            "bad?x",
+            "bad|x",
+            "bad<x",
+            "bad>x",
+            "bad\"x",
+            "bad*x",
+            "nul\0name",
+        ] {
+            assert_eq!(
+                rename_saved_file(&old, name),
+                Err("That name can't be used".into()),
+                "{name:?}"
+            );
+            assert!(old.exists(), "{name:?} left the file alone");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn refuses_a_missing_file_and_an_existing_name() {
+        let dir = scratch("missing");
+        assert_eq!(
+            rename_saved_file(&dir.join("gone.txt"), "other.txt"),
+            Err("The file is no longer at its saved location".into())
+        );
+        assert_eq!(
+            rename_saved_file(&dir.join("gone.txt"), "gone.txt"),
+            Err("The file is no longer at its saved location".into())
+        );
+        let old = dir.join("old.txt");
+        let taken = dir.join("taken.txt");
+        std::fs::write(&old, b"old").unwrap();
+        std::fs::write(&taken, b"taken").unwrap();
+        assert_eq!(
+            rename_saved_file(&old, "taken.txt"),
+            Err("A file with that name already exists".into())
+        );
+        assert_eq!(std::fs::read(&old).unwrap(), b"old");
+        assert_eq!(std::fs::read(&taken).unwrap(), b"taken");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn make_item(id: u64, path: PathBuf, status: Status) -> Item {
+        Item {
+            id,
+            url: format!("https://example.com/{id}"),
+            filename: path.file_name().unwrap().to_string_lossy().to_string(),
+            path,
+            size: Some(1),
+            downloaded: 1,
+            status,
+            error: None,
+            category: "Other".into(),
+            queue: String::new(),
+            added_at: 0,
+            completed_at: None,
+            resumable: true,
+            headers: vec![],
+            remaining: vec![],
+            segments: vec![],
+            speed: 0.0,
+            connections: 0,
+            format: None,
+            torrent_files: None,
+            note: None,
+            checksum: None,
+            mirrors: vec![],
+            verified: false,
+        }
+    }
+
+    #[test]
+    fn an_unfinished_downloads_name_is_taken() {
+        // The bug this guards: an unfinished download's file is only
+        // `<name>.part` on disk, so a filesystem check alone misses that
+        // its final name is spoken for.
+        let dir = scratch("taken-by-other");
+        let items = vec![
+            make_item(1, dir.join("mine.bin"), Status::Completed),
+            make_item(2, dir.join("film.mp4"), Status::Paused),
+            make_item(3, dir.join("ftpfile.bin"), Status::Downloading),
+            make_item(4, dir.join("waiting.zip"), Status::Queued),
+            make_item(5, dir.join("broken.txt"), Status::Error),
+            make_item(6, dir.join("done.pdf"), Status::Completed),
+        ];
+        for held in [
+            "film.mp4",
+            "ftpfile.bin",
+            "waiting.zip",
+            "broken.txt",
+            "done.pdf",
+        ] {
+            assert!(
+                path_taken_by_other(&items, 1, &dir.join(held)),
+                "{held} is held by another download"
+            );
+        }
+        // Case doesn't matter: `Film.MP4` is the same name on Windows.
+        assert!(path_taken_by_other(&items, 1, &dir.join("Film.MP4")));
+        assert!(path_taken_by_other(&items, 1, &dir.join("FTPFILE.BIN")));
+        assert!(path_taken_by_other(&items, 2, &dir.join("mine.bin")));
+        // A name nobody holds is free.
+        assert!(!path_taken_by_other(
+            &items,
+            1,
+            &dir.join("something-else.bin")
+        ));
+        // ...and so is the item's own name, including a case-only change,
+        // so `beach.mp4` can still be renamed to `Beach.mp4`.
+        assert!(!path_taken_by_other(&items, 1, &dir.join("mine.bin")));
+        assert!(!path_taken_by_other(&items, 1, &dir.join("MINE.BIN")));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
