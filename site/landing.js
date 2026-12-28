@@ -104,6 +104,50 @@
     });
   }
 
+  // New in 0.9: the app's list, with a ring around each icon. A finished one
+  // gets its check, and the three start over once all are done.
+  {
+    const el = $("#ring-list");
+    const rows = [
+      { name: "Big Buck Bunny 60fps 4K.mp4", mb: 412, speed: 38.6, start: .37, icon: "video", color: "#8b5cf6" },
+      { name: "LibreOffice_26.2.4_Win_x86-64.msi", mb: 376, speed: 14.2, start: .62, icon: "app", color: "#3b82f6" },
+      { name: "archlinux-2026.12.01-x86_64.iso", mb: 1460, speed: 48.4, start: .18, icon: "archive", color: "#f59e0b" },
+    ];
+    const ring = '<svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.75"/><circle cx="18" cy="18" r="16.75" pathLength="100"/></svg>';
+    let wob = 0, rest = 0;
+    const draw = (r) => {
+      $("small", r.el).textContent = `${Math.floor(r.share * 100)}% · ${size(r.share * r.mb)} of ${size(r.mb)}`;
+      $(".speed", r.el).textContent = `${(r.speed + Math.sin(wob + r.mb) * .6).toFixed(1)} MB/s`;
+      $(".ring", r.el).style.setProperty("--p", (r.share * 100).toFixed(2));
+    };
+    const count = () => { const n = rows.filter((r) => r.share < 1).length; $("h4", el).innerHTML = n ? `Downloading<span>${n}</span>` : `Completed<span>${rows.length}</span>`; };
+    const begin = (fresh) => {
+      el.innerHTML = `<h4></h4>${rows.map((r) => `<div class="who"><span class="tile" style="--c:${r.color}">${icon(r.icon)}${ring}</span><div><b>${r.name}</b><small></small></div><span class="speed"></span></div>`).join("")}`;
+      rows.forEach((r, i) => { r.el = el.querySelectorAll(".who")[i]; r.share = fresh ? 0 : r.start; draw(r); });
+      count();
+    };
+    const finish = (r) => {
+      const tile = $(".tile", r.el);
+      $(".ring", tile).remove();
+      tile.classList.add("done");
+      tile.insertAdjacentHTML("beforeend", `<em>${icon("check")}</em>`);
+      $("small", r.el).textContent = size(r.mb);
+      $(".speed", r.el).textContent = "Just now";
+      count();
+    };
+    begin();
+    whileSeen(el, (dt) => {
+      if (rest > 0) { rest -= dt; if (rest <= 0) begin(true); return; }
+      wob += .02;
+      for (const r of rows) {
+        if (r.share >= 1) continue;
+        r.share = Math.min(1, r.share + dt * r.speed / r.mb);
+        if (r.share >= 1) finish(r); else draw(r);
+      }
+      if (rows.every((r) => r.share >= 1)) rest = 4;
+    });
+  }
+
   // Resume: the visitor cuts the Wi-Fi. Shows itself once, then waits.
   {
     const el = $("#resume-card"), sw = $("#wifi"), card = makeCard(el, FILES.ubuntu);
