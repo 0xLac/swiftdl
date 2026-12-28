@@ -227,6 +227,17 @@ fn main() {
                     let _ = window.hide();
                 }
             }
+            // A native close of the update card (Alt+F4, the taskbar) is
+            // "Later" too: snooze it so the checker tick doesn't reopen
+            // it a second later. The close itself goes ahead.
+            tauri::WindowEvent::CloseRequested { .. }
+                if window.label() == windows::UPDATE_LABEL =>
+            {
+                window
+                    .app_handle()
+                    .state::<Arc<DownloadManager>>()
+                    .note_update_card_closed();
+            }
             _ => {}
         })
         .build(tauri::generate_context!())
