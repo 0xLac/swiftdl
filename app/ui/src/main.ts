@@ -666,6 +666,64 @@ function remove(items: Item[]) {
   });
 }
 addEventListener("pagehide", () => [...unsaved].forEach((commit) => commit()));
+/** The download being renamed, while its dialog is open. */
+let renameTarget: Item | null = null;
+function canRename(it: Item | null | undefined): it is Item {
+  return !!it && it.status === "completed" && !missingIds.has(it.id);
+}
+function askRename(it: Item) {
+  if (!canRename(it) || $("dlg-rename").open) return;
+  $("menu").hidden = true;
+  renameTarget = it;
+  const input = $("rename-name");
+  input.value = it.filename;
+  const err = $("rename-error");
+  err.hidden = true;
+  err.textContent = "";
+  $("rename-ok").disabled = false;
+  $("dlg-rename").showModal();
+  input.focus({ preventScroll: true });
+  // Keep the extension: select only the part before the last dot, so typing
+  // replaces the name. A dotfile or a name with no extension selects all.
+  const dot = it.filename.lastIndexOf(".");
+  input.setSelectionRange(0, dot > 0 ? dot : it.filename.length);
+}
+$("form-rename").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const it = renameTarget, ok = $("rename-ok");
+  if (!it || ok.disabled) return;
+  const filename = $("rename-name").value.trim();
+  ok.disabled = true;
+  try {
+    const updated = await invoke("rename_download", { id: it.id, filename });
+    const at = state.items.findIndex((i) => i.id === updated.id);
+    if (at >= 0) state.items[at] = updated; else state.items.push(updated);
+    missingIds.delete(updated.id);
+    $("dlg-rename").close();
+    render();
+    void refreshMissing();
+  } catch (error) {
+    const err = $("rename-error");
+    err.hidden = false;
+    put(err, tm(error));
+    $("rename-name").focus({ preventScroll: true });
+  } finally {
+    ok.disabled = false;
+  }
+});
+$("rename-cancel").onclick = () => $("dlg-rename").close();
+$("dlg-rename").addEventListener("close", () => {
+  renameTarget = null;
+  const err = $("rename-error");
+  err.hidden = true;
+  err.textContent = "";
+  $("rename-name").value = "";
+});
+$("rename-name").addEventListener("input", () => {
+  const err = $("rename-error");
+  err.hidden = true;
+  err.textContent = "";
+});
 /** Deleting the files themselves can't be undone, so this asks first. */
 function askDelete(items: Item[]) {
   if (!items.length) return;
@@ -763,6 +821,7 @@ function itemMenu(it: Item, x: number, y: number, above = false) {
   showMenu(x, y, [
     { icon: "open", label: t("Open"), keys: ["Enter"], enabled: it.status === "completed", run: () => act("open", it) },
     { icon: "folder", label: t("Show in folder"), keys: ["O"], run: () => act("folder", it) },
+    ...(canRename(it) ? [{ icon: "pencil", label: t("Rename…"), keys: ["F2"], run: () => askRename(it) } as MenuEntry] : []),
     "-",
     isActive(it) ? { icon: "pause", label: t("Pause"), keys: ["Space"], run: () => pause([it.id]) }
       : { icon: it.status === "error" ? "retry" : "play", label: it.status === "error" ? t("Retry") : t("Resume"), keys: ["Space"], enabled: it.status !== "completed", run: () => resume([it.id]) },
@@ -887,6 +946,7 @@ document.addEventListener("keydown", (e) => {
   else if (k === " ") { e.preventDefault(); toggle(it); }
   else if (k === "Enter" && it) { e.preventDefault(); if (it.status === "completed") act("open", it); else toggle(it); }
   else if (k === "Delete" || k === "Backspace") { e.preventDefault(); const items = chosen(); if (e.shiftKey && items.some((i) => i.status === "completed")) askDelete(items); else remove(items); }
+  else if (k === "F2") { const items = chosen(); if (items.length === 1 && canRename(items[0])) { e.preventDefault(); askRename(items[0]); } }
   else if (k === "o" && it) act("folder", it);
   else if (k === "c" && it) act("copy", it);
   else if (k === "n") { e.preventDefault(); openComposer(); }

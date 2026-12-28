@@ -202,6 +202,22 @@ declare global { interface Window { __video?: unknown } }
     open_store: () => {}, open_extensions_page: () => {}, open_log: () => {},
     show_item: () => {}, fit_window: ({ height }) => { ((window as Window & { __heights?: number[] }).__heights ||= []).push(height); return screen.availHeight; },
     get_item: ({ id }) => JSON.parse(JSON.stringify(items.find((i) => i.id === id) || null)),
+    rename_download: ({ id, filename }) => {
+      const it = items.find((i) => i.id === id);
+      if (!it) throw new Error("Download not found");
+      if (it.status !== "completed") throw new Error("Only finished downloads can be renamed");
+      const name = filename.trim();
+      if (!name) throw new Error("File name is empty");
+      if (name === "." || name === ".." || name.endsWith(".") || /[/\\\u0000-\u001f\u007f<>:"|?*]/.test(name)) throw new Error("That name can't be used");
+      const dir = it.path.slice(0, it.path.length - it.filename.length);
+      const target = `${dir}${name}`;
+      if (target.toLowerCase() !== it.path.toLowerCase() && items.some((i) => i.id !== id && i.path.toLowerCase() === target.toLowerCase())) throw new Error("A file with that name already exists");
+      it.filename = name;
+      it.path = target;
+      it.category = catFor(name);
+      emit("downloads", clone());
+      return JSON.parse(JSON.stringify(it));
+    },
     confirm_info: () => (location.search.includes("torrent") ? { url: "magnet:?xt=urn:btih:dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c&dn=Blender+Open+Movies", filename: "" } : VIDEO && !location.search.includes("yt") ? { url: "https://releases.ubuntu.com/26.04.1/ubuntu-26.04.1-desktop-amd64.iso", filename: "", referrer: "https://ubuntu.com/download/desktop" } : location.search.includes("yt") ? { url: "https://www.youtube.com/watch?v=aqz-KE-bpKQ", filename: "" } : { url: "https://cdn.example.net/releases/Obsidian-2.4.1-setup.exe", filename: "", referrer: "https://obsidian.example.net/download" }),
     forget_confirm: () => {}, probe_note: () => null, set_url: () => {}, download_next: () => true, set_queue: ({ id, queue }) => { const it = items.find((i) => i.id === id); if (it) it.queue = queue; schedule(); }, add_metalink: async () => ["ubuntu.iso", 3],
     is_playlist_url: ({ url }: { url: string }) => /playlist\?list=/.test(url),

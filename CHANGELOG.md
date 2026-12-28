@@ -6,6 +6,9 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Completed downloads can be renamed from the right-click menu or with **F2**; the file extension is kept by default and a name already in use is refused (#97).
+
 ## [0.9.0] - 2026-12-28
 
 ### Added
