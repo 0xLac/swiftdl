@@ -433,7 +433,15 @@ pub async fn check_update(m: Mgr<'_>) -> Result<Option<crate::update::Update>, S
         )),
         None => crate::log::line("update: no newer release"),
     }
+    m.set_latest_update(update.clone());
     Ok(update)
+}
+
+/// The latest completed check's result, from the background checker or a
+/// manual check; `null` when up to date or not checked yet.
+#[tauri::command]
+pub fn get_update(m: Mgr) -> Option<crate::update::Update> {
+    m.latest_update()
 }
 
 /// Installs the update the UI showed, re-checked here so the webview never

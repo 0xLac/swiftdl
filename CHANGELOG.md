@@ -7,6 +7,7 @@ uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Automatic update checks now run in the background, so they still happen while SwiftDL is hidden in the tray.
 - Official mirrors, found by themselves: a normal LibreOffice download link now downloads from several of the project's own mirrors at once, and the file is checked against the project's SHA-256.
 - `--mirror` in the command-line version, for other addresses of the same file.
 

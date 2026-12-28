@@ -35,6 +35,8 @@ pub struct Update {
     pub version: String,
     /// The release page, with the full notes.
     pub page: String,
+    /// Release notes/changelog, from the GitHub release body.
+    pub notes: String,
     /// The installer's size in bytes, for a progress bar.
     pub size: u64,
     /// True only when this platform can install in place and the asset
@@ -163,7 +165,7 @@ fn parse_asset(a: &Value) -> Option<Asset> {
 /// Maps a picked asset to what the app will act on. Pure, so the tests can
 /// drive it without a network. A missing or malformed digest keeps the
 /// release visible but refuses the in-place install.
-fn to_update(tag: &str, page: &str, picked: Option<Asset>) -> Update {
+fn to_update(tag: &str, page: &str, picked: Option<Asset>, notes: &str) -> Update {
     let digest = picked
         .as_ref()
         .and_then(|a| a.digest.as_deref())
@@ -171,6 +173,7 @@ fn to_update(tag: &str, page: &str, picked: Option<Asset>) -> Update {
     Update {
         version: tag.trim_start_matches('v').to_string(),
         page: page.to_string(),
+        notes: notes.to_string(),
         size: picked.as_ref().map_or(0, |a| a.size),
         can_install: digest.is_some() && cfg!(windows),
         asset_url: picked.as_ref().map(|a| a.url.clone()),
@@ -201,6 +204,7 @@ fn from_release(rel: &Value) -> Option<Update> {
             .as_str()
             .unwrap_or("https://github.com/harshsinghsv/swiftdl/releases/latest"),
         pick_asset(&assets),
+        rel["body"].as_str().unwrap_or(""),
     ))
 }
 
@@ -582,8 +586,10 @@ mod tests {
             "v0.6.3",
             "https://github.com/harshsinghsv/swiftdl/releases/tag/v0.6.3",
             Some(asset),
+            "## What's new\n- Faster downloads",
         );
         assert_eq!(up.version, "0.6.3");
+        assert_eq!(up.notes, "## What's new\n- Faster downloads");
         assert_eq!(up.size, 31_000_000);
         assert_eq!(
             up.asset_digest.as_deref(),
@@ -604,10 +610,16 @@ mod tests {
         let rel = serde_json::json!({
             "tag_name": "v99.0.0",
             "html_url": "https://github.com/harshsinghsv/swiftdl/releases/tag/v99.0.0",
+            "body": "## What's new\n- Faster downloads",
             "assets": [{ "name": "SwiftDL_99.0.0_x64-setup.exe", "browser_download_url": "https://github.com/harshsinghsv/swiftdl/releases/download/v99.0.0/SwiftDL_99.0.0_x64-setup.exe", "digest": format!("sha256:{}", "ab".repeat(32)), "size": 31_000_000u64 }]
         });
         let up = from_release(&rel).expect("a newer release maps to an update");
         assert_eq!(up.version, "99.0.0");
+        assert_eq!(up.notes, "## What's new\n- Faster downloads");
+        // A missing, null or empty body yields no notes, not an error.
+        for body in [serde_json::json!({ "tag_name": "v99.0.0" }), serde_json::json!({ "tag_name": "v99.0.0", "body": null }), serde_json::json!({ "tag_name": "v99.0.0", "body": "" })] {
+            assert_eq!(from_release(&body).expect("a newer release").notes, "", "missing/empty body gives empty notes");
+        }
         assert_eq!(
             up.page,
             "https://github.com/harshsinghsv/swiftdl/releases/tag/v99.0.0"
@@ -642,7 +654,7 @@ mod tests {
             Some("sha256:0123456789abcdef"), // far too short
         ];
         for digest in bad {
-            let up = super::to_update("v9.0.0", "https://x/", Some(asset(digest)));
+            let up = super::to_update("v9.0.0", "https://x/", Some(asset(digest)), "");
             assert_eq!(up.asset_digest, None, "an unverifiable digest is dropped");
             assert!(
                 !up.can_install,

@@ -196,6 +196,9 @@ pub struct DownloadManager {
     inner: Mutex<Inner>,
     /// Sleep or shutdown about to happen.
     countdown: Mutex<Option<Countdown>>,
+    /// The latest update check's result (`None` = up to date, or not checked yet).
+    latest_update: Mutex<Option<crate::update::Update>>,
+    update_checking: std::sync::atomic::AtomicBool,
 }
 
 impl DownloadManager {
@@ -236,6 +239,8 @@ impl DownloadManager {
             limiter: Arc::new(SpeedLimiter::new(settings.speed_limit_kib * 1024)),
             data_dir,
             countdown: Mutex::new(None),
+            latest_update: Mutex::new(None),
+            update_checking: std::sync::atomic::AtomicBool::new(false),
             inner: Mutex::new(Inner {
                 items,
                 settings,
@@ -261,6 +266,16 @@ impl DownloadManager {
 
     pub fn settings(&self) -> Settings {
         self.inner.lock().unwrap().settings.clone()
+    }
+
+    /// The latest check's update, if a newer release was found.
+    pub fn latest_update(&self) -> Option<crate::update::Update> {
+        self.latest_update.lock().unwrap().clone()
+    }
+
+    /// Caches a completed check's result, up to date (`None`) included.
+    pub fn set_latest_update(&self, update: Option<crate::update::Update>) {
+        *self.latest_update.lock().unwrap() = update;
     }
 
     pub fn snapshot(&self) -> Vec<Item> {
@@ -1307,6 +1322,79 @@ impl DownloadManager {
         };
         let _ = save_json(&self.data_dir.join("downloads.json"), &items);
         let _ = save_json(&self.data_dir.join("settings.json"), &settings);
+    }
+
+    /// Background update checks, so they still happen while the main window
+    /// is hidden in the tray. Polls the settings about once a second: the
+    /// first check is ~5s after start (or after auto-check is turned on),
+    /// then on the saved interval. An interval-only change replaces the
+    /// timer, starting the new interval fresh from now; unrelated saves
+    /// never shift the schedule.
+    pub fn start_update_checker(self: &Arc<Self>) {
+        let this = self.clone();
+        tauri::async_runtime::spawn(async move {
+            let mut next_due: Option<Instant> = None;
+            let mut last_interval = 12u32;
+            let mut tick = tokio::time::interval(Duration::from_secs(1));
+            loop {
+                tick.tick().await;
+                let s = this.settings();
+                let on = s.auto_check_updates;
+                let hours = if matches!(s.update_interval_hours, 1 | 6 | 12 | 24) { s.update_interval_hours } else { 12 };
+                if !on {
+                    next_due = None;
+                    last_interval = hours;
+                    continue;
+                }
+                let now = Instant::now();
+                match next_due {
+                    None => {
+                        // Startup, or turned on again: first check in ~5s.
+                        next_due = Some(now + Duration::from_secs(5));
+                        last_interval = hours;
+                    }
+                    Some(_) => {
+                        if hours != last_interval {
+                            // Like the old JS timers: clearing the old
+                            // interval and starting the new one fresh from
+                            // now, with no extra immediate check.
+                            next_due = Some(now + Duration::from_secs(u64::from(hours) * 3600));
+                            last_interval = hours;
+                        }
+                    }
+                }
+                let Some(due) = next_due else { continue };
+                if now < due {
+                    continue;
+                }
+                if this.update_checking.compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst).is_err() {
+                    // A check is already running.
+                    next_due = Some(now + Duration::from_secs(5));
+                    continue;
+                }
+                let result = crate::update::check(this.client()).await;
+                this.update_checking.store(false, Ordering::SeqCst);
+                next_due = Some(Instant::now() + Duration::from_secs(u64::from(hours) * 3600));
+                last_interval = hours;
+                // Turned off while in flight: drop the result, like the old
+                // JS auto checks did.
+                if !this.settings().auto_check_updates {
+                    continue;
+                }
+                match result {
+                    Ok(update) => {
+                        match &update {
+                            Some(u) => crate::log::line(&format!("update: found version {} (can_install: {})", u.version, u.can_install)),
+                            None => crate::log::line("update: no newer release"),
+                        }
+                        this.set_latest_update(update.clone());
+                        let _ = this.app.emit("update", &update);
+                    }
+                    // Automatic checks stay quiet on a network error.
+                    Err(_) => {}
+                }
+            }
+        });
     }
 
     pub fn start_ticker(self: &Arc<Self>) {

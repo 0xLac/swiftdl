@@ -119,6 +119,10 @@ pub struct Settings {
     pub update_interval_hours: u32,
     /// Version the user skipped. Empty = nothing skipped.
     pub skipped_update_version: String,
+    /// Version the user chose "Later" for. Empty = nothing snoozed.
+    pub update_snoozed_version: String,
+    /// Ms since epoch until which that version's card reminder is snoozed. 0 = not snoozed.
+    pub update_snoozed_until: u64,
     /// How the list is ordered: "date", "name" or "size".
     pub list_sort_by: String,
     /// A language's code, "auto" for the computer's, or empty before the
@@ -167,6 +171,8 @@ impl Default for Settings {
             auto_check_updates: true,
             update_interval_hours: 12,
             skipped_update_version: String::new(),
+            update_snoozed_version: String::new(),
+            update_snoozed_until: 0,
             list_sort_by: "date".into(),
             language: String::new(),
         }
@@ -298,6 +304,8 @@ mod tests {
         assert!(s.auto_check_updates);
         assert_eq!(s.update_interval_hours, 12);
         assert_eq!(s.skipped_update_version, "");
+        assert_eq!(s.update_snoozed_version, "");
+        assert_eq!(s.update_snoozed_until, 0);
         assert_eq!(s.list_sort_by, "date");
     }
 
@@ -307,16 +315,22 @@ mod tests {
             auto_check_updates: false,
             update_interval_hours: 6,
             skipped_update_version: "0.6.6".into(),
+            update_snoozed_version: "0.6.6".into(),
+            update_snoozed_until: 1_700_000_000_000,
             ..Default::default()
         };
         let json = serde_json::to_string(&s).unwrap();
         assert!(json.contains(r#""autoCheckUpdates""#));
         assert!(json.contains(r#""updateIntervalHours""#));
         assert!(json.contains(r#""skippedUpdateVersion""#));
+        assert!(json.contains(r#""updateSnoozedVersion""#));
+        assert!(json.contains(r#""updateSnoozedUntil""#));
         let back: Settings = serde_json::from_str(&json).unwrap();
         assert!(!back.auto_check_updates);
         assert_eq!(back.update_interval_hours, 6);
         assert_eq!(back.skipped_update_version, "0.6.6");
+        assert_eq!(back.update_snoozed_version, "0.6.6");
+        assert_eq!(back.update_snoozed_until, 1_700_000_000_000);
     }
 
     #[test]
