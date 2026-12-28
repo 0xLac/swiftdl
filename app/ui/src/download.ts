@@ -122,6 +122,16 @@ async function fit() {
 new ResizeObserver(fit).observe(view);
 // Again once the page has settled; some screens report their size late.
 window.addEventListener("load", () => [100, 400, 1200].forEach((t) => setTimeout(fit, t)));
+// A minimized window ignores fit_window, so a card that changes while
+// minimized (e.g. finishes and shrinks) keeps the old, taller window when
+// restored. Send the current height again once focus returns; resetting
+// shown/sent makes fit() do that even if the height itself hasn't changed
+// since it was last sent.
+window.addEventListener("focus", () => {
+  shown = 0;
+  sent = 0;
+  void fit();
+});
 
 const setTitle = (s: string) => { if (document.title === s) return; document.title = s; currentWindow()?.setTitle(s); };
 const closeWindow = () => (currentWindow() ? currentWindow()!.close() : window.close());
