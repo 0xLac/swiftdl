@@ -49,8 +49,17 @@ fn center(area: (i32, i32, u32, u32), size: (u32, u32), others: usize, scale: f6
     (x.max(area.0), y.max(area.1))
 }
 
-/// The top of a window that becomes `height` tall around its middle. One near
-/// an edge of the screen (`limits`: its top and bottom) grows the other way.
+/// The top of a window that becomes `height` tall with its top edge staying
+/// put, so nothing already on screen moves. Where the screen (`limits`: its
+/// top and bottom) has no room below, it moves up by what is missing.
+fn grow_down(top: i32, old_height: u32, height: u32, limits: (i32, i32)) -> i32 {
+    let bottom = top + old_height as i32;
+    // A window dragged partly off the screen isn't pulled back in.
+    top.min(limits.1.max(bottom) - height as i32).max(limits.0.min(top))
+}
+
+/// The left edge of a window that becomes `width` wide around its middle. One
+/// near an edge of the screen (`limits`: its left and right) grows the other way.
 fn resize_around_middle(top: i32, old_height: u32, height: u32, limits: (i32, i32)) -> i32 {
     let bottom = top + old_height as i32;
     let new_top = top + (old_height as i32 - height as i32) / 2;
@@ -112,7 +121,7 @@ fn current_monitor(app: &AppHandle) -> Option<Monitor> {
 
 /// Makes a card's window `height` tall and as wide as a card, both in the
 /// page's pixels, of which each is `ratio` screen pixels. Download cards grow
-/// around their middle; the update card sits in the bottom-right corner and
+/// downwards, keeping their top edge; the update card sits in the bottom-right corner and
 /// grows upwards from there, its bottom and right edges staying put.
 /// Returns the height the screen has room for, in the page's pixels.
 pub fn fit(w: &WebviewWindow, height: f64, ratio: f64) -> tauri::Result<f64> {
@@ -134,7 +143,7 @@ pub fn fit(w: &WebviewWindow, height: f64, ratio: f64) -> tauri::Result<f64> {
         let (top, height) = grow_up(pos.y, size.height, height, limits.0);
         (pos.x + size.width as i32 - width as i32, top, height)
     } else {
-        (widen_around_middle(pos.x, size.width, width, sides), resize_around_middle(pos.y, size.height, height, limits), height)
+        (widen_around_middle(pos.x, size.width, width, sides), grow_down(pos.y, size.height, height, limits), height)
     };
     // In one step on Windows, so the card is never seen jumping.
     #[cfg(windows)]
@@ -359,7 +368,23 @@ mod tests {
     }
 
     #[test]
-    fn cards_grow_around_their_middle_within_the_screen() {
+    fn cards_keep_their_top_edge_as_they_grow_and_shrink() {
+        let screen = (0, 1040);
+        assert_eq!(grow_down(240, 560, 300, screen), 240);
+        assert_eq!(grow_down(240, 300, 788, screen), 240);
+        // No room below: up by what is missing, but never past the top.
+        assert_eq!(grow_down(500, 300, 640, screen), 400);
+        assert_eq!(grow_down(500, 300, 1200, screen), 0);
+        // Dragged partly off the screen: it isn't pulled back in.
+        assert_eq!(grow_down(-50, 300, 560, screen), -50);
+        assert_eq!(grow_down(900, 300, 280, screen), 900);
+        assert_eq!(grow_down(900, 300, 560, screen), 640);
+        // An unknown screen.
+        assert_eq!(grow_down(370, 300, 560, (i32::MIN, i32::MAX)), 370);
+    }
+
+    #[test]
+    fn a_window_widens_around_its_middle_within_the_screen() {
         let screen = (0, 1040);
         assert_eq!(resize_around_middle(240, 560, 300, screen), 370);
         assert_eq!(resize_around_middle(370, 300, 560, screen), 240);

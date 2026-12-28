@@ -47,6 +47,8 @@ h1, h2, h3, p { margin: 0; }
 [hidden] { display: none !important; }
 svg.ic { width: 16px; height: 16px; flex: none; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* Only once the keyboard has moved the focus, not when the app did (see focus.ts). */
+:root:not([data-keys]) :is(button, a, dialog):focus-visible { outline: none; }
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 a { color: var(--link); }
 .grow { flex: 1; }
@@ -179,10 +181,10 @@ kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; b
 .names b { font-weight: 550; font-size: 14px; }
 .names small { color: var(--muted); font-size: 12.5px; }
 .item.missing .names small { color: var(--red); }
-.item.paused .names small { color: var(--amber); }
+.item.paused .names small, .filebox.paused .names small { color: var(--amber); }
 .end { text-align: end; color: var(--muted); font-size: 12.5px; white-space: nowrap; pointer-events: none; }
 .end b { display: block; color: var(--text); font-weight: 550; font-size: 13.5px; }
-.item .top .act svg { animation: swap .24s var(--spring); }
+.item .top .act.changed svg { animation: swap .24s var(--spring); }
 @keyframes swap { from { opacity: 0; transform: scale(.5); } }
 
 /* The progress line of the download card, one piece per part. */

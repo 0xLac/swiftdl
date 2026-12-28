@@ -4,6 +4,7 @@
 // when it appears (Rust builds it focused(false)).
 
 import "./language";
+import "./focus";
 import "./styles.css";
 import "./download.css";
 import "./update.css";
@@ -165,7 +166,7 @@ function renderNotesInto(box: HTMLElement, notes: string) {
 const top = (title: string) => `<div class="card-top" data-tauri-drag-region>
   <img src="logo.svg" alt="" width="36" height="36" data-tauri-drag-region><strong class="num" id="w-title" data-tauri-drag-region>${esc(title)}</strong>
   <button type="button" class="act" id="w-close" title="${t("Close (Esc)")}" aria-label="${t("Close")}">${icon("x")}</button></div>`;
-const swap = (html: string) => { view.innerHTML = `<div class="swap">${html}</div>`; };
+const swap = (html: string) => { view.innerHTML = html; };
 
 function phaseLabel(): string {
   return phase.kind === "downloading" ? t("Downloading the update…")
@@ -205,6 +206,7 @@ function render() {
   const hero = `<div class="filebox upd-hero"><span class="tile">${icon("download")}</span><span class="fbody">
     <b class="upd-title">${t("SwiftDL {version} is available", { version: esc(u.version) })}</b>
     <small>${t("You have version {version}.", { version: esc(appVersion) })}</small></span></div>`;
+  const links = `<div class="upd-links"><button type="button" class="link-btn" id="u-full">${t("View full release notes")}</button><button type="button" class="link-btn" id="u-skip">${t("Skip this version")}</button></div>`;
 
   if (busy()) {
     swap(`${top(t("Update available"))}${hero}
@@ -220,9 +222,8 @@ function render() {
     swap(`${top(t("Update available"))}${hero}
       <p id="u-err" role="alert">${esc(tm(phase.message))}</p>
       <div id="u-notes" class="upd-notes"></div>
-      <p class="upd-full"><button type="button" class="link-btn" id="u-full">${t("View full release notes")}</button></p>
-      <div class="two"><button type="button" class="btn" id="u-later">${t("Later")}</button><button type="button" class="btn primary" id="u-install">${t("Retry")}</button></div>
-      <p class="upd-skip"><button type="button" class="link-btn" id="u-skip">${t("Skip this version")}</button></p>`);
+      ${links}
+      <div class="two"><button type="button" class="btn" id="u-later">${t("Later")}</button><button type="button" class="btn primary" id="u-install">${t("Retry")}</button></div>`);
     renderNotesInto($("u-notes"), u.notes);
     $("u-notes").hidden = !u.notes.trim();
     return;
@@ -230,9 +231,8 @@ function render() {
 
   swap(`${top(t("Update available"))}${hero}
     <div id="u-notes" class="upd-notes"></div>
-    <p class="upd-full"><button type="button" class="link-btn" id="u-full">${t("View full release notes")}</button></p>
-    <div class="two"><button type="button" class="btn" id="u-later">${t("Later")}</button><button type="button" class="btn primary" id="u-install">${u.canInstall ? t("Install and restart") : t("Get it")}</button></div>
-    <p class="upd-skip"><button type="button" class="link-btn" id="u-skip">${t("Skip this version")}</button></p>`);
+    ${links}
+    <div class="two"><button type="button" class="btn" id="u-later">${t("Later")}</button><button type="button" class="btn primary" id="u-install">${u.canInstall ? t("Install and restart") : t("Get it")}</button></div>`);
   renderNotesInto($("u-notes"), u.notes);
   $("u-notes").hidden = !u.notes.trim();
 }

@@ -4,11 +4,12 @@
 //   download.html?id=<id>          live progress, then "Download complete"
 
 import "./language";
+import "./focus";
 import "./styles.css";
 import "./download.css";
 import { invoke, listen, currentWindow, $ } from "./api";
 import type { Item, Incoming, Header, MediaInfo, TorrentInfo, AddRequest, Settings, Quality } from "./api";
-import { icon, CATS, catOf, catDir, bytes, speed, dur, when, esc, host, catInfo, slots, partCount, bars } from "./util";
+import { icon, CATS, catOf, catDir, bytes, speed, dur, when, esc, host, catInfo, slots, partCount, bars, share, pct, RING } from "./util";
 import { styledSelect } from "./select";
 import { t, tm, isolate } from "./i18n";
 import { TIME, calm } from "./motion";
@@ -16,69 +17,22 @@ import { TIME, calm } from "./motion";
 const root = $("root"), view = $("view");
 
 // ---------- the card's size ----------
-// The card sits in the middle of its transparent window and its height
-// glides. The window is made taller before the card grows, and shorter once
-// it has shrunk, so the card is never cut off.
+// The card sits at the top of its transparent window and its height glides.
+// The window keeps its top edge and grows downwards, so nothing already on
+// screen has to move when it does. It is made taller before the card grows,
+// and shorter once it has shrunk, so the card is never cut off.
 const MARGIN = 32;
 let shown = 0, shrinkWait: (() => void) | null = null;
-// The last card height actually sent to fit_window. The window only changes
-// when that is invoked, so the resize delta comes from here, not from shown:
-// shown moves the moment the card changes, but on a collapse the window
-// shrinks only once the height transition ends, and a quick re-expand in
-// between must not be held against a window that never changed.
-let sent = 0;
-// fit_window resizes the native window around its middle at once, but the
-// WebView viewport (window.innerHeight) follows a couple of frames later.
-// Until it catches up, the centered card would be laid out in the old height
-// and sit half the delta away from where it belongs on screen, so hold it at
-// its old position with a matching translateY and let go once the viewport
-// agrees with the new window.
 // The height the screen has room for, as fit_window last said. The page's own
 // screen.availHeight leaves out Windows' text size.
 let room = Infinity;
 async function fitWindow(height: number): Promise<void> {
-  const delta = sent ? height - sent : 0;
-  sent = height;
-  // The viewport the invoke starts from, and where it should land: the inner
-  // height need not equal height + MARGIN exactly (borders, scale rounding).
-  const expected = window.innerHeight + delta;
-  const shift = delta / 2;
-  let held = "";
   try {
     room = await invoke("fit_window", { height: height + MARGIN, ratio: devicePixelRatio });
     if (height > Math.max(208, room - 2 * MARGIN)) setTimeout(fit);
-    if (!shift || Math.abs(window.innerHeight - expected) <= 2) return;
-    held = `translateY(${shift}px)`;
-    root.style.transform = held;
-    await new Promise<void>((resolve) => {
-      let done = false;
-      let raf = 0;
-      const finish = () => {
-        if (done) return;
-        done = true;
-        window.removeEventListener("resize", onResize);
-        cancelAnimationFrame(raf);
-        clearTimeout(timer);
-        resolve();
-      };
-      const loop = () => {
-        if (done) return;
-        if (Math.abs(window.innerHeight - expected) <= 2) finish();
-        else raf = requestAnimationFrame(loop);
-      };
-      const onResize = () => {
-        if (!done && Math.abs(window.innerHeight - expected) <= 2) finish();
-      };
-      const timer = window.setTimeout(finish, 120);
-      window.addEventListener("resize", onResize);
-      raf = requestAnimationFrame(loop);
-    });
   } catch {
     shown = 0;
-    sent = 0;
     setTimeout(fit, 400);
-  } finally {
-    if (held && root.style.transform === held) root.style.transform = "";
   }
 }
 async function fit() {
@@ -125,11 +79,10 @@ window.addEventListener("load", () => [100, 400, 1200].forEach((t) => setTimeout
 // A minimized window ignores fit_window, so a card that changes while
 // minimized (e.g. finishes and shrinks) keeps the old, taller window when
 // restored. Send the current height again once focus returns; resetting
-// shown/sent makes fit() do that even if the height itself hasn't changed
-// since it was last sent.
+// shown makes fit() do that even if the height itself hasn't changed since
+// it was last sent.
 window.addEventListener("focus", () => {
   shown = 0;
-  sent = 0;
   void fit();
 });
 
@@ -147,12 +100,12 @@ const top = (title: string) => `<div class="card-top" data-tauri-drag-region>
   <img src="logo.svg" alt="" width="36" height="36" data-tauri-drag-region><strong class="num" id="w-title" data-tauri-drag-region>${title}</strong>
   <button type="button" class="act" id="w-min" title="${t("Minimize")}" aria-label="${t("Minimize")}">${icon("minimize")}</button>
   <button type="button" class="act" id="w-close" title="${t("Close (Esc)")}" aria-label="${t("Close")}">${icon("x")}</button></div>`;
-const tile = (cat: string, badge = "") => `<span class="tile" style="--c:${catInfo(cat).color}">${icon(catInfo(cat).icon)}${badge}</span>`;
+const tile = (cat: string) => `<span class="tile" style="--c:${catInfo(cat).color}">${icon(catInfo(cat).icon)}</span>`;
 const row = (label: string, value: string, button = "") => `<div class="opt"><span>${label}</span>${value}${button}</div>`;
 const text = (v: string, cls = "") => `<span class="val ${cls}" title="${esc(v)}">${cls === "path" ? `<bdi>${esc(v)}</bdi>` : esc(v)}</span>`;
 const copyBtn = `<button type="button" class="act" data-a="copy" title="${t("Copy link")}" aria-label="${t("Copy link")}">${icon("copy")}</button>`;
 const moreBtn = (label: string, id: string, on = false) => `<button type="button" class="morebtn" data-more="${id}" aria-expanded="${on}" aria-controls="${id}">${label} ${icon("chevDown")}</button>`;
-const swap = (html: string, lift = true) => { view.innerHTML = `<div class="swap${lift ? "" : " no-lift"}">${html}</div>`; };
+const swap = (html: string) => { view.innerHTML = html; };
 
 // ---------- New download ----------
 /** The question every kind of download starts with. */
@@ -415,40 +368,48 @@ function render() {
   const cat = it.category || catOf(it.filename), dir = it.path.replace(/[\\/][^\\/]*$/, "");
   const state = it.status === "completed" ? "done" : it.status === "error" ? "error" : "live";
   const torrent = Array.isArray(it.torrentFiles), media = !!it.format || torrent;
-  const names = (sub: string) => `<span class="names num"><b title="${esc(it.filename)}">${esc(it.filename)}</b><small id="p-sub">${sub}</small></span>`;
-  // The name can change once the server has answered.
-  const key = `${state}|${it.filename}|${cat}|${dir}`;
+  const names = (sub: string) => `<span class="names num"><b id="p-name"></b><small id="p-sub">${sub}</small></span>`;
+  const key = `${state}|${torrent}|${media}`;
   if (layout !== key) {
-    const focus = !layout.startsWith(state);
     layout = key;
     if (state === "live") {
       const facts = torrent ? row(t("Files"), text(it.torrentFiles!.length ? t("{n} selected", { n: it.torrentFiles!.length }) : t("All"))) : media ? row(t("Quality"), text(qualityLabel(it.format))) : "";
       const open = view.querySelector("#p-more")?.classList.contains("on") || false;
       swap(`${top("")}
-        <div class="filebox tall"><div class="who">${tile(cat)}${names("")}</div><div class="strip" id="p-bar"></div></div>
-        <div class="opts">${row(t("Save to"), text(dir, "path"))}${!media ? row(t("Pause and resume"), text(it.resumable ? t("Yes") : t("Not on this server")).replace("<span ", '<span id="p-resumable" ')) : ""}
+        <div class="filebox tall"><div class="who">${tile(cat)}${names("")}<span class="end num"><b id="p-speed"></b><span id="p-left"></span></span></div><div class="strip" id="p-bar"></div></div>
+        <div class="opts facts-now">${row(t("Save to"), text(dir, "path").replace("<span ", '<span id="p-dir" '))}${!media ? row(t("Pause and resume"), text(it.resumable ? t("Yes") : t("Not on this server")).replace("<span ", '<span id="p-resumable" ')) : ""}
           <button type="button" class="morebtn" data-a="details" data-more="p-more" aria-expanded="${open}" aria-controls="p-more">${t("Details")} ${icon("chevDown")}</button>
           <div class="unfold${open ? " on" : ""}" id="p-more" ${open ? "" : "inert"}><div>${facts}${row(t("From"), text(host(it.url) || (torrent ? t("Torrent") : it.url)))}${row(t("Address"), text(it.url), copyBtn)}
             ${media ? "" : `<div class="cscroll"><table class="ctable num"><thead><tr><th>${t("Part")}</th><th>${t("Size")}</th><th>${t("Received")}</th><th>${t("Status")}</th></tr></thead><tbody id="p-rows"></tbody></table></div>`}
             <button type="button" class="btn quiet stop" data-a="show">${t("See in SwiftDL")}</button></div></div>
         </div>
-        <div class="two"><button type="button" class="btn" id="p-toggle"></button><button type="button" class="btn cancel" data-a="cancel">${t("Cancel download")}</button></div>`);
+        <div class="two"><button type="button" class="btn quiet cancel" data-a="cancel">${t("Cancel download")}</button><button type="button" class="btn" id="p-toggle"></button></div>`);
     } else if (state === "done") {
       const secs = activeMs != null && activeMs >= 1000 ? activeMs / 1000 : 0;
       const stat = (k: string, v: string) => `<span><small>${k}</small>${esc(v)}</span>`;
       swap(`${top(t("Download complete"))}
-        <div class="filebox tall"><div class="who">${tile(cat, `<span class="badge">${icon("check")}</span>`)}${names(esc(dir))}</div><div class="strip whole"></div></div>
+        <div class="filebox tall"><div class="who">${tile(cat)}${names(esc(dir))}</div><div class="strip whole"></div></div>
         <div class="stats num">${stat(t("Size"), bytes(it.size ?? it.downloaded))}${secs ? stat(t("Time"), dur(secs)) + stat(t("Average speed"), speed((it.size ?? it.downloaded) / secs)) : stat(t("Finished"), when(it.completedAt))}</div>
-        <div class="two"><button type="button" class="btn" data-a="folder">${icon("folder")}${t("Show in folder")}</button><button type="button" class="btn primary" data-a="open">${t("Open")}</button></div>`, false);
+        <div class="two"><button type="button" class="btn" data-a="folder">${icon("folder")}${t("Show in folder")}</button><button type="button" class="btn primary" data-a="open">${t("Open")}</button></div>`);
       bars(view.querySelector<HTMLElement>(".strip")!, Array(slotCount(it)).fill(1));
     } else {
       swap(`${top(t("Download failed"))}
         <div class="filebox tall error"><div class="who">${tile(cat)}${names("")}</div><div class="strip" id="p-bar"></div></div>
         <p class="err" id="p-err" role="alert"></p>
-        <div class="two"><button type="button" class="btn" data-a="show">${t("See in SwiftDL")}</button><button type="button" class="btn primary" data-a="resume">${t("Try again")}</button></div>`);
+        <div class="two"><button type="button" class="btn quiet" data-a="show">${t("See in SwiftDL")}</button><button type="button" class="btn primary" data-a="resume">${t("Try again")}</button></div>`);
     }
-    if (focus) (view.querySelector<HTMLElement>(".primary") || view.querySelector<HTMLElement>("#p-toggle"))?.focus({ preventScroll: true });
+    view.querySelector<HTMLElement>(".primary")?.focus({ preventScroll: true });
   }
+  // The name, type and folder can change once the server has answered: only
+  // they are updated, so the card isn't drawn again.
+  const name = $("p-name"), icons = view.querySelector<HTMLElement>(".who .tile")!, folder = document.getElementById("p-dir");
+  if (name.title !== it.filename) put(name, name.title = it.filename);
+  if (icons.dataset.cat !== cat) {
+    icons.dataset.cat = cat;
+    icons.style.setProperty("--c", catInfo(cat).color);
+    icons.innerHTML = icon(catInfo(cat).icon) + (state === "live" ? RING : state === "done" ? `<span class="badge">${icon("check")}</span>` : "");
+  }
+  if (folder && folder.title !== dir) { folder.title = dir; put(folder.firstElementChild as HTMLElement, dir); }
   if (state === "done") return setTitle(t("Download complete"));
 
   const amount = it.size ? t("{done} of {total}", { done: bytes(it.downloaded), total: bytes(it.size) }) : bytes(it.downloaded);
@@ -465,11 +426,15 @@ function render() {
   // Still preparing (fetching the video tools): no numbers to show yet.
   const preparing = running && !!it.note && !it.downloaded;
   const eta = running && it.speed > 0 && it.size ? (it.size - it.downloaded) / it.speed : 0;
-  put($("w-title"), !running ? (it.status === "queued" ? t("Waiting") : t("Paused")) : finishing ? t("Finishing…") : it.speed > 0 ? speed(it.speed) : t("Starting…"));
-  put($("p-sub"), preparing ? tm(it.note) : finishing ? tm(it.note) || amount : [amount, eta ? t("{time} left", { time: dur(eta) }) : "", media && it.note ? tm(it.note) : ""].filter(Boolean).map(isolate).join(" · "));
-  const box = view.querySelector(".filebox")!;
-  box.classList.toggle("paused", !running);
-  box.classList.toggle("indet", running && !it.size);
+  // The same words, in the same places, as the row in the main window.
+  put($("w-title"), !running ? (it.status === "queued" ? t("Waiting") : t("Paused")) : finishing ? t("Finishing…") : it.speed > 0 || it.downloaded ? t("Downloading") : t("Starting…"));
+  const so = it.size ? `${share(it)} · ${amount}` : it.downloaded ? t("{done} so far", { done: amount }) : "";
+  put($("p-sub"), preparing ? tm(it.note) : finishing ? tm(it.note) || amount : it.status === "paused" && it.downloaded ? t("Paused at {done}", { done: amount }) : [so || amount, media && it.note ? tm(it.note) : ""].filter(Boolean).map(isolate).join(" · "));
+  put($("p-speed"), running && !finishing && it.speed > 0 ? speed(it.speed) : "");
+  put($("p-left"), !finishing && eta ? t("{time} left", { time: dur(eta) }) : "");
+  view.querySelector(".filebox")!.className = `filebox tall ${it.status}${running && !it.size ? " indet" : ""}`;
+  icons.style.setProperty("--p", pct(it).toFixed(1));
+  icons.classList.toggle("begun", it.downloaded > 0);
   const resumable = document.getElementById("p-resumable");
   if (resumable) {
     const value = it.resumable ? t("Yes") : t("Not on this server");

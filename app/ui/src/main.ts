@@ -2,10 +2,11 @@
 // in a normal browser, mock.ts stands in for the backend.
 
 import "./language";
+import "./focus";
 import "./styles.css";
 import { invoke, listen, currentWindow, $ } from "./api";
 import type { Item, Settings, IntegrationStatus, BrowserStatus, Incoming, ProbeInfo, Header, Status, Commands, UpdateInfo, PhoneLink } from "./api";
-import { icon, CATS, catOf, catDir, bytes, speed, dur, when, esc, host, defaultCategories, isAbsolute } from "./util";
+import { icon, CATS, catOf, catDir, bytes, speed, dur, when, esc, host, defaultCategories, isAbsolute, pct, share, RING } from "./util";
 import type { Category } from "./util";
 import { styledSelect } from "./select";
 import { t, tm, rtl, locale, LANGUAGES, isolate } from "./i18n";
@@ -44,7 +45,6 @@ function statusIcon(it: StatusLike) {
   return `<svg class="status" viewBox="0 0 16 16"><circle cx="8" cy="8" r="${r}" fill="none" stroke="var(--track)" stroke-width="1.7"/><circle cx="8" cy="8" r="${r}" fill="none" stroke="${color}" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="${(c * p).toFixed(2)} ${c.toFixed(2)}" transform="rotate(-90 8 8)"/>${inner}</svg>`;
 }
 
-const pct = (it: StatusLike) => (it.size ? Math.min(100, (it.downloaded / it.size) * 100) : it.status === "completed" ? 100 : 0);
 const eta = (it: Item) => (it.speed > 0 && it.size ? (it.size - it.downloaded) / it.speed : Infinity);
 // Place in the waiting line (1 = next).
 const queuePos = (it: Item) => state.items.filter((i) => i.status === "queued").findIndex((i) => i.id === it.id) + 1;
@@ -290,6 +290,8 @@ function renderHeader(list: Item[]) {
 // ---------- list ----------
 // Rows are made once and then kept: only their text and place change.
 interface Row extends HTMLDivElement { key: string; more: string }
+// The button on a row pops only when it changes, not each time the row comes back into the list.
+document.addEventListener("animationend", (e) => { if (e.animationName === "swap") target(e).closest(".act")?.classList.remove("changed"); });
 const rowEls = new Map<number, Row>(), headEls = new Map<string, HTMLDivElement>();
 const ACTION: Record<Status, [string, string, string]> = {
   downloading: ["pause", t("Pause"), "pause"], queued: ["pause", t("Pause"), "pause"], paused: ["play", t("Resume"), "resume"], error: ["retry", t("Retry"), "resume"], completed: ["folder", t("Show in folder"), "folder"],
@@ -303,10 +305,6 @@ function makeRow(it: Item): Row {
   el.key = el.more = "";
   return el;
 }
-/** The ring around a started download's icon: how far along it is. */
-const RING = `<span class="ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.75"/><circle cx="18" cy="18" r="16.75" pathLength="100"/></svg></span>`;
-/** Rounded down, so it never says 100% before the file is whole. */
-const share = (it: Item) => new Intl.NumberFormat(locale(), { style: "percent" }).format(Math.floor(pct(it)) / 100);
 function describe(it: Item): [string, string, string] {
   const size = it.size != null ? bytes(it.size) : "";
   switch (it.status) {
@@ -347,7 +345,7 @@ function updateRow(el: Row, it: Item) {
   put(names.children[0], it.filename); put(names.children[1], text[0]);
   put(end.children[0], text[1]); put(end.children[1], text[2]);
   const [ic, label, name] = ACTION[it.status];
-  if (act.dataset.row !== name) { act.dataset.row = name; act.innerHTML = icon(ic); act.title = label; }
+  if (act.dataset.row !== name) { act.classList.toggle("changed", !!act.dataset.row); act.dataset.row = name; act.innerHTML = icon(ic); act.title = label; }
   act.setAttribute("aria-label", `${label}: ${it.filename}`);
   if (open) updateDetails(el, more.firstElementChild as HTMLElement, it);
 }
