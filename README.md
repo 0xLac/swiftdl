@@ -111,7 +111,7 @@ SwiftDL checks the file before downloading: its real name, size, type and whethe
 - **Many connections per file**, up to 32.
 - **Dynamic segmentation:** when a connection finishes its part, it takes half of the biggest part left, so nothing sits idle near the end.
 - **No merging step:** the file is reserved up front and every connection writes straight into it. No temporary part files, no "assembling" wait, no second copy on disk.
-- **Mirrors:** paste other links to the same file and the parts are shared between all of them. If one server fails, the others take over.
+- **Mirrors:** paste other links to the same file and the parts are shared between all of them. The fastest get the most work, and if one fails, the others take over. For LibreOffice links, SwiftDL finds the official mirrors itself and checks the finished file.
 
 </td>
 <td width="50%" valign="top">
@@ -137,7 +137,7 @@ SwiftDL checks the file before downloading: its real name, size, type and whethe
 **Downloads**
 
 - **Resume anything.** Pause, quit, lose your connection or crash: SwiftDL continues where it stopped.
-- **Torrents and magnet links,** with the files you pick. FTP links and Metalink files too.
+- **Torrents and magnet links,** with the files you pick. When a torrent lists web servers, SwiftDL downloads from those too. FTP links and Metalink files too.
 - **Paste many links at once,** including patterns like `file[01-50].zip`.
 - **Find files on a page** and download the ones you want.
 - **Replace a dead link** and keep the parts already downloaded.
@@ -187,7 +187,7 @@ SwiftDL checks the file before downloading: its real name, size, type and whethe
 1. **Check.** SwiftDL asks the server for the first byte. The answer reveals the file's size and whether it can be downloaded in parts.
 2. **Reserve.** The full-size file is created on disk, so every connection can write to its own place.
 3. **Split.** The file is divided into parts, one per connection, each fetched with an HTTP range request.
-4. **Rebalance.** When a connection finishes early, it takes over half of the largest remaining part.
+4. **Rebalance.** When a connection finishes early, it takes over half of the largest remaining part. One that crawls next to the others is replaced, and if the server refuses some connections, SwiftDL goes on with the ones it allows.
 5. **Save progress.** The list of missing ranges is saved every second, which is what makes resume work after a crash.
 
 ### Benchmark
@@ -226,19 +226,19 @@ Once the extension is on the Chrome Web Store, SwiftDL will offer it automatical
 <details>
 <summary><b>Is it really faster?</b></summary>
 
-When the server limits each connection, which many do, yes, by roughly the number of connections (see the [benchmark](#benchmark)). When a single connection already fills your internet line, more connections can't add speed you don't have, but resume and the queue still help.
+When the server limits each connection, which many do, yes, by roughly the number of connections (see the [benchmark](#benchmark)). It also helps on long or unreliable routes, where a single connection can get stuck at a crawl: SwiftDL replaces the slow ones. When a single connection already fills your internet line, more connections can't add speed you don't have, but resume and the queue still help.
 </details>
 
 <details>
 <summary><b>How is it different from IDM?</b></summary>
 
-It's free, open source and runs on Windows, macOS and Linux. It also never merges: download managers like IDM save each part as a separate file and assemble them at the end, which takes time and briefly needs twice the disk space. SwiftDL writes every part straight into the final file. SwiftDL is an independent project and isn't affiliated with Internet Download Manager.
+It's free, open source and runs on Windows, macOS and Linux. IDM [assembles the parts](https://www.internetdownloadmanager.com/support/segmentation.html) of a file when they've all arrived. SwiftDL writes every part straight into the final file, so there's nothing to assemble. SwiftDL is an independent project and isn't affiliated with Internet Download Manager.
 </details>
 
 <details>
 <summary><b>Can it download videos from YouTube?</b></summary>
 
-Yes, and from Vimeo, X, Reddit and other video sites, including whole YouTube playlists. Click the **Download video** button on the player (or paste the link into **New download**) and pick a quality, from 4K and HDR down to audio only. These sites don't serve a plain file, so SwiftDL uses [yt-dlp](https://github.com/yt-dlp/yt-dlp) to find the video, downloads it itself over many connections, and uses ffmpeg to join the video and audio. Both are downloaded the first time you need them (on macOS and Linux, install ffmpeg with Homebrew or your package manager), and yt-dlp is kept up to date. Only download what you have the right to. DRM-protected video, like Netflix, will never be supported.
+Yes, and from Vimeo, X, Reddit and other video sites, including whole YouTube playlists. Click the **Download video** button on the player (or paste the link into **New download**) and pick a quality, from 4K and HDR down to audio only. SwiftDL uses [yt-dlp](https://github.com/yt-dlp/yt-dlp) to find the video, downloads it over many connections, and uses ffmpeg to join the video and audio. Both are downloaded the first time you need them (on macOS and Linux, install ffmpeg with Homebrew or your package manager), and yt-dlp is kept up to date. Only download what you have the right to. DRM-protected video, like Netflix, will never be supported.
 </details>
 
 <details>

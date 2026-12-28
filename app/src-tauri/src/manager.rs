@@ -826,6 +826,7 @@ impl DownloadManager {
                     let id = item.id;
                     item.status = Status::Downloading;
                     let req = Request {
+                        max_request: None,
                         url: item.url.clone(),
                         dest: item.path.clone(),
                         connections,
@@ -876,21 +877,21 @@ impl DownloadManager {
                             other => other,
                         };
                         let job = crate::stream::Job { video: video.unwrap_or_else(|| req.url.clone()), audio, dest: req.dest.clone(), headers: req.headers.clone() };
-                        crate::stream::run(&this.client, job, progress, note, cancel).await
+                        crate::stream::run(&this.client, job, progress, note, cancel, this.limiter.clone()).await
                     }
                     Kind::Media(format) => {
                         let headers = req.headers.iter()
                             .filter_map(|(k, v)| Some((k.as_str().to_string(), v.to_str().ok()?.to_string())))
                             .collect();
                         let job = crate::media::Job { url: req.url.clone(), format, dest: req.dest.clone(), headers, extras: this.settings().video_extras() };
-                        crate::media::run(&this.client, job, progress, note, cancel).await
+                        crate::media::run(&this.client, job, progress, note, cancel, this.limiter.clone()).await
                     }
                     Kind::Torrent(files) => {
                         // A torrent saves into a folder; `dest` is its name inside it.
                         let dir = req.dest.parent().map(Path::to_path_buf).unwrap_or_default();
                         let seed = crate::torrent::Seed::from_setting(&this.settings().seed_until);
                         let job = crate::torrent::Job { url: req.url.clone(), headers: req.headers.clone(), dir, files, seed };
-                        crate::torrent::run(&this.client, job, progress, note, cancel).await
+                        crate::torrent::run(&this.client, job, progress, note, cancel, this.limiter.clone()).await
                     }
                     Kind::Ftp => crate::ftp::run(req.url.clone(), req.dest.clone(), progress, cancel).await,
                     Kind::File => {
@@ -903,7 +904,19 @@ impl DownloadManager {
                                 req.headers = Default::default();
                                 swiftdl_engine::run(&this.client, &req, progress, cancel, this.limiter.clone()).await
                             }
-                            Ok(None) => swiftdl_engine::run(&this.client, &req, progress, cancel, this.limiter.clone()).await,
+                            Ok(None) => {
+                                if req.mirrors.is_empty()
+                                    && let Some(found) = crate::official::find(&this.client, &req.url).await
+                                {
+                                    // The list's checksum covers every mirror. One the
+                                    // person entered themselves stays.
+                                    if let Some(i) = this.inner.lock().unwrap().items.iter_mut().find(|i| i.id == id) {
+                                        i.checksum = i.checksum.take().or(found.sha256);
+                                    }
+                                    req.mirrors = found.urls;
+                                }
+                                swiftdl_engine::run(&this.client, &req, progress, cancel, this.limiter.clone()).await
+                            }
                             Err(e) => Err(e),
                         }
                     }
