@@ -65,6 +65,33 @@ impl Update {
     }
 }
 
+/// How long "Later" quiets the update card for one version, in ms.
+pub const SNOOZE_MS: u64 = 24 * 60 * 60 * 1000;
+
+/// Whether an install is under way, so the card never opens over one.
+pub fn is_installing() -> bool {
+    INSTALLING.load(Ordering::SeqCst)
+}
+
+/// Whether the periodic reminder card may open for `version`: never while the
+/// main window could show its banner instead, never over an install, and
+/// never for a version the user skipped or snoozed. A newer release than the
+/// skipped or snoozed one shows again.
+pub fn should_show_card(
+    version: &str,
+    settings: &crate::settings::Settings,
+    now_ms: u64,
+    installing: bool,
+    main_visible: bool,
+) -> bool {
+    settings.auto_check_updates
+        && !installing
+        && !main_visible
+        && !version.is_empty()
+        && version != settings.skipped_update_version
+        && !(version == settings.update_snoozed_version && now_ms < settings.update_snoozed_until)
+}
+
 /// One install at a time: the UI hiding its buttons is not a guard.
 static INSTALLING: AtomicBool = AtomicBool::new(false);
 
@@ -236,7 +263,8 @@ fn safe_installer_name(name: &str) -> Option<String> {
     Some(n.to_string())
 }
 
-/// Progress for the `update-progress` event, sent to the main window.
+/// Progress for the `update-progress` event, sent to the main window and to
+/// the update card, so an install started from either one shows everywhere.
 #[derive(Serialize, Clone)]
 struct Progress<'a> {
     phase: &'a str,
@@ -246,15 +274,13 @@ struct Progress<'a> {
 
 fn emit_progress(app: &tauri::AppHandle, phase: &str, downloaded: u64, total: Option<u64>) {
     use tauri::Emitter;
-    let _ = app.emit_to(
-        "main",
-        "update-progress",
-        Progress {
-            phase,
-            downloaded,
-            total,
-        },
-    );
+    let progress = Progress {
+        phase,
+        downloaded,
+        total,
+    };
+    let _ = app.emit_to("main", "update-progress", progress.clone());
+    let _ = app.emit_to(crate::windows::UPDATE_LABEL, "update-progress", progress);
 }
 
 /// The banner's "starting" line, sent once the verified installer is about to
@@ -445,8 +471,36 @@ pub async fn spawn_installer(_path: &Path) -> Result<()> {
 mod tests {
     use super::{
         Asset, finish_download, from_release, is_newer, is_official_download, parse_digest,
-        pick_windows, safe_installer_name, sha256_hex, temp_path,
+        pick_windows, safe_installer_name, sha256_hex, should_show_card, temp_path,
     };
+
+    fn card_settings() -> crate::settings::Settings {
+        crate::settings::Settings::default()
+    }
+
+    #[test]
+    fn the_card_shows_only_when_nothing_says_otherwise() {
+        let s = card_settings();
+        assert!(should_show_card("0.9.0", &s, 1_000, false, false));
+        assert!(!should_show_card("0.9.0", &s, 1_000, false, true), "the banner covers a visible window");
+        assert!(!should_show_card("0.9.0", &s, 1_000, true, false), "never over an install");
+        assert!(!should_show_card("", &s, 1_000, false, false));
+        let off = crate::settings::Settings { auto_check_updates: false, ..card_settings() };
+        assert!(!should_show_card("0.9.0", &off, 1_000, false, false));
+
+        let skipped = crate::settings::Settings { skipped_update_version: "0.9.0".into(), ..card_settings() };
+        assert!(!should_show_card("0.9.0", &skipped, 1_000, false, false));
+        assert!(should_show_card("0.9.1", &skipped, 1_000, false, false), "a newer release shows again");
+
+        let snoozed = crate::settings::Settings {
+            update_snoozed_version: "0.9.0".into(),
+            update_snoozed_until: 2_000,
+            ..card_settings()
+        };
+        assert!(!should_show_card("0.9.0", &snoozed, 1_999, false, false), "before the snooze ends");
+        assert!(should_show_card("0.9.0", &snoozed, 2_000, false, false), "at the boundary it ends");
+        assert!(should_show_card("0.9.1", &snoozed, 1_999, false, false), "a newer release shows sooner");
+    }
 
     fn assets(names: &[&str]) -> Vec<Asset> {
         names

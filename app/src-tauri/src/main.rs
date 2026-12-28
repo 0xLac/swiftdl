@@ -199,6 +199,7 @@ fn main() {
             commands::set_settings,
             commands::cancel_power,
             commands::set_skipped_update_version,
+            commands::snooze_update_version,
             commands::open_url,
             commands::extension_dir,
             commands::open_extension_folder,

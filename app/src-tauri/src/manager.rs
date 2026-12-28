@@ -462,6 +462,21 @@ impl DownloadManager {
         self.save();
     }
 
+    /// Defers one version's card reminder for a day, without emitting
+    /// "settings" (see `set_skipped_update_version`). Returns the snooze's
+    /// end, so the caller can tell the windows.
+    pub fn snooze_update_version(self: &Arc<Self>, version: String) -> u64 {
+        let until = now_ms().saturating_add(crate::update::SNOOZE_MS);
+        {
+            let mut g = self.inner.lock().unwrap();
+            g.settings.update_snoozed_version = version;
+            g.settings.update_snoozed_until = until;
+        }
+        self.changed();
+        self.save();
+        until
+    }
+
     fn apply_limit(&self, kib: u64) {
         let off = self.limit_off.load(Ordering::Relaxed);
         self.limiter.set_rate(if off { 0 } else { kib * 1024 });
@@ -1389,12 +1404,30 @@ impl DownloadManager {
                         }
                         this.set_latest_update(update.clone());
                         let _ = this.app.emit("update", &update);
+                        if let Some(u) = &update {
+                            this.maybe_open_update_card(u);
+                        }
                     }
                     // Automatic checks stay quiet on a network error.
                     Err(_) => {}
                 }
             }
         });
+    }
+
+    /// Opens the reminder card for a release a background check just found,
+    /// when the main window cannot show its banner (hidden or minimised).
+    /// A main window that cannot be read counts as visible, so the card
+    /// never surprises anyone who is looking at the app.
+    fn maybe_open_update_card(&self, update: &crate::update::Update) {
+        let settings = self.settings();
+        let main_visible = match self.app.get_webview_window("main") {
+            Some(w) => w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false),
+            None => true,
+        };
+        if crate::update::should_show_card(&update.version, &settings, now_ms(), crate::update::is_installing(), main_visible) {
+            let _ = crate::windows::open_update(&self.app, &crate::i18n::tr("Update available"));
+        }
     }
 
     pub fn start_ticker(self: &Arc<Self>) {

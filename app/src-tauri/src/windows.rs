@@ -29,6 +29,10 @@ pub fn polish(window: &WebviewWindow) {
     let _ = window;
 }
 
+/// The update reminder card's window label: one, singleton, unlike the
+/// per-download cards.
+pub const UPDATE_LABEL: &str = "upd";
+
 /// Card width plus the transparent margin the page uses for its shadow.
 const WINDOW_WIDTH: f64 = 400.0 + 2.0 * 16.0;
 /// The height a card's window opens at; the page then fits it to the card.
@@ -54,8 +58,34 @@ fn resize_around_middle(top: i32, old_height: u32, height: u32, limits: (i32, i3
     new_top.min(limits.1.max(bottom) - height as i32).max(limits.0.min(top))
 }
 
-fn is_card(label: &str) -> bool {
+/// The bottom-right corner of `area` (x, y, width, height) for a window of
+/// `size`: the update card's home, so it grows upwards from there.
+fn bottom_right(area: (i32, i32, u32, u32), size: (u32, u32)) -> (i32, i32) {
+    (
+        area.0 + area.2 as i32 - size.0 as i32,
+        area.1 + area.3 as i32 - size.1 as i32,
+    )
+}
+
+/// The top and height of a window that becomes `height` tall with its bottom
+/// edge staying put, clamped at `top_limit` (the work area's top): a card
+/// growing past the top of the screen stops there instead of leaving it.
+fn grow_up(top: i32, old_height: u32, height: u32, top_limit: i32) -> (i32, u32) {
+    let bottom = top + old_height as i32;
+    let new_top = bottom - height as i32;
+    if new_top < top_limit {
+        (top_limit, (bottom - top_limit).max(0) as u32)
+    } else {
+        (new_top, height)
+    }
+}
+
+fn is_download_card(label: &str) -> bool {
     label.starts_with("dl-") || label.starts_with("new-")
+}
+
+fn is_update_card(label: &str) -> bool {
+    label == UPDATE_LABEL
 }
 
 /// The screen the user is on: the one with the pointer.
@@ -66,9 +96,11 @@ fn current_monitor(app: &AppHandle) -> Option<Monitor> {
         .or_else(|| app.primary_monitor().ok().flatten())
 }
 
-/// Makes a card's window `height` tall (logical pixels), around its middle.
+/// Makes a card's window `height` tall (logical pixels). Download cards grow
+/// around their middle; the update card sits in the bottom-right corner and
+/// grows upwards from there, its bottom edge staying put.
 pub fn fit(w: &WebviewWindow, height: f64) -> tauri::Result<()> {
-    if !is_card(w.label()) {
+    if !is_download_card(w.label()) && !is_update_card(w.label()) {
         return Ok(());
     }
     let (scale, pos, size) = (w.scale_factor()?, w.outer_position()?, w.outer_size()?);
@@ -77,7 +109,11 @@ pub fn fit(w: &WebviewWindow, height: f64) -> tauri::Result<()> {
         let area = m.work_area();
         (area.position.y, area.position.y + area.size.height as i32)
     });
-    let top = resize_around_middle(pos.y, size.height, height, limits);
+    let (top, height) = if is_update_card(w.label()) {
+        grow_up(pos.y, size.height, height, limits.0)
+    } else {
+        (resize_around_middle(pos.y, size.height, height, limits), height)
+    };
     // In one step on Windows, so the card is never seen jumping.
     #[cfg(windows)]
     {
@@ -135,12 +171,76 @@ fn place(app: &AppHandle, w: &WebviewWindow) {
         return;
     };
     let (area, scale) = (m.work_area(), m.scale_factor());
-    let others = app.webview_windows().keys().filter(|l| is_card(l) && *l != w.label()).count();
+    let others = app.webview_windows().keys().filter(|l| is_download_card(l) && *l != w.label()).count();
     let size = ((WINDOW_WIDTH * scale).round() as u32, (WINDOW_HEIGHT * scale).round() as u32);
     let (x, y) = center((area.position.x, area.position.y, area.size.width, area.size.height), size, others, scale);
     let _ = w.set_position(PhysicalPosition::new(x, y));
     // Again on the new screen, whose scale may differ from the first one's.
     let _ = w.set_size(PhysicalSize::new(size.0, size.1));
+}
+
+/// Puts the update card in the bottom-right corner of the user's screen, at
+/// its opening size. Where the system decides (Wayland), it stays put.
+fn place_update(app: &AppHandle, w: &WebviewWindow) {
+    let Some(m) = current_monitor(app) else {
+        let _ = w.center();
+        return;
+    };
+    let (area, scale) = (m.work_area(), m.scale_factor());
+    let size = ((WINDOW_WIDTH * scale).round() as u32, (WINDOW_HEIGHT * scale).round() as u32);
+    let (x, y) = bottom_right((area.position.x, area.position.y, area.size.width, area.size.height), size);
+    let _ = w.set_position(PhysicalPosition::new(x, y));
+    let _ = w.set_size(PhysicalSize::new(size.0, size.1));
+}
+
+/// Shows a window without taking keyboard focus: someone may be typing, and
+/// the card must not steal their keys. It is briefly always on top so it is
+/// seen above everything, then drops back to a normal window, staying in
+/// front. On Linux also ask the shell to point at it (#24).
+fn show_without_focus(w: &WebviewWindow) {
+    let _ = w.unminimize();
+    let _ = w.show();
+    let _ = w.set_always_on_top(true);
+    #[cfg(target_os = "linux")]
+    let _ = w.request_user_attention(Some(tauri::UserAttentionType::Critical));
+    let w = w.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(600));
+        let _ = w.set_always_on_top(false);
+    });
+}
+
+/// Opens the update reminder card, or brings it forward without focus when
+/// it is already open. Built on its own thread, like `open`, for the same
+/// reason; `focused(false)` keeps the user's typing where it is.
+pub fn open_update(app: &AppHandle, title: &str) -> tauri::Result<()> {
+    if let Some(w) = app.get_webview_window(UPDATE_LABEL) {
+        show_without_focus(&w);
+        return Ok(());
+    }
+    let (app, title) = (app.clone(), title.to_string());
+    std::thread::spawn(move || {
+        let built = WebviewWindowBuilder::new(&app, UPDATE_LABEL, WebviewUrl::App("update.html".into()))
+            .title(&title)
+            .inner_size(WINDOW_WIDTH, WINDOW_HEIGHT)
+            .resizable(false)
+            .maximizable(false)
+            .decorations(false)
+            .transparent(true)
+            .shadow(false)
+            .visible(false)
+            .focused(false)
+            .always_on_top(true)
+            .build();
+        match built {
+            Ok(w) => {
+                place_update(&app, &w);
+                show_without_focus(&w);
+            }
+            Err(e) => crate::log::line(&format!("could not open window {UPDATE_LABEL}: {e:#}")),
+        }
+    });
+    Ok(())
 }
 
 /// Opens `download.html?{query}` in a window called `label`, or brings an
@@ -193,6 +293,22 @@ mod tests {
         assert_eq!(center(area, (432, 560), 6, 1.0), (744, 240));
         // A second screen to the left, and a card taller than the screen.
         assert_eq!(center((-1280, 0, 1280, 500), (432, 560), 0, 1.0), (-856, 0));
+    }
+
+    #[test]
+    fn the_update_card_sits_in_the_bottom_right() {
+        let area = (0, 0, 1920, 1040);
+        assert_eq!(bottom_right(area, (432, 560)), (1488, 480));
+        // A second screen to the left.
+        assert_eq!(bottom_right((-1280, 0, 1280, 500), (432, 300)), (-432, 200));
+    }
+
+    #[test]
+    fn the_update_card_grows_upwards_from_its_bottom_edge() {
+        assert_eq!(grow_up(480, 560, 300, 0), (740, 300));
+        assert_eq!(grow_up(740, 300, 560, 0), (480, 560));
+        // Growing past the top of the work area stops there, shorter.
+        assert_eq!(grow_up(20, 300, 560, 0), (0, 320));
     }
 
     #[test]

@@ -183,7 +183,22 @@ pub fn cancel_power(m: Mgr) {
 
 #[tauri::command]
 pub fn set_skipped_update_version(m: Mgr, version: String) {
-    m.set_skipped_update_version(version);
+    m.set_skipped_update_version(version.clone());
+    use tauri::Emitter;
+    let _ = m.app_handle().emit("update-skipped", version);
+}
+
+/// Defers one version's reminder card for a day. Emits "update-snoozed"
+/// (never "settings", see the manager) so the main window keeps its copy of
+/// the settings in sync for the next save.
+#[tauri::command]
+pub fn snooze_update_version(m: Mgr, version: String) {
+    let until = m.snooze_update_version(version.clone());
+    use tauri::Emitter;
+    let _ = m.app_handle().emit(
+        "update-snoozed",
+        serde_json::json!({ "version": version, "until": until }),
+    );
 }
 
 /// Interface size (#29). Zooming the whole page, rather than with CSS zoom,
