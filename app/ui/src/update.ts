@@ -21,9 +21,12 @@ const root = $("root"), view = $("view");
 // bottom-right corner, so its bottom edge stays put.
 const MARGIN = 32;
 let shown = 0, shrinkWait: (() => void) | null = null;
+// The height the screen has room for, as fit_window last said. The page's own
+// screen.availHeight leaves out Windows' text size.
+let room = Infinity;
 async function fit() {
   const screenHeight = screen?.availHeight > 0 ? screen.availHeight : 812;
-  const max = Math.max(208, Math.min(748, screenHeight - 2 * MARGIN));
+  const max = Math.max(208, Math.min(748, Math.min(screenHeight, room) - 2 * MARGIN));
   view.style.maxHeight = `${max}px`;
   const height = view.offsetHeight;
   if (!height || height === shown) return;
@@ -31,7 +34,7 @@ async function fit() {
   shown = height;
   shrinkWait?.();
   shrinkWait = null;
-  const resize = () => invoke("fit_window", { height: height + MARGIN }).catch(() => { shown = 0; setTimeout(fit, 400); });
+  const resize = () => invoke("fit_window", { height: height + MARGIN, ratio: devicePixelRatio }).then((r) => { room = r; if (height > Math.max(208, room - 2 * MARGIN)) setTimeout(fit); }).catch(() => { shown = 0; setTimeout(fit, 400); });
   if (first || grows) await resize();
   if (shown && shown !== height) return;
   root.style.height = `${height}px`;

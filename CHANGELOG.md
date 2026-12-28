@@ -6,14 +6,17 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-28
+
 ### Added
-- Automatic update checks now run in the background, so they still happen while SwiftDL is hidden in the tray.
-- Once an update is available, the **Check for updates** button in Settings turns into **Install and restart** (or **Get it** where in-place install isn't available), so you can update without closing Settings.
-- When a new release is found while the main window is hidden or minimised, a small card appears in the bottom-right corner with the release notes. **Later** brings it back a day later; **Skip this version** quiets it for that release.
+- Automatic update checks now run in the background, so they still happen while SwiftDL is hidden in the tray. Thanks to @bimoalfarrabi (#85).
+- Once an update is available, the **Check for updates** button in Settings turns into **Install and restart** (or **Get it** where in-place install isn't available), so you can update without closing Settings. Thanks to @bimoalfarrabi (#94).
+- When a new release is found while the main window is hidden or minimised, a small card appears in the bottom-right corner with the release notes. **Later** brings it back a day later; **Skip this version** quiets it for that release. Thanks to @bimoalfarrabi (#86).
 - Official mirrors, found by themselves: a normal LibreOffice download link now downloads from several of the project's own mirrors at once, and the file is checked against the project's SHA-256.
 - `--mirror` in the command-line version, for other addresses of the same file.
 
 ### Changed
+- A small ring around a download's icon shows how far along it is, next to the percentage. It is amber while the download is paused.
 - With several mirrors, SwiftDL learns which are fast from where you are and moves its connections to them.
 - Downloads no longer wait for slow connections. Connections to the same server can differ a thousandfold, and one that crawls next to the others is now replaced with a new one.
 - The last pieces of a file finish sooner: a connection with nothing left to do helps with a piece that is arriving slowly.
@@ -26,6 +29,7 @@ uses [Semantic Versioning](https://semver.org/).
 - In streams picked with the browser extension, a piece that takes much longer than the others is asked for a second time, and whichever arrives first counts.
 
 ### Fixed
+- The download window is no longer cut off at the bottom when **Text size** in the Windows accessibility settings is above 100% (#95).
 - Mirrors on other sites no longer receive the original site's cookies and login.
 - A server that allows fewer connections than SwiftDL opens no longer makes the whole download fail. It goes on over the connections the server allows, and the others wait as long as the server asks.
 - The speed limit now covers videos, streams and torrents too. It only slowed down ordinary files before.
