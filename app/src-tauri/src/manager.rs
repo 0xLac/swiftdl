@@ -1344,7 +1344,9 @@ impl DownloadManager {
     /// first check is ~5s after start (or after auto-check is turned on),
     /// then on the saved interval. An interval-only change replaces the
     /// timer, starting the new interval fresh from now; unrelated saves
-    /// never shift the schedule.
+    /// never shift the schedule. Each tick also re-offers the card for the
+    /// cached release, so a snooze expiring between checks brings it back
+    /// within a second rather than at the next interval check.
     pub fn start_update_checker(self: &Arc<Self>) {
         let this = self.clone();
         tauri::async_runtime::spawn(async move {
@@ -1380,6 +1382,15 @@ impl DownloadManager {
                 }
                 let Some(due) = next_due else { continue };
                 if now < due {
+                    // Not check time yet, but a snooze may have just ended:
+                    // reopen the card from the cached release within a
+                    // second, instead of letting "Later" stretch to the
+                    // next interval check (~36-48h). `maybe_open_update_card`
+                    // skips when the card is already up, so this never
+                    // re-shows it every tick.
+                    if let Some(u) = this.latest_update() {
+                        this.maybe_open_update_card(&u);
+                    }
                     continue;
                 }
                 if this.update_checking.compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst).is_err() {
@@ -1415,17 +1426,27 @@ impl DownloadManager {
         });
     }
 
-    /// Opens the reminder card for a release a background check just found,
-    /// when the main window cannot show its banner (hidden or minimised).
-    /// A main window that cannot be read counts as visible, so the card
-    /// never surprises anyone who is looking at the app.
+    /// Opens the reminder card for a release when the main window cannot
+    /// show its banner (hidden or minimised): right after a background
+    /// check finds one, and again on each checker tick once a snooze has
+    /// ended. A main window that cannot be read counts as visible, so the
+    /// card never surprises anyone looking at the app. Skipped while the
+    /// card is already up, so the per-second tick never re-shows it.
     fn maybe_open_update_card(&self, update: &crate::update::Update) {
         let settings = self.settings();
         let main_visible = match self.app.get_webview_window("main") {
             Some(w) => w.is_visible().unwrap_or(true) && !w.is_minimized().unwrap_or(false),
             None => true,
         };
-        if crate::update::should_show_card(&update.version, &settings, now_ms(), crate::update::is_installing(), main_visible) {
+        let card_open = crate::windows::update_card_open(&self.app);
+        if crate::update::should_open_card_now(
+            &update.version,
+            &settings,
+            now_ms(),
+            crate::update::is_installing(),
+            main_visible,
+            card_open,
+        ) {
             let _ = crate::windows::open_update(&self.app, &crate::i18n::tr("Update available"));
         }
     }

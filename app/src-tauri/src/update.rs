@@ -73,6 +73,24 @@ pub fn is_installing() -> bool {
     INSTALLING.load(Ordering::SeqCst)
 }
 
+/// Whether the per-second checker tick should (re)open the reminder card
+/// for the cached `version`: `should_show_card` must hold and the card must
+/// not already be up. The tick runs every second, so without the second
+/// half it would re-show an open card forever; with it, a snooze that
+/// expires between interval checks brings the card back within a second,
+/// instead of waiting for the next check (which pushed a 24-hour "Later"
+/// to ~36-48 hours).
+pub fn should_open_card_now(
+    version: &str,
+    settings: &crate::settings::Settings,
+    now_ms: u64,
+    installing: bool,
+    main_visible: bool,
+    card_open: bool,
+) -> bool {
+    !card_open && should_show_card(version, settings, now_ms, installing, main_visible)
+}
+
 /// Whether the periodic reminder card may open for `version`: never while the
 /// main window could show its banner instead, never over an install, and
 /// never for a version the user skipped or snoozed. A newer release than the
@@ -471,7 +489,8 @@ pub async fn spawn_installer(_path: &Path) -> Result<()> {
 mod tests {
     use super::{
         Asset, finish_download, from_release, is_newer, is_official_download, parse_digest,
-        pick_windows, safe_installer_name, sha256_hex, should_show_card, temp_path,
+        pick_windows, safe_installer_name, sha256_hex, should_open_card_now, should_show_card,
+        temp_path,
     };
 
     fn card_settings() -> crate::settings::Settings {
@@ -500,6 +519,64 @@ mod tests {
         assert!(!should_show_card("0.9.0", &snoozed, 1_999, false, false), "before the snooze ends");
         assert!(should_show_card("0.9.0", &snoozed, 2_000, false, false), "at the boundary it ends");
         assert!(should_show_card("0.9.1", &snoozed, 1_999, false, false), "a newer release shows sooner");
+    }
+
+    #[test]
+    fn the_tick_reopens_once_the_snooze_ends_but_never_over_an_open_card() {
+        let snoozed = crate::settings::Settings {
+            update_snoozed_version: "0.9.0".into(),
+            update_snoozed_until: 2_000,
+            ..card_settings()
+        };
+        // Before the snooze ends the tick stays quiet; at the boundary,
+        // with no card up, it reopens at once, not at the next check.
+        assert!(!should_open_card_now(
+            "0.9.0", &snoozed, 1_999, false, false, false
+        ));
+        assert!(should_open_card_now(
+            "0.9.0", &snoozed, 2_000, false, false, false
+        ));
+        assert!(should_open_card_now(
+            "0.9.0", &snoozed, 3_000, false, false, false
+        ));
+        // An already-open card is never re-shown every tick.
+        assert!(
+            !should_open_card_now("0.9.0", &snoozed, 3_000, false, false, true),
+            "the tick skips an open card"
+        );
+        assert!(!should_open_card_now(
+            "0.9.0",
+            &card_settings(),
+            3_000,
+            false,
+            false,
+            true
+        ));
+        // The other gates still hold on the tick.
+        assert!(
+            !should_open_card_now("0.9.0", &snoozed, 3_000, true, false, false),
+            "never over an install"
+        );
+        assert!(
+            !should_open_card_now("0.9.0", &snoozed, 3_000, false, true, false),
+            "the banner covers a visible window"
+        );
+        let off = crate::settings::Settings {
+            auto_check_updates: false,
+            ..snoozed
+        };
+        assert!(
+            !should_open_card_now("0.9.0", &off, 3_000, false, false, false),
+            "auto-check off never reopens"
+        );
+        let skipped = crate::settings::Settings {
+            skipped_update_version: "0.9.0".into(),
+            ..card_settings()
+        };
+        assert!(
+            !should_open_card_now("0.9.0", &skipped, 3_000, false, false, false),
+            "a skipped version stays skipped"
+        );
     }
 
     fn assets(names: &[&str]) -> Vec<Asset> {

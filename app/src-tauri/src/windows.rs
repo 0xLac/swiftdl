@@ -206,6 +206,12 @@ fn show_without_focus(w: &WebviewWindow) {
     });
 }
 
+/// Whether the update reminder card's window already exists. The updater
+/// tick asks this each second, so it never re-shows a card that is up.
+pub fn update_card_open(app: &AppHandle) -> bool {
+    app.get_webview_window(UPDATE_LABEL).is_some()
+}
+
 /// Opens the update reminder card, or brings it forward without focus when
 /// it is already open. Built on its own thread, like `open`, for the same
 /// reason; `focused(false)` keeps the user's typing where it is.
