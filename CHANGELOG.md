@@ -16,6 +16,7 @@ uses [Semantic Versioning](https://semver.org/).
 - `--mirror` in the command-line version, for other addresses of the same file.
 
 ### Changed
+- A small ring around a download's icon shows how far along it is, next to the percentage. It is amber while the download is paused.
 - With several mirrors, SwiftDL learns which are fast from where you are and moves its connections to them.
 - Downloads no longer wait for slow connections. Connections to the same server can differ a thousandfold, and one that crawls next to the others is now replaced with a new one.
 - The last pieces of a file finish sooner: a connection with nothing left to do helps with a piece that is arriving slowly.

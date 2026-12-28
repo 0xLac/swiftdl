@@ -303,12 +303,16 @@ function makeRow(it: Item): Row {
   el.key = el.more = "";
   return el;
 }
+/** The ring around a started download's icon: how far along it is. */
+const RING = `<span class="ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.75"/><circle cx="18" cy="18" r="16.75" pathLength="100"/></svg></span>`;
+/** Rounded down, so it never says 100% before the file is whole. */
+const share = (it: Item) => new Intl.NumberFormat(locale(), { style: "percent" }).format(Math.floor(pct(it)) / 100);
 function describe(it: Item): [string, string, string] {
   const size = it.size != null ? bytes(it.size) : "";
   switch (it.status) {
     case "downloading": {
       const finishing = !!it.size && it.downloaded >= it.size;
-      const what = tm(it.note) || (finishing ? t("Finishing…") : !it.downloaded && !it.speed ? t("Connecting…") : it.size ? t("{done} of {total}", { done: bytes(it.downloaded), total: size }) : t("{done} so far", { done: bytes(it.downloaded) }));
+      const what = tm(it.note) || (finishing ? t("Finishing…") : !it.downloaded && !it.speed ? t("Connecting…") : it.size ? `${share(it)} · ${t("{done} of {total}", { done: bytes(it.downloaded), total: size })}` : t("{done} so far", { done: bytes(it.downloaded) }));
       const left = eta(it);
       return [what, it.speed > 0 && !finishing ? speed(it.speed) : "", isFinite(left) && left > 0 ? t("{time} left", { time: dur(left) }) : ""];
     }
@@ -337,7 +341,9 @@ function updateRow(el: Row, it: Item) {
   if (hit.title !== it.filename) { hit.title = it.filename; hit.setAttribute("aria-label", it.filename); tile.setAttribute("aria-label", t("Select {name}", { name: it.filename })); }
   hit.setAttribute("aria-expanded", String(open));
   tile.setAttribute("aria-pressed", String(picked));
-  if (tile.dataset.cat !== it.category) { tile.dataset.cat = it.category; tile.style.setProperty("--c", cat(it).color); tile.innerHTML = icon(cat(it).icon) + icon("check"); }
+  if (tile.dataset.cat !== it.category) { tile.dataset.cat = it.category; tile.style.setProperty("--c", cat(it).color); tile.innerHTML = icon(cat(it).icon) + icon("check") + RING; }
+  tile.style.setProperty("--p", pct(it).toFixed(1));
+  tile.classList.toggle("begun", it.downloaded > 0);
   put(names.children[0], it.filename); put(names.children[1], text[0]);
   put(end.children[0], text[1]); put(end.children[1], text[2]);
   const [ic, label, name] = ACTION[it.status];
