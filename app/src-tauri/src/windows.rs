@@ -59,25 +59,21 @@ fn resize_around_middle(top: i32, old_height: u32, height: u32, limits: (i32, i3
 }
 
 /// The bottom-right corner of `area` (x, y, width, height) for a window of
-/// `size`: the update card's home, so it grows upwards from there.
+/// `size`: the update card's home, so it grows upwards from there. A window
+/// larger than the area sits at its origin instead of leaving it.
 fn bottom_right(area: (i32, i32, u32, u32), size: (u32, u32)) -> (i32, i32) {
-    (
-        area.0 + area.2 as i32 - size.0 as i32,
-        area.1 + area.3 as i32 - size.1 as i32,
-    )
+    let x = area.0 + area.2 as i32 - size.0 as i32;
+    let y = area.1 + area.3 as i32 - size.1 as i32;
+    (x.max(area.0), y.max(area.1))
 }
 
-/// The top and height of a window that becomes `height` tall with its bottom
-/// edge staying put, clamped at `top_limit` (the work area's top): a card
-/// growing past the top of the screen stops there instead of leaving it.
+/// The top of a window that becomes `height` tall with its bottom edge
+/// staying put. One near the top of the screen keeps that edge and grows
+/// down instead; it is never pulled into the screen.
 fn grow_up(top: i32, old_height: u32, height: u32, top_limit: i32) -> (i32, u32) {
     let bottom = top + old_height as i32;
     let new_top = bottom - height as i32;
-    if new_top < top_limit {
-        (top_limit, (bottom - top_limit).max(0) as u32)
-    } else {
-        (new_top, height)
-    }
+    (new_top.max(top_limit.min(top)), height)
 }
 
 fn is_download_card(label: &str) -> bool {
@@ -301,14 +297,16 @@ mod tests {
         assert_eq!(bottom_right(area, (432, 560)), (1488, 480));
         // A second screen to the left.
         assert_eq!(bottom_right((-1280, 0, 1280, 500), (432, 300)), (-432, 200));
+        // Taller than the screen: it sits at the top instead of leaving it.
+        assert_eq!(bottom_right((0, 0, 800, 500), (432, 560)), (368, 0));
     }
 
     #[test]
     fn the_update_card_grows_upwards_from_its_bottom_edge() {
         assert_eq!(grow_up(480, 560, 300, 0), (740, 300));
         assert_eq!(grow_up(740, 300, 560, 0), (480, 560));
-        // Growing past the top of the work area stops there, shorter.
-        assert_eq!(grow_up(20, 300, 560, 0), (0, 320));
+        // Near the top it keeps that edge and grows down at full height.
+        assert_eq!(grow_up(20, 300, 560, 0), (0, 560));
     }
 
     #[test]

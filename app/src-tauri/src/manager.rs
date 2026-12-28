@@ -1422,7 +1422,7 @@ impl DownloadManager {
     fn maybe_open_update_card(&self, update: &crate::update::Update) {
         let settings = self.settings();
         let main_visible = match self.app.get_webview_window("main") {
-            Some(w) => w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false),
+            Some(w) => w.is_visible().unwrap_or(true) && !w.is_minimized().unwrap_or(false),
             None => true,
         };
         if crate::update::should_show_card(&update.version, &settings, now_ms(), crate::update::is_installing(), main_visible) {

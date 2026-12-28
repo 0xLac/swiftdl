@@ -16,9 +16,9 @@ import { TIME, calm } from "./motion";
 const root = $("root"), view = $("view");
 
 // ---------- the card's size ----------
-// Copied from the download cards: the card sits in the middle of its
-// transparent window and its height glides. Rust grows the update card
-// upwards instead, so its bottom edge stays in the corner.
+// Copied from the download cards: the card sits in its transparent window
+// and its height glides. Rust grows the update card upwards from the
+// bottom-right corner, so its bottom edge stays put.
 const MARGIN = 32;
 let shown = 0, shrinkWait: (() => void) | null = null;
 async function fit() {
@@ -127,6 +127,10 @@ function inlineInto(parent: HTMLElement, text: string) {
 
 function renderNotesInto(box: HTMLElement, notes: string) {
   box.replaceChildren();
+  const label = document.createElement("h3");
+  label.className = "upd-notes-title";
+  label.textContent = t("What's new");
+  box.append(label);
   let list: HTMLUListElement | null = null;
   const flush = () => { list = null; };
   for (const raw of notes.split(/\r?\n/)) {
@@ -196,7 +200,7 @@ function render() {
   if (!update) return;
   const u = update;
   const hero = `<div class="filebox upd-hero"><span class="tile">${icon("download")}</span><span class="fbody">
-    <span class="fname">${t("SwiftDL {version} is available", { version: esc(u.version) })}</span>
+    <b class="upd-title">${t("SwiftDL {version} is available", { version: esc(u.version) })}</b>
     <small>${t("You have version {version}.", { version: esc(appVersion) })}</small></span></div>`;
 
   if (busy()) {
