@@ -9,7 +9,7 @@ const GITHUB = `https://github.com/${REPO}`;
 const FALLBACK = [{
   tag_name: "v0.9.0",
   name: "SwiftDL v0.9.0",
-  published_at: "2026-12-27T17:19:35Z",
+  published_at: "2026-12-28T12:01:22Z",
   html_url: `${GITHUB}/releases/tag/v0.9.0`,
   body: "",
   assets: [
