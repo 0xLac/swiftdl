@@ -1389,8 +1389,7 @@ function openSettings(tab = "general") {
   $("set-auto-check-updates").checked = s.autoCheckUpdates !== false;
   setUpdateInterval = UPDATE_INTERVALS.includes(s.updateIntervalHours) ? s.updateIntervalHours : 12;
   renderUpdateInterval();
-  $("set-check-update").disabled = checking || installBusy();
-  setUpdateStatus(checking ? t("Checking…") : s.skippedUpdateVersion ? t("Version {version} is skipped. Check for updates to look again.", { version: s.skippedUpdateVersion }) : t("You have version {version}.", { version: state.version }));
+  syncSettingsUpdate();
   $("set-api").checked = s.apiEnabled;
   $("set-api-port").value = String(s.apiPort || 6800);
   $("set-api-secret").value = s.apiSecret || "";
@@ -1686,8 +1685,45 @@ let checking = false;
 const installBusy = () => phase.kind !== "idle" && phase.kind !== "error";
 const notSkipped = () => update?.version !== (settings().skippedUpdateVersion || "");
 function setUpdateStatus(text: string) {
-  $("set-update-status").textContent = text;
+  const el = $("set-update-status");
+  if (el && el.textContent !== text) el.textContent = text;
 }
+function setUpdatePercent(text: string) {
+  const el = document.getElementById("set-update-percent");
+  if (el && el.textContent !== text) el.textContent = text;
+}
+const phaseStatus = () =>
+  phase.kind === "downloading" ? t("Downloading the update…")
+  : phase.kind === "verifying" ? t("Checking the download…")
+  : phase.kind === "starting" ? t("Installing the update. SwiftDL will restart.")
+  : phase.kind === "error" ? `${t("Update failed")}: ${tm(phase.message)}`
+  : "";
+const updateInstallLabel = () => (phase.kind === "error" ? t("Retry") : update?.canInstall ? t("Install and restart") : t("Get it"));
+const showSettingsUpdate = () => Boolean(update && (installBusy() || phase.kind === "error" || notSkipped()));
+const settingsUpdateStatus = () => {
+  if (checking) return t("Checking…");
+  if (installBusy() || phase.kind === "error") return phaseStatus();
+  if (showSettingsUpdate() && update) return t("SwiftDL {version} is available", { version: update.version });
+  const skipped = settings()?.skippedUpdateVersion || "";
+  if (skipped) return t("Version {version} is skipped. Check for updates to look again.", { version: skipped });
+  return state.version ? t("You have version {version}.", { version: state.version }) : "";
+};
+/** One sync for the Settings update row: label, disabled state, and status. */
+function syncSettingsUpdate(status?: string) {
+  const btn = $("set-check-update") as HTMLButtonElement;
+  if (!btn) return;
+  const show = showSettingsUpdate();
+  btn.textContent = show ? updateInstallLabel() : t("Check for updates");
+  btn.disabled = checking || installBusy();
+  if (phase.kind !== "downloading") setUpdatePercent("");
+  const text = status ?? settingsUpdateStatus();
+  if (text) setUpdateStatus(text);
+}
+const downloadDetail = (downloaded: number, total: number | null) => {
+  if (total == null || total <= 0) return fmtMb(downloaded);
+  const percent = Math.min(100, Math.max(0, (downloaded / total) * 100));
+  return `${Math.round(percent)}%, ${t("{done} of {total}", { done: fmtMb(downloaded), total: fmtMb(total) })}`;
+};
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 async function persistSkippedVersion(version: string) {
   await invoke("set_skipped_update_version", { version });
@@ -1714,10 +1750,7 @@ function renderUpdate() {
   card.hidden = !update || (!installBusy() && !notSkipped());
   if (card.hidden || !update) return;
   if (phase.kind !== "idle" && phase.kind !== "error") {
-    const label =
-      phase.kind === "downloading" ? t("Downloading the update…")
-      : phase.kind === "verifying" ? t("Checking the download…")
-      : t("Installing the update. SwiftDL will restart.");
+    const label = phaseStatus();
     // The live region only ever carries the phase; the ticking percent goes
     // to its own plain span, so screen readers hear the phase, not the noise.
     card.innerHTML = `<span class="ob-icon">${icon("download")}</span>
@@ -1732,7 +1765,7 @@ function renderUpdate() {
       <span class="up-progress" hidden></span>`;
     return;
   }
-  const install = update.canInstall ? t("Install and restart") : t("Get it");
+  const install = updateInstallLabel();
   card.innerHTML = `<span class="ob-icon">${icon("download")}</span>
     <span class="ob-text"><b>${t("SwiftDL {version} is available", { version: esc(update.version) })}</b><span class="up-status">${t("You have version {version}.", { version: esc(state.version) })}</span></span>
     <span class="ob-actions"><button class="link-btn" data-notes>${t("What's new")}</button><button class="link-btn" data-install>${install}</button><button class="sq-btn" data-skip title="${t("Skip this version")}">${icon("x")}</button></span>
@@ -1751,22 +1784,49 @@ function renderProgress(p: { downloaded: number; total: number | null }) {
   if (!bar) return;
   const total = phase.total;
   bar.hidden = total == null || total === 0;
+  // The Settings live region only ever carries the phase, like the banner:
+  // the ticking percent goes to its own plain span outside it.
+  setUpdateStatus(phaseStatus());
+  const detail = downloadDetail(p.downloaded, total);
+  setUpdatePercent(` ${detail}`);
   if (total != null && total > 0) {
     const percent = Math.min(100, Math.max(0, (p.downloaded / total) * 100));
     bar.style.width = `${percent}%`;
     bar.setAttribute("aria-valuenow", String(Math.round(percent)));
-    const of = t("{done} of {total}", { done: fmtMb(p.downloaded), total: fmtMb(total) });
-    bar.setAttribute("aria-valuetext", of);
-    if (percentEl) percentEl.textContent = ` ${Math.round(percent)}%, ${of}`;
+    bar.setAttribute("aria-valuetext", t("{done} of {total}", { done: fmtMb(p.downloaded), total: fmtMb(total) }));
+    if (percentEl) percentEl.textContent = ` ${detail}`;
   } else if (percentEl) {
-    percentEl.textContent = ` ${fmtMb(p.downloaded)}`;
+    percentEl.textContent = ` ${detail}`;
+  }
+}
+async function startInstallUpdate() {
+  if (!update || installBusy()) return;
+  // Without an in-place install the backend only opens the release page;
+  // open it here so neither surface claims to be downloading.
+  if (!update.canInstall) { try { await invoke("open_url", { url: update.page }); } catch {} syncSettingsUpdate(); return; }
+  phase = { kind: "downloading", downloaded: 0, total: update.size || null };
+  renderUpdate();
+  syncSettingsUpdate();
+  setUpdatePercent(` ${downloadDetail(0, phase.total)}`);
+  try {
+    await invoke("install_update", { version: update.version });
+    phase = { kind: "idle" };
+    renderUpdate();
+    syncSettingsUpdate();
+  } catch (err) {
+    phase = { kind: "error", message: String(err) };
+    renderUpdate();
+    syncSettingsUpdate();
+    // The release may have moved since the banner was shown; the error text
+    // stays up, but Retry and the banner must reflect the new release.
+    void checkUpdate("recovery");
   }
 }
 async function checkUpdate(source: "manual" | "recovery" = "manual") {
   if (checking || installBusy()) return;
   checking = true;
-  $("set-check-update").disabled = true;
-  setUpdateStatus(t("Checking…"));
+  let outcome = "";
+  syncSettingsUpdate();
   try {
     if (source === "manual") {
       // Looking again means the skipped version counts no more, even if
@@ -1775,13 +1835,13 @@ async function checkUpdate(source: "manual" | "recovery" = "manual") {
         if (settings().skippedUpdateVersion) await persistSkippedVersion("");
         clearLegacySkipKey();
       } catch (err) {
-        setUpdateStatus(t("Couldn't check for updates: {error}", { error: tm(errText(err)) }));
+        outcome = t("Couldn't check for updates: {error}", { error: tm(errText(err)) });
         return;
       }
       let fresh: UpdateInfo | null;
       try { fresh = await invoke("check_update"); } catch (err) {
         // An install started meanwhile already owns the banner and status.
-        if (!installBusy()) setUpdateStatus(t("Couldn't check for updates: {error}", { error: tm(errText(err)) }));
+        if (!installBusy()) outcome = t("Couldn't check for updates: {error}", { error: tm(errText(err)) });
         return;
       }
       // The install may have started while this check was in flight; its
@@ -1790,7 +1850,7 @@ async function checkUpdate(source: "manual" | "recovery" = "manual") {
       if (phase.kind === "error" && fresh?.version !== update?.version) phase = { kind: "idle" };
       update = fresh;
       renderUpdate();
-      setUpdateStatus(fresh ? t("SwiftDL {version} is available", { version: fresh.version }) : t("SwiftDL is up to date."));
+      if (!fresh) outcome = t("SwiftDL is up to date.");
       return;
     }
     let fresh: UpdateInfo | null;
@@ -1799,13 +1859,16 @@ async function checkUpdate(source: "manual" | "recovery" = "manual") {
     if (phase.kind === "error" && fresh?.version !== update?.version) phase = { kind: "idle" };
     update = fresh;
     renderUpdate();
-    setUpdateStatus(fresh ? t("SwiftDL {version} is available", { version: fresh.version }) : t("SwiftDL is up to date."));
+    if (!fresh && phase.kind !== "error") outcome = t("SwiftDL is up to date.");
   } finally {
     checking = false;
-    $("set-check-update").disabled = installBusy();
+    syncSettingsUpdate(outcome || undefined);
   }
 }
-$("set-check-update").addEventListener("click", () => { void checkUpdate("manual"); });
+$("set-check-update").addEventListener("click", () => {
+  if (showSettingsUpdate()) void startInstallUpdate();
+  else void checkUpdate("manual");
+});
 $("update").addEventListener("click", async (e) => {
   const b = (e.target as HTMLElement).closest("button");
   if (!b || !update) return;
@@ -1817,26 +1880,12 @@ $("update").addEventListener("click", async (e) => {
       await persistSkippedVersion(update.version);
       phase = { kind: "idle" };
       renderUpdate();
+      syncSettingsUpdate();
     } catch {
       toast(t("Failed"), "err");
     }
   } else if (b.hasAttribute("data-install")) {
-    // Without an in-place install the backend only opens the release page;
-    // open it here so the banner never claims to be downloading.
-    if (!update.canInstall) { invoke("open_url", { url: update.page }); return; }
-    phase = { kind: "downloading", downloaded: 0, total: update.size || null };
-    renderUpdate();
-    try {
-      await invoke("install_update", { version: update.version });
-      phase = { kind: "idle" };
-      renderUpdate();
-    } catch (err) {
-      phase = { kind: "error", message: String(err) };
-      renderUpdate();
-      // The release may have moved since the banner was shown; the error text
-      // stays up, but Retry and the banner must reflect the new release.
-      checkUpdate("recovery");
-    }
+    void startInstallUpdate();
   }
 });
 // Progress for an in-place update, streamed by the installer download. Tauri
@@ -1851,6 +1900,7 @@ listen("update-progress", (e) => {
     if (phase.kind !== kind) {
       phase = { kind };
       renderUpdate();
+      syncSettingsUpdate();
     }
   }
 }).catch(() => {});
@@ -1884,13 +1934,15 @@ async function boot() {
     if (phase.kind === "error" && fresh?.version !== update?.version) phase = { kind: "idle" };
     update = fresh;
     renderUpdate();
+    syncSettingsUpdate();
   });
-  try { update = await invoke("get_update"); renderUpdate(); } catch {}
+  try { update = await invoke("get_update"); renderUpdate(); syncSettingsUpdate(); } catch {}
   // The update card's choices, made while this window was hidden: keep this
   // copy of the settings in sync, so the next save round-trips them.
   await listen("update-skipped", (e) => {
     if (state.settings) state.settings.skippedUpdateVersion = e.payload;
     renderUpdate();
+    syncSettingsUpdate();
   });
   await listen("update-snoozed", (e) => {
     if (state.settings) {
