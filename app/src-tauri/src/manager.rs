@@ -462,6 +462,51 @@ impl DownloadManager {
         self.save();
     }
 
+    /// Defers one version's card reminder for a day, without emitting
+    /// "settings" (see `set_skipped_update_version`). Returns the snooze's
+    /// end, so the caller can tell the windows.
+    pub fn snooze_update_version(self: &Arc<Self>, version: String) -> u64 {
+        let until = now_ms().saturating_add(crate::update::SNOOZE_MS);
+        {
+            let mut g = self.inner.lock().unwrap();
+            g.settings.update_snoozed_version = version;
+            g.settings.update_snoozed_until = until;
+        }
+        self.changed();
+        self.save();
+        until
+    }
+
+    /// A native close of the update card (Alt+F4, the taskbar) counts as
+    /// "Later": snooze the cached release for a day and tell the windows,
+    /// as the "snooze_update_version" command does. The card therefore
+    /// stays closed instead of reopening on the next checker tick.
+    /// Nothing to snooze when there is no cached release, an install is
+    /// under way, the version was explicitly skipped, or the card's own
+    /// Later/X/Esc already snoozed it (never extend or re-emit that).
+    pub fn note_update_card_closed(self: &Arc<Self>) {
+        let Some(update) = self.latest_update() else {
+            return;
+        };
+        if crate::update::is_installing() {
+            return;
+        }
+        let settings = self.settings();
+        if settings.skipped_update_version == update.version {
+            return;
+        }
+        if settings.update_snoozed_version == update.version
+            && now_ms() < settings.update_snoozed_until
+        {
+            return;
+        }
+        let until = self.snooze_update_version(update.version.clone());
+        let _ = self.app.emit(
+            "update-snoozed",
+            serde_json::json!({ "version": update.version, "until": until }),
+        );
+    }
+
     fn apply_limit(&self, kib: u64) {
         let off = self.limit_off.load(Ordering::Relaxed);
         self.limiter.set_rate(if off { 0 } else { kib * 1024 });
@@ -1329,12 +1374,18 @@ impl DownloadManager {
     /// first check is ~5s after start (or after auto-check is turned on),
     /// then on the saved interval. An interval-only change replaces the
     /// timer, starting the new interval fresh from now; unrelated saves
-    /// never shift the schedule.
+    /// never shift the schedule. Each tick also reopens the card once a
+    /// snooze for the cached release has just ended, so "Later" lasts a
+    /// day rather than stretching to the next interval check.
     pub fn start_update_checker(self: &Arc<Self>) {
         let this = self.clone();
         tauri::async_runtime::spawn(async move {
             let mut next_due: Option<Instant> = None;
             let mut last_interval = 12u32;
+            // The snooze (version, end) this run has already reopened the
+            // card for. In memory only: the persisted snooze settings stay
+            // untouched, so the main window's copy never goes stale.
+            let mut reopened: Option<(String, u64)> = None;
             let mut tick = tokio::time::interval(Duration::from_secs(1));
             loop {
                 tick.tick().await;
@@ -1365,6 +1416,21 @@ impl DownloadManager {
                 }
                 let Some(due) = next_due else { continue };
                 if now < due {
+                    // Not check time yet, but a snooze may have just
+                    // ended: reopen the card from the cached release
+                    // within a second, instead of letting "Later"
+                    // stretch to the next interval check (~36-48h).
+                    // Only an expired snooze for this version counts
+                    // (never a merely cached release), and only once
+                    // per snooze.
+                    if let Some(u) = this.latest_update() {
+                        let key = (u.version.clone(), s.update_snoozed_until);
+                        let already = reopened.as_ref() == Some(&key)
+                            && s.update_snoozed_version == u.version;
+                        if this.reopen_card_after_snooze(&u, &s, already) {
+                            reopened = Some(key);
+                        }
+                    }
                     continue;
                 }
                 if this.update_checking.compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst).is_err() {
@@ -1389,12 +1455,73 @@ impl DownloadManager {
                         }
                         this.set_latest_update(update.clone());
                         let _ = this.app.emit("update", &update);
+                        if let Some(u) = &update {
+                            this.maybe_open_update_card(u);
+                        }
                     }
                     // Automatic checks stay quiet on a network error.
                     Err(_) => {}
                 }
             }
         });
+    }
+
+    /// Whether the main window could show its banner instead of the card:
+    /// visible and not minimised. A window that cannot be read counts as
+    /// visible, so the card never surprises anyone looking at the app.
+    fn main_visible(&self) -> bool {
+        match self.app.get_webview_window("main") {
+            Some(w) => w.is_visible().unwrap_or(true) && !w.is_minimized().unwrap_or(false),
+            None => true,
+        }
+    }
+
+    /// Opens the reminder card for a release a background check just
+    /// found, when the main window cannot show its banner (hidden or
+    /// minimised). Skipped while the card is already up, so a fresh
+    /// check never re-shows it.
+    fn maybe_open_update_card(&self, update: &crate::update::Update) {
+        let settings = self.settings();
+        let card_open = crate::windows::update_card_open(&self.app);
+        if !card_open
+            && crate::update::should_show_card(
+                &update.version,
+                &settings,
+                now_ms(),
+                crate::update::is_installing(),
+                self.main_visible(),
+            )
+        {
+            let _ = crate::windows::open_update(&self.app, &crate::i18n::tr("Update available"));
+        }
+    }
+
+    /// Reopens the card on a checker tick once this version's snooze has
+    /// ended — once per snooze, as tracked by the caller. Returns true
+    /// when it opened the card, so the caller can remember the snooze.
+    /// An unsnoozed cached release never qualifies here: it opens only
+    /// from a fresh check, never merely because the main window hid.
+    fn reopen_card_after_snooze(
+        &self,
+        update: &crate::update::Update,
+        settings: &Settings,
+        already_reopened: bool,
+    ) -> bool {
+        let card_open = crate::windows::update_card_open(&self.app);
+        if crate::update::should_reopen_after_snooze(
+            &update.version,
+            settings,
+            now_ms(),
+            crate::update::is_installing(),
+            self.main_visible(),
+            card_open,
+            already_reopened,
+        ) {
+            let _ = crate::windows::open_update(&self.app, &crate::i18n::tr("Update available"));
+            true
+        } else {
+            false
+        }
     }
 
     pub fn start_ticker(self: &Arc<Self>) {

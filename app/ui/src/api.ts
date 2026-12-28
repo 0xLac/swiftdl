@@ -196,6 +196,7 @@ export interface Commands {
   check_update: [void, UpdateInfo | null];
   get_update: [void, UpdateInfo | null];
   set_skipped_update_version: [{ version: string }, void];
+  snooze_update_version: [{ version: string }, void];
   install_update: [{ version: string }, void];
   check_files_exists: [{ ids: number[] }, number[]];
 }
@@ -207,6 +208,8 @@ export interface Events {
   /** The countdown to sleep or shutdown, every second; null when it is over. */
   power: { action: "sleep" | "shutdown"; left: number } | null;
   "update-progress": { phase: "downloading" | "verifying" | "starting"; downloaded: number; total: number | null };
+  "update-skipped": string;
+  "update-snoozed": { version: string; until: number };
   update: UpdateInfo | null;
 }
 
