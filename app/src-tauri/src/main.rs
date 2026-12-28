@@ -22,6 +22,7 @@ mod i18n;
 mod metalink;
 mod stream;
 mod update;
+mod webseed;
 mod windows;
 
 use manager::DownloadManager;

@@ -11,9 +11,16 @@ uses [Semantic Versioning](https://semver.org/).
 - The last pieces of a file finish sooner: a connection with nothing left to do helps with a piece that is arriving slowly.
 - Small files use fewer connections, and the first one is the connection SwiftDL already opened to check the file.
 - A mirror that doesn't answer no longer holds up the start for up to 10 seconds; it joins in if it answers later.
+- YouTube videos download more than twice as fast. YouTube sends the first 10 MB of every request quickly and the rest slowly, so SwiftDL now asks for 10 MB at a time, over fewer connections than before.
+- Videos from most sites, not only YouTube, download over many connections. When a site gives a video as a plain file, SwiftDL fetches it itself; yt-dlp used one connection for those.
+- Videos that come in pieces are fetched 8 pieces at a time instead of 4.
+- Torrents also download from the web servers they list, together with the people sharing them. One that nobody shares any more can still finish that way, and every piece is checked as before.
+- In streams picked with the browser extension, a piece that takes much longer than the others is asked for a second time, and whichever arrives first counts.
 
 ### Fixed
 - A server that allows fewer connections than SwiftDL opens no longer makes the whole download fail. It goes on over the connections the server allows, and the others wait as long as the server asks.
+- The speed limit now covers videos, streams and torrents too. It only slowed down ordinary files before.
+- A video stream whose server says it's busy waits as long as the server asks, instead of failing.
 
 ## [0.8.2] - 2026-12-27
 
