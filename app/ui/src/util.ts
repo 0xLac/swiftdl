@@ -156,3 +156,10 @@ export function bars(el: HTMLElement, parts: number[]) {
 /** How many parts a download's bar is split into: one per connection it may use. */
 export const partCount = (it: { remaining?: [number, number][]; resumable: boolean; format: string | null; torrentFiles: number[] | null }, connections = 8): number =>
   it.remaining?.length || (it.resumable && !it.format && !it.torrentFiles) ? Math.max(1, Math.min(16, connections)) : 1;
+
+/** How much of a download is here, in percent. */
+export const pct = (it: { size: number | null; downloaded: number; status: string }): number => (it.size ? Math.min(100, (it.downloaded / it.size) * 100) : it.status === "completed" ? 100 : 0);
+/** Rounded down, so it never says 100% before the file is whole. */
+export const share = (it: Parameters<typeof pct>[0]): string => new Intl.NumberFormat(locale(), { style: "percent" }).format(Math.floor(pct(it)) / 100);
+/** The ring around a started download's icon: how far along it is. */
+export const RING = `<span class="ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16.75"/><circle cx="18" cy="18" r="16.75" pathLength="100"/></svg></span>`;

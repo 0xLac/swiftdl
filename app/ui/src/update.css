@@ -1,13 +1,12 @@
-/* The update reminder card: an accent-soft hero, the release notes in a
+/* The update reminder card: what is new to get, the release notes in a
    quiet scrollable box, and the same button row the download cards use.
    Every colour is a shared token, so light and dark stay in step. */
 
-/* The hero tile: the update's own colour, at its softest. */
-.upd-hero { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 12px; border-radius: 13px; background: var(--accent-soft); }
+/* It grows upwards from the corner of the screen. */
+.updw #root { inset-block: 0; margin-block: auto; }
+
 .upd-hero .tile { --c: var(--accent); }
-.upd-hero .fbody { flex: 1; min-width: 0; }
-.upd-hero .upd-title { display: block; font-weight: 600; font-size: 15px; }
-.upd-hero small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.upd-hero .upd-title { display: block; font-weight: 550; font-size: 14px; }
 
 /* The notes: small markdown, rendered as text, scrollable and selectable so
    the words can be copied. */
@@ -22,12 +21,12 @@
 .upd-notes a { color: var(--link); cursor: pointer; text-decoration: none; overflow-wrap: anywhere; }
 .upd-notes a:hover { text-decoration: underline; text-underline-offset: 2px; }
 
-.upd-full { margin-top: 8px; }
-.upd-skip { margin-top: 6px; text-align: center; }
-.upd-skip .link-btn { color: var(--muted); }
+.upd-links { display: flex; flex-wrap: wrap; justify-content: space-between; margin-top: 8px; }
+.upd-links #u-skip { color: var(--muted); }
+.upd-links #u-skip:hover { color: var(--text); background: var(--btn-bg); }
 
-/* Progress: the same thin line the banner shows, resting against the foot. */
-.upd-progress { position: relative; height: 4px; border-radius: 3px; background: var(--track); margin-top: 12px; overflow: hidden; }
+/* Progress: the same line as a download's. */
+.upd-progress { position: relative; height: 6px; border-radius: 3px; background: var(--track); margin-top: 12px; overflow: hidden; }
 .upd-progress i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: inherit; transition: width .2s ease-out; }
 
 .upd-status { margin: 10px 4px 0; color: var(--muted); font-size: 12.5px; }
