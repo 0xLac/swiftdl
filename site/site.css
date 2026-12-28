@@ -276,9 +276,9 @@ section { padding-top: var(--gap); }
 .more [data-icon] { width: 28px; height: 28px; margin-bottom: 14px; }
 
 /* ---------- Open source ---------- */
-.open { text-align: center; }
-.open h2 { font-size: clamp(42px, 8vw, 116px); line-height: .96; letter-spacing: -.055em; }
-.open .lede { max-width: 620px; margin: 28px auto 0; }
+.free { text-align: center; }
+.free h2 span { white-space: nowrap; }
+.free .lede { max-width: 620px; margin: 20px auto 0; }
 
 /* ---------- Downloads ---------- */
 .platforms { display: grid; grid-template-columns: repeat(3, 1fr); border-block: 1px solid var(--line); }
@@ -394,7 +394,7 @@ pre { margin: 14px 0 0; padding: 16px 18px; overflow-x: auto; border-radius: 14p
 @media (max-width: 760px) {
   body { font-size: 16px; }
   .site-header nav { grid-template-columns: 1fr auto; }
-  .links, .site-header .end > .gh { display: none; }
+  .links { display: none; }
   .site-header details { display: block; }
   .trio, .page .trio.duo { grid-template-columns: minmax(0, 1fr); }
   /* The whole window would be unreadable here, so show its corner. */
@@ -432,6 +432,9 @@ pre { margin: 14px 0 0; padding: 16px 18px; overflow-x: auto; border-radius: 14p
   .platform p { grid-column: 2; font-size: 14px; }
   .platform .btn { grid-area: 1 / 3 / span 2; height: 40px; margin: 0; padding: 0 16px; }
   .platform .alts { display: none; }
+}
+@media (max-width: 520px) {
+  .site-header .end > .gh { display: none; }
 }
 @media (max-width: 480px) {
   .head br { display: none; }

@@ -154,6 +154,8 @@ function renderPlatforms(el, release) {
 }
 
 // GitHub stars, wherever a page has a [data-stars] slot.
+// The pages carry a recent count, since GitHub only answers 60 times an hour per
+// network. This brings it up to date when it can.
 async function showStars() {
   const slots = document.querySelectorAll("[data-stars]"), KEY = "swiftdl-stars";
   if (!slots.length) return;
@@ -164,8 +166,7 @@ async function showStars() {
       n = (await r.json()).stargazers_count;
       if (n) sessionStorage.setItem(KEY, n);
     }
-    if (!(n >= 10)) return;
-    slots.forEach((el) => { el.querySelector("[data-stars-n]").textContent = n.toLocaleString("en"); el.hidden = false; });
+    if (n) slots.forEach((el) => { el.querySelector("[data-stars-n]").textContent = n.toLocaleString("en"); });
   } catch {}
 }
 
