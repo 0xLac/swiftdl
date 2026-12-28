@@ -230,7 +230,12 @@ declare global { interface Window { __video?: unknown } }
       return cachedUpdate;
     },
     get_update: () => cachedUpdate,
-    set_skipped_update_version: ({ version }: { version: string }) => { settings = { ...settings, skippedUpdateVersion: version }; },
+    set_skipped_update_version: ({ version }: { version: string }) => { settings = { ...settings, skippedUpdateVersion: version }; emit("update-skipped", version); },
+    snooze_update_version: ({ version }: { version: string }) => {
+      const until = Date.now() + 24 * 60 * 60 * 1000;
+      settings = { ...settings, updateSnoozedVersion: version, updateSnoozedUntil: until };
+      emit("update-snoozed", { version, until });
+    },
     install_update: () => new Promise<void>((resolve) => {
       let percent = 8;
       const timer = setInterval(() => {

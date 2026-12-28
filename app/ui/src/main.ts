@@ -1886,6 +1886,18 @@ async function boot() {
     renderUpdate();
   });
   try { update = await invoke("get_update"); renderUpdate(); } catch {}
+  // The update card's choices, made while this window was hidden: keep this
+  // copy of the settings in sync, so the next save round-trips them.
+  await listen("update-skipped", (e) => {
+    if (state.settings) state.settings.skippedUpdateVersion = e.payload;
+    renderUpdate();
+  });
+  await listen("update-snoozed", (e) => {
+    if (state.settings) {
+      state.settings.updateSnoozedVersion = e.payload.version;
+      state.settings.updateSnoozedUntil = e.payload.until;
+    }
+  });
   await listen("downloads", (e) => { ingest(e.payload); });
   // "See in SwiftDL" on a download's card.
   await listen("reveal", (e) => reveal(e.payload));

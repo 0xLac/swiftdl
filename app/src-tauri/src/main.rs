@@ -199,6 +199,7 @@ fn main() {
             commands::set_settings,
             commands::cancel_power,
             commands::set_skipped_update_version,
+            commands::snooze_update_version,
             commands::open_url,
             commands::extension_dir,
             commands::open_extension_folder,
@@ -225,6 +226,17 @@ fn main() {
                     api.prevent_close();
                     let _ = window.hide();
                 }
+            }
+            // A native close of the update card (Alt+F4, the taskbar) is
+            // "Later" too: snooze it so the checker tick doesn't reopen
+            // it a second later. The close itself goes ahead.
+            tauri::WindowEvent::CloseRequested { .. }
+                if window.label() == windows::UPDATE_LABEL =>
+            {
+                window
+                    .app_handle()
+                    .state::<Arc<DownloadManager>>()
+                    .note_update_card_closed();
             }
             _ => {}
         })
