@@ -21,6 +21,62 @@ const root = $("root"), view = $("view");
 // it has shrunk, so the card is never cut off.
 const MARGIN = 32;
 let shown = 0, shrinkWait: (() => void) | null = null;
+// The last card height actually sent to fit_window. The window only changes
+// when that is invoked, so the resize delta comes from here, not from shown:
+// shown moves the moment the card changes, but on a collapse the window
+// shrinks only once the height transition ends, and a quick re-expand in
+// between must not be held against a window that never changed.
+let sent = 0;
+// fit_window resizes the native window around its middle at once, but the
+// WebView viewport (window.innerHeight) follows a couple of frames later.
+// Until it catches up, the centered card would be laid out in the old height
+// and sit half the delta away from where it belongs on screen, so hold it at
+// its old position with a matching translateY and let go once the viewport
+// agrees with the new window.
+async function fitWindow(height: number): Promise<void> {
+  const delta = sent ? height - sent : 0;
+  sent = height;
+  // The viewport the invoke starts from, and where it should land: the inner
+  // height need not equal height + MARGIN exactly (borders, scale rounding).
+  const expected = window.innerHeight + delta;
+  const shift = delta / 2;
+  let held = "";
+  try {
+    await invoke("fit_window", { height: height + MARGIN });
+    if (!shift || Math.abs(window.innerHeight - expected) <= 2) return;
+    held = `translateY(${shift}px)`;
+    root.style.transform = held;
+    await new Promise<void>((resolve) => {
+      let done = false;
+      let raf = 0;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        window.removeEventListener("resize", onResize);
+        cancelAnimationFrame(raf);
+        clearTimeout(timer);
+        resolve();
+      };
+      const loop = () => {
+        if (done) return;
+        if (Math.abs(window.innerHeight - expected) <= 2) finish();
+        else raf = requestAnimationFrame(loop);
+      };
+      const onResize = () => {
+        if (!done && Math.abs(window.innerHeight - expected) <= 2) finish();
+      };
+      const timer = window.setTimeout(finish, 120);
+      window.addEventListener("resize", onResize);
+      raf = requestAnimationFrame(loop);
+    });
+  } catch {
+    shown = 0;
+    sent = 0;
+    setTimeout(fit, 400);
+  } finally {
+    if (held && root.style.transform === held) root.style.transform = "";
+  }
+}
 async function fit() {
   const screenHeight = screen?.availHeight > 0 ? screen.availHeight : 812;
   const max = Math.max(208, Math.min(748, screenHeight - 2 * MARGIN));
@@ -31,20 +87,19 @@ async function fit() {
   shown = height;
   shrinkWait?.();
   shrinkWait = null;
-  const resize = () => invoke("fit_window", { height: height + MARGIN }).catch(() => { shown = 0; setTimeout(fit, 400); });
-  if (first || grows) await resize();
+  if (first || grows) await fitWindow(height);
   if (shown && shown !== height) return;
   root.style.height = `${height}px`;
   if (first) requestAnimationFrame(() => root.classList.add("ready"));
   else if (!grows) {
-    const shrink = calm() ? resize : () => {
+    const shrink = calm() ? () => void fitWindow(height) : () => {
       let done = false;
       const finish = () => {
         if (done) return;
         done = true;
         clean();
         if (shrinkWait === clean) shrinkWait = null;
-        resize();
+        void fitWindow(height);
       };
       const onEnd = (e: TransitionEvent) => {
         if (e.target === root && e.propertyName === "height") finish();
