@@ -1314,8 +1314,9 @@ impl DownloadManager {
     /// Background update checks, so they still happen while the main window
     /// is hidden in the tray. Polls the settings about once a second: the
     /// first check is ~5s after start (or after auto-check is turned on),
-    /// then on the saved interval. An interval-only change reschedules what
-    /// is left in proportion; unrelated saves never shift the schedule.
+    /// then on the saved interval. An interval-only change replaces the
+    /// timer, starting the new interval fresh from now; unrelated saves
+    /// never shift the schedule.
     pub fn start_update_checker(self: &Arc<Self>) {
         let this = self.clone();
         tauri::async_runtime::spawn(async move {
@@ -1339,12 +1340,12 @@ impl DownloadManager {
                         next_due = Some(now + Duration::from_secs(5));
                         last_interval = hours;
                     }
-                    Some(due) => {
+                    Some(_) => {
                         if hours != last_interval {
-                            // Reschedule the remaining stretch onto the new
-                            // interval, without an extra immediate check.
-                            let fraction = if last_interval == 0 { 1.0 } else { due.saturating_duration_since(now).as_secs_f64() / Duration::from_secs(u64::from(last_interval) * 3600).as_secs_f64() };
-                            next_due = Some(now + Duration::from_secs((fraction * Duration::from_secs(u64::from(hours) * 3600).as_secs_f64()) as u64));
+                            // Like the old JS timers: clearing the old
+                            // interval and starting the new one fresh from
+                            // now, with no extra immediate check.
+                            next_due = Some(now + Duration::from_secs(u64::from(hours) * 3600));
                             last_interval = hours;
                         }
                     }
