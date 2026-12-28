@@ -232,7 +232,7 @@ When the server limits each connection, which many do, yes, by roughly the numbe
 <details>
 <summary><b>How is it different from IDM?</b></summary>
 
-It's free, open source and runs on Windows, macOS and Linux. It also never merges: download managers like IDM save each part as a separate file and assemble them at the end, which takes time and briefly needs twice the disk space. SwiftDL writes every part straight into the final file. SwiftDL is an independent project and isn't affiliated with Internet Download Manager.
+It's free, open source and runs on Windows, macOS and Linux. IDM [assembles the parts](https://www.internetdownloadmanager.com/support/segmentation.html) of a file when they've all arrived. SwiftDL writes every part straight into the final file, so there's nothing to assemble. SwiftDL is an independent project and isn't affiliated with Internet Download Manager.
 </details>
 
 <details>
