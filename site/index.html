@@ -3,18 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SwiftDL: free, open-source download manager for Windows, macOS and Linux</title>
-  <meta name="description" content="A free, open-source IDM alternative. SwiftDL downloads each file over up to 32 connections, resumes after a crash, and takes over downloads from your browser.">
+  <title>SwiftDL: free download manager for Windows, macOS and Linux</title>
+  <meta name="description" content="Free, open-source download manager and IDM alternative. Up to 32 connections per file, resume after a crash, video downloads, and an extension for your browser.">
+  <link rel="canonical" href="https://swiftdl.harshhh.me/">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#08090a" media="(prefers-color-scheme: dark)">
-  <meta property="og:title" content="SwiftDL">
-  <meta property="og:description" content="Every download, at full speed. Free and open source, for Windows, macOS and Linux.">
-  <meta property="og:image" content="https://swiftdl.harshhh.me/assets/app-light.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SwiftDL">
+  <meta property="og:title" content="SwiftDL: free download manager for Windows, macOS and Linux">
+  <meta property="og:description" content="Free, open-source download manager and IDM alternative. Up to 32 connections per file, resume after a crash, video downloads, and an extension for your browser.">
   <meta property="og:url" content="https://swiftdl.harshhh.me/">
+  <meta property="og:image" content="https://swiftdl.harshhh.me/assets/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SwiftDL: every download, at full speed">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="site.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "SwiftDL", "url": "https://swiftdl.harshhh.me/"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "SwiftDL", "description": "Free, open-source download manager that downloads each file over up to 32 connections, resumes after a crash, and takes over downloads from the browser.", "url": "https://swiftdl.harshhh.me/", "image": "https://swiftdl.harshhh.me/assets/og.jpg", "screenshot": "https://swiftdl.harshhh.me/assets/app-light.png", "applicationCategory": "UtilitiesApplication", "applicationSubCategory": "Download manager", "operatingSystem": "Windows 10, Windows 11, macOS, Linux", "downloadUrl": "https://swiftdl.harshhh.me/download.html", "releaseNotes": "https://swiftdl.harshhh.me/changelog.html", "license": "https://github.com/harshsinghsv/swiftdl/blob/main/LICENSE", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "sameAs": ["https://github.com/harshsinghsv/swiftdl"], "featureList": ["Up to 32 connections per file", "Pause and resume, also after a crash", "Browser extension for Chrome, Edge, Firefox, Brave and Vivaldi", "Video downloads from YouTube and other sites", "Torrents and magnet links", "Queue, schedule and speed limit", "15 languages"]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is it really faster?", "acceptedAnswer": {"@type": "Answer", "text": "When the server limits each connection, which many do, yes, by roughly the number of connections. When one connection already fills your internet line, more can't add speed you don't have, but resume and the queue still help."}}, {"@type": "Question", "name": "How is it different from IDM?", "acceptedAnswer": {"@type": "Answer", "text": "It's free, open source, and runs on Windows, macOS and Linux. It also never merges: every part is written straight into the final file, so there's no wait at the end and no second copy on your disk."}}, {"@type": "Question", "name": "Can it download from YouTube?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, and from Vimeo, X, Reddit and other video sites. Click the button on the player and pick a quality. SwiftDL uses yt-dlp for these sites and sets it up the first time you need it. Only download what you have the right to. Protected video, like Netflix, isn't supported."}}, {"@type": "Question", "name": "Why does Windows or macOS warn me when I install it?", "acceptedAnswer": {"@type": "Answer", "text": "The installers aren't code-signed yet. On Windows, choose More info, then Run anyway. On macOS, right-click the app and choose Open."}}, {"@type": "Question", "name": "Does SwiftDL collect any data?", "acceptedAnswer": {"@type": "Answer", "text": "No. There are no accounts, analytics or telemetry. It connects to the servers you download from, and to GitHub to check for updates and fetch the video tools."}}]}</script>
 </head>
 <body>
   <header class="site-header">
@@ -26,7 +35,7 @@
         <a href="changelog.html">Changelog</a>
       </div>
       <div class="end">
-        <a class="btn gh" href="https://github.com/harshsinghsv/swiftdl" target="_blank" rel="noopener"><span class="logo b-github"></span>GitHub</a>
+        <a class="btn gh" href="https://github.com/harshsinghsv/swiftdl" target="_blank" rel="noopener"><span class="logo b-github"></span>GitHub<span class="stars" data-stars hidden><span data-icon="star" style="width:14px;height:14px"></span><span data-stars-n></span></span></a>
         <a class="btn primary" data-download href="download.html">Download</a>
         <details>
           <summary aria-label="Menu"><i></i></summary>
@@ -47,7 +56,7 @@
       <p class="lede">SwiftDL is a free, open-source download manager. It splits each file across many connections and picks up right where it stopped.</p>
       <div class="cta">
         <a class="btn primary lg" data-download href="download.html"><span class="logo" data-os-logo></span><span>Download for <span data-os>Windows</span></span></a>
-        <a class="btn lg" href="https://github.com/harshsinghsv/swiftdl" target="_blank" rel="noopener"><span class="logo b-github"></span>View on GitHub</a>
+        <a class="btn lg" href="https://github.com/harshsinghsv/swiftdl" target="_blank" rel="noopener"><span class="logo b-github"></span>GitHub<span class="stars" data-stars hidden><span data-icon="star" style="width:14px;height:14px"></span><span data-stars-n></span></span></a>
       </div>
       <p class="fine"><a href="changelog.html"><span data-version>v0.8.2</span></a> for Windows, macOS and Linux</p>
       <div class="stage">
@@ -70,12 +79,14 @@
         </div>
         <div class="race reveal" id="race">
           <div class="lane">
-            <div class="lane-top"><div><h3>1 connection</h3><p id="slow-s">0 of 64 MiB at 2.0 MiB/s</p></div><div class="secs"><span id="slow-t">0.0</span><small>s</small></div></div>
+            <div><h3>1 connection</h3><p id="slow-s">0 of 64 MiB at 2.0 MiB/s</p></div>
             <div class="file slow" aria-hidden="true"></div>
+            <div class="secs"><span id="slow-t">0.0</span><small>s</small></div>
           </div>
           <div class="lane">
-            <div class="lane-top"><div><h3>SwiftDL, <span id="fast-n">8</span> connections</h3><p id="fast-s">0 of 64 MiB at 15.9 MiB/s</p></div><div class="secs"><span id="fast-t">0.0</span><small>s</small></div></div>
+            <div><h3>SwiftDL, <span id="fast-n">8</span> connections</h3><p id="fast-s">0 of 64 MiB at 15.9 MiB/s</p></div>
             <div class="file fast" aria-hidden="true"></div>
+            <div class="secs"><span id="fast-t">0.0</span><small>s</small></div>
           </div>
           <div class="race-foot">
             <p>Our benchmark, replayed in real time: a 64 MiB file from a server that limits each connection to 2 MB/s. <a href="https://github.com/harshsinghsv/swiftdl#benchmark" target="_blank" rel="noopener">Run it yourself</a></p>
@@ -97,15 +108,13 @@
       <div class="wrap">
         <div class="head reveal">
           <h2>Click download. <br>SwiftDL takes it from there.</h2>
-          <p class="lede">The browser extension hands over each download with your sign-in, so private files work too. Go on, try the button.</p>
+          <p class="lede">The browser extension hands over each download with your sign-in, so private files work too. Go on, click the green button.</p>
         </div>
-        <div class="stage browser-stage reveal">
-          <div class="panes" aria-hidden="true"></div>
+        <div class="desk browser-stage reveal">
           <div class="browser" id="browser-demo">
-            <div class="omni" aria-hidden="true"><span><i></i><i></i><i></i></span><span>lofisessions.example</span><span class="mark"></span></div>
-            <div class="album">
-              <div class="cover" aria-hidden="true"></div>
-              <div><h3>Lofi Sessions, Vol. 3</h3><p>12 tracks, lossless FLAC, 286 MB</p><button class="btn primary lg" type="button" id="album-dl">Download</button></div>
+            <div class="site">
+              <img src="assets/chrome-ubuntu.webp" width="2880" height="1888" loading="lazy" alt="The Ubuntu download page open in Chrome, with SwiftDL's extension in the toolbar">
+              <button type="button" id="album-dl" aria-label="Download Ubuntu with SwiftDL"></button>
             </div>
             <div class="pop"><div class="card"></div></div>
             <div class="arrow" aria-hidden="true"><svg viewBox="0 0 26 30" width="26" height="30"><path d="M3 2v21.5l5.6-5 3.6 8.3 4-1.7-3.6-8.2h7.6z" fill="#111" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
@@ -127,20 +136,28 @@
           <h2>Save the video, in the quality you want.</h2>
           <p class="lede">A button on the player lists every quality, from 4K and HDR down to audio only. It works on YouTube and most video sites.</p>
         </div>
-        <div class="film reveal">
-          <img src="assets/bunny.webp" width="1800" height="1006" loading="lazy" alt="A still from Big Buck Bunny: a large grey rabbit sitting under a tree in a sunny meadow">
-          <div class="film-chip" aria-hidden="true"><span class="mark"></span>Download video<span data-icon="chevDown" style="width:14px;height:14px"></span></div>
-          <div class="card"><div class="card-in">
-            <div class="card-top"><img src="assets/logo.svg" width="38" height="38" alt=""><strong>New download</strong><span data-icon="x" style="width:16px;height:16px;margin-right:10px;color:var(--muted)"></span></div>
-            <div class="filebox"><div class="who"><span class="tile" style="--c:#8b5cf6"><span data-icon="video" style="width:18px;height:18px"></span></span><div><b>Big Buck Bunny 60fps 4K</b><small><span id="film-size">412 MB</span> · youtube.com · 10m 34s</small></div></div></div>
-            <div class="quals" role="radiogroup" aria-label="Quality">
-            <label><input type="radio" name="quality" data-size="1.90 GB"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 12.5 4 4 9-9"/></svg>2160p60<span>1.90 GB</span></label>
-            <label><input type="radio" name="quality" data-size="980 MB"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 12.5 4 4 9-9"/></svg>1440p60<span>980 MB</span></label>
-            <label><input type="radio" name="quality" data-size="412 MB" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 12.5 4 4 9-9"/></svg>1080p60<span>412 MB</span></label>
-            <label><input type="radio" name="quality" data-size="9.8 MB"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 12.5 4 4 9-9"/></svg>Audio only<span>9.8 MB</span></label>
+        <div class="cinema reveal">
+          <div class="player">
+            <img src="assets/bunny.webp" width="1800" height="1006" loading="lazy" alt="A still from Big Buck Bunny: a large grey rabbit sitting under a tree in a sunny meadow">
+            <div class="wave" aria-hidden="true"></div>
+            <div class="film-chip" aria-hidden="true"><span class="mark"></span>Download video<span data-icon="chevDown" style="width:14px;height:14px"></span></div>
+            <div class="controls" aria-hidden="true"><i></i><span data-icon="pause"></span><span id="film-at">2:32 / 10:34</span><b id="film-badge">HD</b></div>
+          </div>
+          <div class="card">
+            <div class="card-in" id="film-ask">
+              <div class="card-top"><img src="assets/logo.svg" width="38" height="38" alt=""><strong>New download</strong><span data-icon="x" style="width:16px;height:16px;margin-right:10px;color:var(--muted)"></span></div>
+              <div class="filebox"><div class="who"><span class="tile" style="--c:#8b5cf6"><span data-icon="video" style="width:18px;height:18px"></span></span><div><b>Big Buck Bunny 60fps 4K</b><small><span id="film-size">412 MB</span> · youtube.com · 10m 34s</small></div></div></div>
+              <div class="quals" role="radiogroup" aria-label="Quality">
+                <label><input type="radio" name="quality" data-size="1.90 GB" data-mb="1900" data-badge="4K"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 12.5 4 4 9-9"/></svg>2160p60<span>1.90 GB</span></label>
+                <label><input type="radio" name="quality" data-size="980 MB" data-mb="980" data-badge="2K"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 12.5 4 4 9-9"/></svg>1440p60<span>980 MB</span></label>
+                <label><input type="radio" name="quality" data-size="412 MB" data-mb="412" data-badge="HD" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 12.5 4 4 9-9"/></svg>1080p60<span>412 MB</span></label>
+                <label><input type="radio" name="quality" data-size="198 MB" data-mb="198" data-badge="720p"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 12.5 4 4 9-9"/></svg>720p60<span>198 MB</span></label>
+                <label><input type="radio" name="quality" data-size="9.8 MB" data-mb="9.8" data-badge="Audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 12.5 4 4 9-9"/></svg>Audio only<span>9.8 MB</span></label>
+              </div>
+              <div class="two"><button type="button" class="go" id="film-go">Download</button></div>
             </div>
-            <div class="two" aria-hidden="true"><span>Download later</span><span class="go">Download</span></div>
-          </div></div>
+            <div id="film-run" hidden></div>
+          </div>
         </div>
         <p class="fine credit">Big Buck Bunny © Blender Foundation, <a class="link" href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a></p>
       </div>
@@ -157,8 +174,7 @@
             <li><span data-icon="check" style="width:20px;height:20px;margin-top:2px"></span>Paste a SHA-256 and SwiftDL checks the finished file against it.</li>
           </ul>
         </div>
-        <div class="stage amber resume-stage reveal">
-          <div class="panes" aria-hidden="true"></div>
+        <div class="desk resume-stage reveal">
           <div class="card" id="resume-card" aria-hidden="true"></div>
           <button class="wifi" id="wifi" type="button" role="switch" aria-checked="true"><span data-icon="wifi" style="width:20px;height:20px"></span>Wi-Fi<i></i></button>
         </div>
@@ -171,12 +187,15 @@
           <h2>Every file finds its folder.</h2>
           <p class="lede">Downloads are sorted by type as they arrive, so your Downloads folder stays tidy.</p>
         </div>
-        <div class="bins reveal">
-        <div class="bin" style="--c:#7647e8"><span data-icon="video"></span><div><h3>Video</h3><p>Films, clips and playlists</p></div></div>
-        <div class="bin" style="--c:#d62f80"><span data-icon="music"></span><div><h3>Music</h3><p>Songs, albums and audio</p></div></div>
-        <div class="bin" style="--c:#1f6fe5"><span data-icon="app"></span><div><h3>Programs</h3><p>Apps and installers</p></div></div>
-        <div class="bin" style="--c:#b45f06"><span data-icon="archive"></span><div><h3>Compressed</h3><p>Archives and disk images</p></div></div>
-        <div class="bin" style="--c:#0b7f5a"><span data-icon="doc"></span><div><h3>Documents</h3><p>PDFs, notes and sheets</p></div></div>
+        <div class="sorter reveal">
+          <div class="drop" aria-hidden="true"></div>
+          <div class="bins">
+          <div class="bin"><span class="tile" style="--c:#8b5cf6"><span data-icon="video" style="width:24px;height:24px"></span></span><div><h3>Video</h3><p><span data-n>12</span> files</p></div></div>
+          <div class="bin"><span class="tile" style="--c:#ec4899"><span data-icon="music" style="width:24px;height:24px"></span></span><div><h3>Music</h3><p><span data-n>48</span> files</p></div></div>
+          <div class="bin"><span class="tile" style="--c:#3b82f6"><span data-icon="app" style="width:24px;height:24px"></span></span><div><h3>Programs</h3><p><span data-n>9</span> files</p></div></div>
+          <div class="bin"><span class="tile" style="--c:#f59e0b"><span data-icon="archive" style="width:24px;height:24px"></span></span><div><h3>Compressed</h3><p><span data-n>17</span> files</p></div></div>
+          <div class="bin"><span class="tile" style="--c:#10b981"><span data-icon="doc" style="width:24px;height:24px"></span></span><div><h3>Documents</h3><p><span data-n>26</span> files</p></div></div>
+          </div>
         </div>
       </div>
     </section>
@@ -216,7 +235,7 @@
       <div class="wrap reveal">
         <h2>No account.<br>No tracking.<br>No price.</h2>
         <p class="lede">SwiftDL is MIT licensed and built in Rust. Every line is on GitHub to read, change and share.</p>
-        <div class="cta"><a class="btn lg" href="https://github.com/harshsinghsv/swiftdl" target="_blank" rel="noopener"><span class="logo b-github"></span>Star on GitHub<small data-stars hidden><span data-stars-n></span></small></a></div>
+        <div class="cta"><a class="btn lg" href="https://github.com/harshsinghsv/swiftdl" target="_blank" rel="noopener"><span class="logo b-github"></span>Star on GitHub<span class="stars" data-stars hidden><span data-icon="star" style="width:14px;height:14px"></span><span data-stars-n></span></span></a></div>
       </div>
     </section>
 
@@ -251,6 +270,14 @@
         <a href="https://github.com/harshsinghsv/swiftdl" target="_blank" rel="noopener">GitHub</a>
         <a href="https://github.com/harshsinghsv/swiftdl/issues" target="_blank" rel="noopener">Report a bug</a>
         <a href="https://addons.mozilla.org/firefox/addon/swiftdl-integration/" target="_blank" rel="noopener">Firefox add-on</a>
+      </nav>
+      <nav class="guides" aria-label="Guides">
+        <a href="guides/index.html">Guides</a>
+        <a href="guides/idm-alternative.html">Free IDM alternative</a>
+        <a href="guides/download-faster.html">Download faster</a>
+        <a href="guides/resume-downloads.html">Resume a download</a>
+        <a href="guides/download-videos.html">Download videos</a>
+        <a href="guides/browser-extension.html">Browser extension</a>
       </nav>
       <p class="fine">MIT licensed, <span data-year>2026</span>. SwiftDL is an independent project and isn't affiliated with Internet Download Manager.</p>
     </div>

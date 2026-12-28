@@ -25,8 +25,7 @@
 
   // ---------- The download card ----------
   const FILES = {
-    ubuntu: { name: "ubuntu-26.04.1-desktop-amd64.iso", mb: 5900, speed: 28.8, icon: "archive", color: "#f59e0b", dir: "Compressed", from: "releases.ubuntu.com" },
-    lofi: { name: "lofi-sessions-vol3.flac", mb: 286, speed: 57.2, icon: "music", color: "#ec4899", dir: "Music", from: "lofisessions.example" },
+    ubuntu: { name: "ubuntu-26.04.1-desktop-amd64.iso", mb: 5900, speed: 28.8, took: 211, icon: "archive", color: "#f59e0b", dir: "Compressed", from: "releases.ubuntu.com" },
   };
   const size = (mb) => mb >= 1000 ? `${(mb / 1000).toFixed(2)} GB` : `${Math.round(mb)} MB`;
   const time = (s) => s >= 60 ? `${Math.floor(s / 60)}m ${Math.round(s % 60)}s` : `${Math.max(1, Math.ceil(s))}s`;
@@ -38,7 +37,7 @@
   const VIEWS = {
     ask: (f) => `${top("New download")}${box(f, `${size(f.mb)} · ${f.from}`)}${place(f)}<div class="two"><button type="button" data-act="later">Download later</button><button type="button" class="go" data-act="start">Download</button></div>`,
     run: (f) => `${top("")}${box(f, "", strip)}${place(f)}<div class="two"><span class="hold">Pause</span><span>See in SwiftDL</span></div>`,
-    done: (f) => `${top("Download complete")}${box(f, `C:\\Users\\you\\Downloads\\${f.dir}`, '<div class="strip whole"></div>', true)}<div class="stats"><span><small>Size</small>${size(f.mb)}</span><span><small>Time</small>${time(f.mb / f.speed)}</span><span><small>Average speed</small>${f.speed} MB/s</span></div><div class="two"><span>Show in folder</span><span class="go">Open</span></div>`,
+    done: (f) => `${top("Download complete")}${box(f, `C:\\Users\\you\\Downloads\\${f.dir}`, '<div class="strip whole"></div>', true)}<div class="stats"><span><small>Size</small>${size(f.mb)}</span><span><small>Time</small>${time(f.took || f.mb / f.speed)}</span><span><small>Average speed</small>${f.speed} MB/s</span></div><div class="two"><span>Show in folder</span><span class="go">Open</span></div>`,
   };
 
   // One card: show(view) swaps what's in it and glides to the new height,
@@ -104,7 +103,7 @@
   // Plays by itself with a drawn pointer until the visitor takes over.
   {
     const stage = $("#browser-demo"), pop = $(".pop", stage), el = $(".card", pop), hit = $("#album-dl"), arrow = $(".arrow", stage);
-    const card = makeCard(el, FILES.lofi);
+    const card = makeCard(el, FILES.ubuntu);
     let share = 0, state = "idle", mine = false, seen = false, run = 0;
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const go = (next) => {
@@ -224,8 +223,71 @@
     });
   }
 
-  // ---------- Video qualities, light and dark ----------
-  document.querySelectorAll(".quals input").forEach((i) => i.addEventListener("change", () => { $("#film-size").textContent = i.dataset.size; }));
+  // ---------- Video ----------
+  // Pick a quality, watch the player change, download it.
+  {
+    const player = $(".player"), ask = $("#film-ask"), busy = $("#film-run");
+    $(".wave", player).innerHTML = Array.from({ length: 33 }, (_, i) => `<i style="--h:${(12 + 34 * Math.abs(Math.sin(i * .9) * Math.cos(i * .37))).toFixed(0)};--d:${(-i * .23).toFixed(2)}s"></i>`).join("");
+    const choice = () => $(".quals :checked");
+    document.querySelectorAll(".quals input").forEach((i) => i.addEventListener("change", () => {
+      const d = i.dataset;
+      $("#film-size").textContent = d.size;
+      $("#film-badge").textContent = d.badge;
+      player.classList.toggle("sound", d.badge === "Audio");
+    }));
+    let card, share = 0, rest = 0, at = 24;
+    const back = () => { card = null; busy.hidden = true; ask.hidden = false; };
+    $("#film-go").addEventListener("click", () => {
+      const d = choice().dataset, sound = d.badge === "Audio", mb = +d.mb;
+      card = makeCard(busy, { name: `Big Buck Bunny.${sound ? "m4a" : "mp4"}`, mb, speed: 28.8, icon: sound ? "music" : "video", color: sound ? "#ec4899" : "#8b5cf6", dir: sound ? "Music" : "Video", from: "youtube.com" });
+      ask.hidden = true; busy.hidden = false;
+      share = 0; rest = 0;
+      if (calm) { card.show("done"); setTimeout(back, 5000); } else { card.show("run"); card.set(0); }
+    });
+    whileSeen(player, (dt) => {
+      at = at >= 100 ? 0 : at + dt / 6.34;
+      $(".controls > i").style.setProperty("--at", at.toFixed(2));
+      const s = Math.floor(at * 6.34);
+      $("#film-at").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} / 10:34`;
+      if (!card) return;
+      if (rest > 0) { rest -= dt; if (rest <= 0) back(); return; }
+      share += dt / 4;
+      if (share >= 1) { card.show("done"); rest = 4.5; } else card.set(share);
+    });
+  }
+
+  // ---------- Folders ----------
+  {
+    const box = $(".sorter"), drop = $(".drop", box), bins = [...box.querySelectorAll(".bin")];
+    const QUEUE = [["Annual-Report-2026.pdf", 4], ["Big_Buck_Bunny_4K.mp4", 0], ["wallpaper-pack-aurora.zip", 3], ["lofi-sessions-vol3.flac", 1], ["blender-5.2-windows-x64.msi", 2]];
+    let k = 0, since = 0, flying = false;
+    const load = () => {
+      const tile = $(".tile", bins[QUEUE[k][1]]).cloneNode(true);
+      tile.style.width = tile.style.height = "36px";
+      drop.replaceChildren(tile, QUEUE[k][0]);
+    };
+    async function send() {
+      flying = true;
+      const bin = bins[QUEUE[k][1]], a = drop.getBoundingClientRect(), b = $(".tile", bin).getBoundingClientRect();
+      const dx = b.left + b.width / 2 - a.left - a.width / 2, dy = b.top + b.height / 2 - a.top - a.height / 2;
+      await drop.animate([
+        { transform: "translateX(-50%)", opacity: 1 },
+        { transform: `translate(calc(-50% + ${dx}px), ${dy * .55}px) scale(.8)`, opacity: 1, offset: .65 },
+        { transform: `translate(calc(-50% + ${dx}px), ${dy}px) scale(.2)`, opacity: 0 },
+      ], { duration: 950, easing: "cubic-bezier(.6,0,.2,1)", fill: "forwards" }).finished;
+      bin.classList.add("hit");
+      const n = $("[data-n]", bin); n.textContent = +n.textContent + 1;
+      setTimeout(() => bin.classList.remove("hit"), 700);
+      k = (k + 1) % QUEUE.length; load();
+      drop.getAnimations().forEach((x) => x.cancel());
+      await drop.animate([{ transform: "translate(-50%, -18px)", opacity: 0 }, { transform: "translateX(-50%)", opacity: 1 }], { duration: 420, easing: "cubic-bezier(.2,.9,.25,1)" }).finished;
+      since = 0; flying = false;
+    }
+    load();
+    whileSeen(box, (dt) => { if (!flying && (since += dt) > 1.1) send(); });
+  }
+
+  // ---------- Light and dark ----------
   const cmp = $(".compare");
   $("input", cmp).addEventListener("input", (e) => cmp.style.setProperty("--x", `${e.target.value}%`));
 }

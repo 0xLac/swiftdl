@@ -102,6 +102,7 @@ const ICONS = {
   doc: '<path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M9 12.5h6M9 16h6"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   keyboard: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/>',
+  star: '<path fill="currentColor" stroke="none" d="m12 3.2 2.7 5.5 6 .9-4.4 4.2 1.1 6L12 17l-5.4 2.8 1.1-6L3.3 9.6l6-.9z"/>',
   tray: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 15.5h18M15.5 17.5h.01M18 17.5h.01"/>',
   phone: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
@@ -124,7 +125,7 @@ async function hydrateLatest() {
   }
   const main = filesFor(latest, os).find((f) => f.primary);
   document.querySelectorAll("[data-download]").forEach((el) => {
-    el.href = main ? main.asset.browser_download_url : "download.html";
+    if (main) el.href = main.asset.browser_download_url;
     el.querySelector("[data-os]")?.replaceChildren(OS_NAMES[os]);
     const meta = el.parentElement.querySelector("[data-download-meta]");
     if (meta && main) meta.textContent = `v${version(latest)} · ${main.ext} · ${fmtSize(main.asset.size)}`;
@@ -147,18 +148,22 @@ function renderPlatforms(el, release) {
       <h3>${OS_NAMES[os]}</h3>
       <p>${PLATFORM_SUB[os]}</p>
       ${main ? `<a class="btn ${os === here ? "primary" : ""}" href="${esc(main.asset.browser_download_url)}">Download ${main.ext}<small>${fmtSize(main.asset.size)}</small></a>` : `<a class="btn" href="${esc(release.html_url)}">See files on GitHub</a>`}
-      <div class="alts">${rest.map((f) => `<a href="${esc(f.asset.browser_download_url)}"><span>${f.label}</span><small>${f.ext} · ${fmtSize(f.asset.size)}</small></a>`).join("")}</div>
+      <div class="alts">${rest.map((f) => `<a href="${esc(f.asset.browser_download_url)}"><span>${f.label}</span><small>${f.ext}<i> · ${fmtSize(f.asset.size)}</i></small></a>`).join("")}</div>
     </div>`;
   }).join("");
 }
 
 // GitHub stars, wherever a page has a [data-stars] slot.
 async function showStars() {
-  const slots = document.querySelectorAll("[data-stars]");
+  const slots = document.querySelectorAll("[data-stars]"), KEY = "swiftdl-stars";
   if (!slots.length) return;
   try {
-    const r = await fetch(`https://api.github.com/repos/${REPO}`);
-    const n = (await r.json()).stargazers_count;
+    let n = +sessionStorage.getItem(KEY);
+    if (!n) {
+      const r = await fetch(`https://api.github.com/repos/${REPO}`);
+      n = (await r.json()).stargazers_count;
+      if (n) sessionStorage.setItem(KEY, n);
+    }
     if (!(n >= 10)) return;
     slots.forEach((el) => { el.querySelector("[data-stars-n]").textContent = n.toLocaleString("en"); el.hidden = false; });
   } catch {}

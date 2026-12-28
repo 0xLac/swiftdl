@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to resume an interrupted download | SwiftDL</title>
+  <meta name="description" content="A download stopped at 90%? How to continue after a crash, a lost connection or an expired link, and why browsers sometimes start over from zero.">
+  <link rel="canonical" href="https://swiftdl.harshhh.me/guides/resume-downloads.html">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#08090a" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SwiftDL">
+  <meta property="og:title" content="How to resume an interrupted download | SwiftDL">
+  <meta property="og:description" content="A download stopped at 90%? How to continue after a crash, a lost connection or an expired link, and why browsers sometimes start over from zero.">
+  <meta property="og:url" content="https://swiftdl.harshhh.me/guides/resume-downloads.html">
+  <meta property="og:image" content="https://swiftdl.harshhh.me/assets/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SwiftDL: every download, at full speed">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../site.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SwiftDL", "item": "https://swiftdl.harshhh.me/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://swiftdl.harshhh.me/guides/"}, {"@type": "ListItem", "position": 3, "name": "Resume a download", "item": "https://swiftdl.harshhh.me/guides/resume-downloads.html"}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can I continue a download that my browser started?", "acceptedAnswer": {"@type": "Answer", "text": "Not from the browser's unfinished file. Start the download again in SwiftDL, and from then on you can pause and resume it."}}, {"@type": "Question", "name": "How do I know if a download can be resumed?", "acceptedAnswer": {"@type": "Answer", "text": "SwiftDL checks before it starts and tells you when the server doesn't support it."}}, {"@type": "Question", "name": "What if I restart my computer?", "acceptedAnswer": {"@type": "Answer", "text": "Your downloads and their progress are still there. Open SwiftDL and press Resume."}}]}</script>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="wrap" aria-label="Main">
+      <a class="brand" href="../index.html"><span class="mark"></span>SwiftDL</a>
+      <div class="links">
+        <a href="../index.html#features">Features</a>
+        <a href="../download.html">Download</a>
+        <a href="../changelog.html">Changelog</a>
+      </div>
+      <div class="end">
+        <a class="btn gh" href="https://github.com/harshsinghsv/swiftdl" target="_blank" rel="noopener"><span class="logo b-github"></span>GitHub<span class="stars" data-stars hidden><span data-icon="star" style="width:14px;height:14px"></span><span data-stars-n></span></span></a>
+        <a class="btn primary" data-download href="../download.html">Download</a>
+        <details>
+          <summary aria-label="Menu"><i></i></summary>
+          <div>
+        <a href="../index.html#features">Features</a>
+        <a href="../download.html">Download</a>
+        <a href="../changelog.html">Changelog</a>
+        <a href="https://github.com/harshsinghsv/swiftdl" target="_blank" rel="noopener">GitHub</a>
+          </div>
+        </details>
+      </div>
+    </nav>
+  </header>
+
+  <main class="wrap guide">
+    <article class="page-head">
+      <p class="crumbs"><a href="../index.html">SwiftDL</a> / <a href="index.html">Guides</a> / Resume a download</p>
+      <h1>How to resume an interrupted download</h1>
+      <div class="notes">
+<p>A download that stops near the end doesn't have to start again. Whether it can continue depends on two things: the server has to allow it, and the program has to remember what it already has.</p>
+<h2>Try your browser first</h2>
+<ol><li>Open the downloads list with <kbd>Ctrl</kbd> <kbd>J</kbd> (on a Mac, <kbd>Option</kbd> <kbd>Command</kbd> <kbd>L</kbd> in Chrome).</li><li>Find the stopped download and choose <strong>Resume</strong> or <strong>Retry</strong>.</li></ol>
+<p>If it starts again from zero, the server doesn't allow resuming, the link has expired, or the browser has lost the unfinished file.</p>
+<h2>Why downloads start over</h2>
+<ul><li><strong>The link expired.</strong> Many sites create a link that only works for a few hours.</li>
+<li><strong>The site needs you to be signed in,</strong> and the sign-in ran out.</li>
+<li><strong>The server doesn't support ranges,</strong> which is the feature that lets a program ask for only the missing part.</li>
+<li><strong>The file changed</strong> on the server, so the old part no longer fits.</li></ul>
+<h2>How SwiftDL keeps your progress</h2>
+<p>SwiftDL saves the list of missing parts every second. After a crash or a power cut, open it and press <strong>Resume</strong>: at most about a second of data is downloaded again. Short connection drops are retried for you.</p>
+<p>If the link has expired, click the download on the website again. SwiftDL checks that it's the same file and continues with the parts it already has.</p>
+<h2>Check the file at the end</h2>
+<p>For something important, like an operating system image, compare the file's SHA-256 with the one on the website. Paste it into SwiftDL and it checks the finished file for you.</p>
+<h2>Common questions</h2>
+</div>
+          <details class="q"><summary>Can I continue a download that my browser started?</summary><p>Not from the browser's unfinished file. Start the download again in SwiftDL, and from then on you can pause and resume it.</p></details>
+          <details class="q"><summary>How do I know if a download can be resumed?</summary><p>SwiftDL checks before it starts and tells you when the server doesn't support it.</p></details>
+          <details class="q"><summary>What if I restart my computer?</summary><p>Your downloads and their progress are still there. Open SwiftDL and press Resume.</p></details>
+
+      <div class="cta"><a class="btn primary lg" data-download href="../download.html">Download SwiftDL</a></div>
+      <div class="notes"><h2>Read next</h2><ul><li><a href="download-faster.html">How to download large files faster</a></li><li><a href="browser-extension.html">A download manager for your browser</a></li></ul></div>
+    </article>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="../index.html"><span class="mark"></span>SwiftDL</a>
+      <nav aria-label="Footer">
+        <a href="../download.html">Download</a>
+        <a href="../changelog.html">Changelog</a>
+        <a href="https://github.com/harshsinghsv/swiftdl" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/harshsinghsv/swiftdl/issues" target="_blank" rel="noopener">Report a bug</a>
+        <a href="https://addons.mozilla.org/firefox/addon/swiftdl-integration/" target="_blank" rel="noopener">Firefox add-on</a>
+      </nav>
+      <nav class="guides" aria-label="Guides">
+        <a href="../guides/index.html">Guides</a>
+        <a href="../guides/idm-alternative.html">Free IDM alternative</a>
+        <a href="../guides/download-faster.html">Download faster</a>
+        <a href="../guides/resume-downloads.html">Resume a download</a>
+        <a href="../guides/download-videos.html">Download videos</a>
+        <a href="../guides/browser-extension.html">Browser extension</a>
+      </nav>
+      <p class="fine">MIT licensed, <span data-year>2026</span>. SwiftDL is an independent project and isn't affiliated with Internet Download Manager.</p>
+    </div>
+  </footer>
+
+  <script src="../site.js"></script>
+  <script>hydrateLatest();</script>
+</body>
+</html>
