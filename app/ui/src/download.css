@@ -39,6 +39,8 @@ body.dlw { overflow: hidden; --win-edge: rgba(15, 15, 25, .12); }
 .stop { height: 30px; margin-block: 6px 0; margin-inline: -2px 0; padding: 0 9px; border-radius: 9px; font-size: 12.5px; }
 .stop.armed, .stop.armed:hover:enabled { background: var(--red); color: #fff; }
 :root[data-theme="dark"] .stop.armed { color: #1b0d0c; }
+.two .btn.cancel.armed, .two .btn.cancel.armed:hover:enabled { background: var(--red); color: #fff; }
+:root[data-theme="dark"] .two .btn.cancel.armed { color: #1b0d0c; }
 .cscroll { max-height: 150px; overflow-y: auto; margin-top: 4px; }
 .ctable { width: 100%; border-collapse: collapse; font-size: 12px; }
 .ctable th { text-align: start; font-weight: 500; color: var(--muted); padding-block: 0 6px; padding-inline: 0 8px; }

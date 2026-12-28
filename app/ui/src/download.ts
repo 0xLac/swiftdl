@@ -135,6 +135,7 @@ const params = new URLSearchParams(location.search);
 const put = (el: HTMLElement, text: string) => { if (el.textContent !== text) el.textContent = text; };
 const top = (title: string) => `<div class="card-top" data-tauri-drag-region>
   <img src="logo.svg" alt="" width="36" height="36" data-tauri-drag-region><strong class="num" id="w-title" data-tauri-drag-region>${title}</strong>
+  <button type="button" class="act" id="w-min" title="${t("Minimize")}" aria-label="${t("Minimize")}">${icon("minimize")}</button>
   <button type="button" class="act" id="w-close" title="${t("Close (Esc)")}" aria-label="${t("Close")}">${icon("x")}</button></div>`;
 const tile = (cat: string, badge = "") => `<span class="tile" style="--c:${catInfo(cat).color}">${icon(catInfo(cat).icon)}${badge}</span>`;
 const row = (label: string, value: string, button = "") => `<div class="opt"><span>${label}</span>${value}${button}</div>`;
@@ -419,9 +420,9 @@ function render() {
           <button type="button" class="morebtn" data-a="details" data-more="p-more" aria-expanded="${open}" aria-controls="p-more">${t("Details")} ${icon("chevDown")}</button>
           <div class="unfold${open ? " on" : ""}" id="p-more" ${open ? "" : "inert"}><div>${facts}${row(t("Address"), text(it.url), copyBtn)}
             ${media ? "" : `<div class="cscroll"><table class="ctable num"><thead><tr><th>${t("Part")}</th><th>${t("Size")}</th><th>${t("Received")}</th><th>${t("Status")}</th></tr></thead><tbody id="p-rows"></tbody></table></div>`}
-            <button type="button" class="btn quiet stop" data-a="cancel">${t("Cancel download")}</button></div></div>
+            <button type="button" class="btn quiet stop" data-a="show">${t("See in SwiftDL")}</button></div></div>
         </div>
-        <div class="two"><button type="button" class="btn" id="p-toggle"></button><button type="button" class="btn" data-a="show">${t("See in SwiftDL")}</button></div>`);
+        <div class="two"><button type="button" class="btn" id="p-toggle"></button><button type="button" class="btn cancel" data-a="cancel">${t("Cancel download")}</button></div>`);
     } else if (state === "done") {
       const secs = activeMs != null && activeMs >= 1000 ? activeMs / 1000 : 0;
       const stat = (k: string, v: string) => `<span><small>${k}</small>${esc(v)}</span>`;
@@ -490,6 +491,7 @@ view.addEventListener("click", async (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>("button");
   if (!b) return;
   if (b.id === "w-close") return close();
+  if (b.id === "w-min") return currentWindow()?.minimize();
   if (b.dataset.more) return unfold(b.dataset.more, !$(b.dataset.more).classList.contains("on"));
   if (b.dataset.a === "copy") {
     await navigator.clipboard.writeText(b.previousElementSibling!.textContent || "");

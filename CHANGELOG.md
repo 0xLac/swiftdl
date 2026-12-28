@@ -6,6 +6,9 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Download cards can now be minimised, and **Cancel download** sits directly in the card's footer instead of inside Details (#101).
+
 ## [0.9.0] - 2026-12-28
 
 ### Added
