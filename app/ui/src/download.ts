@@ -21,30 +21,70 @@ const root = $("root"), view = $("view");
 // it has shrunk, so the card is never cut off.
 const MARGIN = 32;
 let shown = 0, shrinkWait: (() => void) | null = null;
+// fit_window resizes the native window around its middle at once, but the
+// WebView viewport (window.innerHeight) follows a couple of frames later.
+// Until it catches up, the centered card would be laid out in the old height
+// and sit half the delta away from where it belongs on screen, so hold it at
+// its old position with a matching translateY and let go once the viewport
+// agrees with the new window.
+async function fitWindow(height: number, shift: number): Promise<void> {
+  const expected = height + MARGIN;
+  let held = "";
+  try {
+    await invoke("fit_window", { height: expected });
+    if (!shift || Math.abs(window.innerHeight - expected) <= 2) return;
+    held = `translateY(${shift}px)`;
+    root.style.transform = held;
+    await new Promise<void>((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        window.removeEventListener("resize", check);
+        clearTimeout(timer);
+        resolve();
+      };
+      const check = () => {
+        if (done) return;
+        if (Math.abs(window.innerHeight - expected) <= 2) finish();
+        else requestAnimationFrame(check);
+      };
+      const timer = window.setTimeout(finish, 120);
+      window.addEventListener("resize", check);
+      requestAnimationFrame(check);
+    });
+  } catch {
+    shown = 0;
+    setTimeout(fit, 400);
+  } finally {
+    if (held && root.style.transform === held) root.style.transform = "";
+  }
+}
 async function fit() {
   const screenHeight = screen?.availHeight > 0 ? screen.availHeight : 812;
   const max = Math.max(208, Math.min(748, screenHeight - 2 * MARGIN));
   view.style.maxHeight = `${max}px`;
   const height = view.offsetHeight;
   if (!height || height === shown) return;
+  const prev = shown;
   const first = !shown, grows = height > shown;
   shown = height;
   shrinkWait?.();
   shrinkWait = null;
-  const resize = () => invoke("fit_window", { height: height + MARGIN }).catch(() => { shown = 0; setTimeout(fit, 400); });
-  if (first || grows) await resize();
+  const shift = first ? 0 : (height - prev) / 2;
+  if (first || grows) await fitWindow(height, shift);
   if (shown && shown !== height) return;
   root.style.height = `${height}px`;
   if (first) requestAnimationFrame(() => root.classList.add("ready"));
   else if (!grows) {
-    const shrink = calm() ? resize : () => {
+    const shrink = calm() ? () => void fitWindow(height, shift) : () => {
       let done = false;
       const finish = () => {
         if (done) return;
         done = true;
         clean();
         if (shrinkWait === clean) shrinkWait = null;
-        resize();
+        void fitWindow(height, shift);
       };
       const onEnd = (e: TransitionEvent) => {
         if (e.target === root && e.propertyName === "height") finish();
