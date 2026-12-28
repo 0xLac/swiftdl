@@ -17,5 +17,5 @@ pub use reqwest::Response;
 pub use download::{Outcome, Progress, Request, build_client, build_client_opts, build_client_with, part_path, rebase_saved, resolve_dest, run, saved_match, saved_remaining};
 pub use limiter::SpeedLimiter;
 pub use probe::{RemoteFile, probe};
-pub use reqwest::{Client, header};
+pub use reqwest::{Client, Url, header};
 pub use tokio_util::sync::CancellationToken;

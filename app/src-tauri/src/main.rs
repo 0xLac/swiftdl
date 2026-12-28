@@ -20,6 +20,7 @@ mod mcp;
 mod grabber;
 mod i18n;
 mod metalink;
+mod official;
 mod stream;
 mod update;
 mod webseed;

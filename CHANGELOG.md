@@ -6,7 +6,12 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Official mirrors, found by themselves: a normal LibreOffice download link now downloads from several of the project's own mirrors at once, and the file is checked against the project's SHA-256.
+- `--mirror` in the command-line version, for other addresses of the same file.
+
 ### Changed
+- With several mirrors, SwiftDL learns which are fast from where you are and moves its connections to them.
 - Downloads no longer wait for slow connections. Connections to the same server can differ a thousandfold, and one that crawls next to the others is now replaced with a new one.
 - The last pieces of a file finish sooner: a connection with nothing left to do helps with a piece that is arriving slowly.
 - Small files use fewer connections, and the first one is the connection SwiftDL already opened to check the file.
@@ -18,6 +23,7 @@ uses [Semantic Versioning](https://semver.org/).
 - In streams picked with the browser extension, a piece that takes much longer than the others is asked for a second time, and whichever arrives first counts.
 
 ### Fixed
+- Mirrors on other sites no longer receive the original site's cookies and login.
 - A server that allows fewer connections than SwiftDL opens no longer makes the whole download fail. It goes on over the connections the server allows, and the others wait as long as the server asks.
 - The speed limit now covers videos, streams and torrents too. It only slowed down ordinary files before.
 - A video stream whose server says it's busy waits as long as the server asks, instead of failing.

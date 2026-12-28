@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to download large files faster | SwiftDL</title>
+  <meta name="description" content="Why big downloads crawl even on fast internet, and how to speed them up: find the bottleneck, use several connections, add mirrors and avoid common mistakes.">
+  <link rel="canonical" href="https://swiftdl.harshhh.me/guides/download-faster.html">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#08090a" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SwiftDL">
+  <meta property="og:title" content="How to download large files faster | SwiftDL">
+  <meta property="og:description" content="Why big downloads crawl even on fast internet, and how to speed them up: find the bottleneck, use several connections, add mirrors and avoid common mistakes.">
+  <meta property="og:url" content="https://swiftdl.harshhh.me/guides/download-faster.html">
+  <meta property="og:image" content="https://swiftdl.harshhh.me/assets/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SwiftDL: every download, at full speed">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../site.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "SwiftDL", "item": "https://swiftdl.harshhh.me/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://swiftdl.harshhh.me/guides/"}, {"@type": "ListItem", "position": 3, "name": "Download faster", "item": "https://swiftdl.harshhh.me/guides/download-faster.html"}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Do more connections always make downloads faster?", "acceptedAnswer": {"@type": "Answer", "text": "No. They help when the server limits each connection. If a single connection already fills your internet line, more connections can't add speed."}}, {"@type": "Question", "name": "Can using many connections get me blocked?", "acceptedAnswer": {"@type": "Answer", "text": "Some servers limit how many connections one person can open and refuse the extra ones. If a download fails with a high number, try 4 or 8."}}, {"@type": "Question", "name": "Does every server support this?", "acceptedAnswer": {"@type": "Answer", "text": "No. The server has to allow downloading parts of a file. SwiftDL checks this first and uses a single connection when it isn't possible."}}]}</script>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="wrap" aria-label="Main">
+      <a class="brand" href="../index.html"><span class="mark"></span>SwiftDL</a>
+      <div class="links">
+        <a href="../index.html#features">Features</a>
+        <a href="../download.html">Download</a>
+        <a href="../changelog.html">Changelog</a>
+      </div>
+      <div class="end">
+        <a class="btn gh" href="https://github.com/harshsinghsv/swiftdl" target="_blank" rel="noopener"><span class="logo b-github"></span>GitHub<span class="stars" data-stars><span data-icon="star" style="width:14px;height:14px"></span><span data-stars-n>921</span></span></a>
+        <a class="btn primary" data-download href="../download.html">Download</a>
+        <details>
+          <summary aria-label="Menu"><i></i></summary>
+          <div>
+        <a href="../index.html#features">Features</a>
+        <a href="../download.html">Download</a>
+        <a href="../changelog.html">Changelog</a>
+        <a href="https://github.com/harshsinghsv/swiftdl" target="_blank" rel="noopener">GitHub</a>
+          </div>
+        </details>
+      </div>
+    </nav>
+  </header>
+
+  <main class="wrap guide">
+    <article class="page-head">
+      <p class="crumbs"><a href="../index.html">SwiftDL</a> / <a href="index.html">Guides</a> / Download faster</p>
+      <h1>How to download large files faster</h1>
+      <div class="notes">
+<p>If a speed test looks great but a download crawls, your internet line usually isn't the problem. The server is limiting how fast one connection can go, and browsers normally download a file over just one.</p>
+<h2>Find out what's slow</h2>
+<ol><li>Run a speed test and note the result. Divide megabits by 8 to get megabytes: 200 Mbps is about 25 MB/s.</li>
+<li>Look at your download's speed. If it's close to that number, your line is full and nothing will make it faster.</li>
+<li>If it's far below, the server is limiting you, or it's far away and busy. More connections can help with that.</li></ol>
+<h2>Use several connections</h2>
+<p>A download manager asks the server for different parts of the same file at the same time. If each connection is limited to 2 MB/s, eight of them can reach about 16 MB/s. This is what we measured with a 64 MiB file on a server with exactly that limit:</p>
+<table><thead><tr><th>Connections</th><th>Speed</th><th>Time</th></tr></thead><tbody><tr><td>1</td><td>2.0 MiB/s</td><td>32 seconds</td></tr><tr><td>8</td><td>15.9 MiB/s</td><td>4 seconds</td></tr><tr><td>16</td><td>25.1 MiB/s</td><td>2.6 seconds</td></tr></tbody></table>
+<p>You can <a href="https://github.com/harshsinghsv/swiftdl#benchmark" target="_blank" rel="noopener">run the same test yourself</a>.</p>
+<h2>How many connections should you use?</h2>
+<p>Eight is a good start. Go to 16 or 32 when the server is slow and your line has room. More isn't always better: some servers refuse too many connections from one person, and a line that's already full won't get any fuller.</p>
+<h2>Four more things that help</h2>
+<ul><li><strong>Add mirrors.</strong> Many projects offer the same file from several servers. SwiftDL can share the parts between them, and if one fails the others take over.</li>
+<li><strong>Use a cable,</strong> or sit closer to the router. Wi-Fi is often slower than the internet line behind it.</li>
+<li><strong>Download at night.</strong> Schedule the queue for hours when the server and your home network are quiet.</li>
+<li><strong>Pause other downloads.</strong> They share the same line.</li></ul>
+<h2>Common questions</h2>
+</div>
+          <details class="q"><summary>Do more connections always make downloads faster?</summary><p>No. They help when the server limits each connection. If a single connection already fills your internet line, more connections can't add speed.</p></details>
+          <details class="q"><summary>Can using many connections get me blocked?</summary><p>Some servers limit how many connections one person can open and refuse the extra ones. If a download fails with a high number, try 4 or 8.</p></details>
+          <details class="q"><summary>Does every server support this?</summary><p>No. The server has to allow downloading parts of a file. SwiftDL checks this first and uses a single connection when it isn't possible.</p></details>
+
+      <div class="cta"><a class="btn primary lg" data-download href="../download.html">Download SwiftDL</a></div>
+      <div class="notes"><h2>Read next</h2><ul><li><a href="resume-downloads.html">How to resume an interrupted download</a></li><li><a href="idm-alternative.html">A free alternative to IDM</a></li></ul></div>
+    </article>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="../index.html"><span class="mark"></span>SwiftDL</a>
+      <nav aria-label="Footer">
+        <a href="../download.html">Download</a>
+        <a href="../changelog.html">Changelog</a>
+        <a href="https://github.com/harshsinghsv/swiftdl" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/harshsinghsv/swiftdl/issues" target="_blank" rel="noopener">Report a bug</a>
+        <a href="https://addons.mozilla.org/firefox/addon/swiftdl-integration/" target="_blank" rel="noopener">Firefox add-on</a>
+      </nav>
+      <nav class="guides" aria-label="Guides">
+        <a href="../guides/index.html">Guides</a>
+        <a href="../guides/idm-alternative.html">Free IDM alternative</a>
+        <a href="../guides/download-faster.html">Download faster</a>
+        <a href="../guides/resume-downloads.html">Resume a download</a>
+        <a href="../guides/download-videos.html">Download videos</a>
+        <a href="../guides/browser-extension.html">Browser extension</a>
+      </nav>
+      <p class="fine">MIT licensed, <span data-year>2026</span>. SwiftDL is an independent project and isn't affiliated with Internet Download Manager.</p>
+    </div>
+  </footer>
+
+  <script src="../site.js"></script>
+  <script>hydrateLatest();</script>
+</body>
+</html>
