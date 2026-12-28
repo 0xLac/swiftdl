@@ -137,7 +137,7 @@ SwiftDL checks the file before downloading: its real name, size, type and whethe
 **Downloads**
 
 - **Resume anything.** Pause, quit, lose your connection or crash: SwiftDL continues where it stopped.
-- **Torrents and magnet links,** with the files you pick. FTP links and Metalink files too.
+- **Torrents and magnet links,** with the files you pick. When a torrent lists web servers, SwiftDL downloads from those too. FTP links and Metalink files too.
 - **Paste many links at once,** including patterns like `file[01-50].zip`.
 - **Find files on a page** and download the ones you want.
 - **Replace a dead link** and keep the parts already downloaded.
@@ -238,7 +238,7 @@ It's free, open source and runs on Windows, macOS and Linux. IDM [assembles the 
 <details>
 <summary><b>Can it download videos from YouTube?</b></summary>
 
-Yes, and from Vimeo, X, Reddit and other video sites, including whole YouTube playlists. Click the **Download video** button on the player (or paste the link into **New download**) and pick a quality, from 4K and HDR down to audio only. These sites don't serve a plain file, so SwiftDL uses [yt-dlp](https://github.com/yt-dlp/yt-dlp) to find the video, downloads it itself over many connections, and uses ffmpeg to join the video and audio. Both are downloaded the first time you need them (on macOS and Linux, install ffmpeg with Homebrew or your package manager), and yt-dlp is kept up to date. Only download what you have the right to. DRM-protected video, like Netflix, will never be supported.
+Yes, and from Vimeo, X, Reddit and other video sites, including whole YouTube playlists. Click the **Download video** button on the player (or paste the link into **New download**) and pick a quality, from 4K and HDR down to audio only. SwiftDL uses [yt-dlp](https://github.com/yt-dlp/yt-dlp) to find the video, downloads it over many connections, and uses ffmpeg to join the video and audio. Both are downloaded the first time you need them (on macOS and Linux, install ffmpeg with Homebrew or your package manager), and yt-dlp is kept up to date. Only download what you have the right to. DRM-protected video, like Netflix, will never be supported.
 </details>
 
 <details>
