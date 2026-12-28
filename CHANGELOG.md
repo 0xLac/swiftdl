@@ -6,6 +6,15 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Downloads no longer wait for slow connections. Connections to the same server can differ a thousandfold, and one that crawls next to the others is now replaced with a new one.
+- The last pieces of a file finish sooner: a connection with nothing left to do helps with a piece that is arriving slowly.
+- Small files use fewer connections, and the first one is the connection SwiftDL already opened to check the file.
+- A mirror that doesn't answer no longer holds up the start for up to 10 seconds; it joins in if it answers later.
+
+### Fixed
+- A server that allows fewer connections than SwiftDL opens no longer makes the whole download fail. It goes on over the connections the server allows, and the others wait as long as the server asks.
+
 ## [0.8.2] - 2026-12-27
 
 ### Changed
