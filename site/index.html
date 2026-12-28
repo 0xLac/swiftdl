@@ -59,8 +59,7 @@
         <a class="btn lg" href="https://github.com/harshsinghsv/swiftdl" target="_blank" rel="noopener"><span class="logo b-github"></span>GitHub<span class="stars" data-stars hidden><span data-icon="star" style="width:14px;height:14px"></span><span data-stars-n></span></span></a>
       </div>
       <p class="fine"><a href="changelog.html"><span data-version>v0.8.2</span></a> for Windows, macOS and Linux</p>
-      <div class="stage">
-        <div class="panes" aria-hidden="true"></div>
+      <div class="desk stage">
         <div class="shot">
           <picture>
             <source media="(prefers-color-scheme: dark)" srcset="assets/app-dark-s.webp 1320w, assets/app-dark.webp 2640w" sizes="(max-width: 760px) 700px, (max-width: 1328px) 80vw, 1024px">
@@ -140,7 +139,7 @@
           <div class="player">
             <img src="assets/bunny.webp" width="1800" height="1006" loading="lazy" alt="A still from Big Buck Bunny: a large grey rabbit sitting under a tree in a sunny meadow">
             <div class="wave" aria-hidden="true"></div>
-            <div class="film-chip" aria-hidden="true"><span class="mark"></span>Download video<span data-icon="chevDown" style="width:14px;height:14px"></span></div>
+            <button type="button" class="film-chip" id="film-chip" aria-expanded="false"><span class="mark"></span>Download video<span data-icon="chevDown" style="width:14px;height:14px"></span></button>
             <div class="controls" aria-hidden="true"><i></i><span data-icon="pause"></span><span id="film-at">2:32 / 10:34</span><b id="film-badge">HD</b></div>
           </div>
           <div class="card">
@@ -158,6 +157,7 @@
             </div>
             <div id="film-run" hidden></div>
           </div>
+          <div class="arrow" aria-hidden="true"><svg viewBox="0 0 26 30" width="26" height="30"><path d="M3 2v21.5l5.6-5 3.6 8.3 4-1.7-3.6-8.2h7.6z" fill="#111" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
         </div>
         <p class="fine credit">Big Buck Bunny © Blender Foundation, <a class="link" href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a></p>
       </div>

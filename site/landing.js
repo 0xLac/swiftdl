@@ -1,5 +1,5 @@
-// The landing page's live pieces: the colour panes, the download cards, the
-// real-time race and the light/dark slider. Needs site.js (icons).
+// The landing page's live pieces: the download cards, the click-through
+// demos, the real-time race and the light/dark slider. Needs site.js (icons).
 {
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const $ = (s, el = document) => el.querySelector(s);
@@ -16,12 +16,37 @@
     }, { threshold: .2 }).observe(el);
   }
 
-  // ---------- Colour panes ----------
-  document.querySelectorAll(".panes").forEach((el) => {
-    const n = Math.max(6, Math.round(el.offsetWidth / 84));
-    el.innerHTML = Array.from({ length: n }, (_, i) =>
-      `<i style="--y:${(-28 - 17 * Math.sin(i * .62 + .6) - 7 * Math.sin(i * 1.9)).toFixed(1)}%;--d:${(-i * 1.7).toFixed(1)}s"></i>`).join("");
-  });
+  // Plays a demo by itself with a drawn pointer, over and over, while it's on
+  // screen and until take() says the visitor has the mouse.
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  function selfPlay(stage, script, onCalm) {
+    const arrow = $(".arrow", stage), STOP = {};
+    let mine = false, seen = false, run = 0;
+    async function play() {
+      const id = ++run;
+      const wait = async (ms) => { await sleep(ms); if (id !== run || mine || !seen) throw STOP; };
+      const p = {
+        wait,
+        home(x, y) { arrow.style.transform = `translate(${stage.offsetWidth * x}px, ${stage.offsetHeight * y}px)`; },
+        hide() { arrow.style.opacity = 0; },
+        async press(target) {
+          const a = stage.getBoundingClientRect(), b = target.getBoundingClientRect();
+          arrow.style.opacity = 1;
+          arrow.style.transform = `translate(${b.left - a.left + b.width * .56}px, ${b.top - a.top + b.height * .5}px)`;
+          await wait(1000);
+          arrow.classList.add("press"); await sleep(130); arrow.classList.remove("press");
+          await wait(0);
+        },
+      };
+      try { for (;;) await script(p); } catch (e) { if (e !== STOP) throw e; }
+    }
+    new IntersectionObserver(([e]) => {
+      const was = seen;
+      seen = e.isIntersecting;
+      if (calm) { if (seen && !mine) onCalm?.(); } else if (seen && !was && !mine) play();
+    }, { threshold: .35 }).observe(stage);
+    return () => { const first = !mine; mine = true; arrow.style.opacity = 0; return first; };
+  }
 
   // ---------- The download card ----------
   const FILES = {
@@ -100,12 +125,10 @@
   }
 
   // ---------- Browser demo ----------
-  // Plays by itself with a drawn pointer until the visitor takes over.
   {
-    const stage = $("#browser-demo"), pop = $(".pop", stage), el = $(".card", pop), hit = $("#album-dl"), arrow = $(".arrow", stage);
+    const stage = $("#browser-demo"), pop = $(".pop", stage), el = $(".card", pop), hit = $("#album-dl");
     const card = makeCard(el, FILES.ubuntu);
-    let share = 0, state = "idle", mine = false, seen = false, run = 0;
-    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    let share = 0, state = "idle";
     const go = (next) => {
       state = next;
       pop.classList.toggle("on", next !== "idle");
@@ -114,47 +137,27 @@
       card.show(next);
       if (next === "run") card.set(share);
     };
-    const start = () => { go("run"); if (calm) go("done"); };
     card.show("ask");
+    const take = selfPlay(stage, async (p) => {
+      go("idle"); p.home(.72, .82);
+      await p.wait(900); await p.press(hit);
+      go("ask"); await p.wait(1300); await p.press($('[data-act="start"]', el));
+      go("run"); await p.wait(500); p.hide();
+      while (state !== "done") await p.wait(100);
+      await p.wait(3600);
+    }, () => go("ask"));
     hit.addEventListener("click", () => { take(); go("ask"); $('[data-act="start"]', el).focus({ preventScroll: true }); });
     el.addEventListener("click", (e) => {
       const act = e.target.closest("[data-act]")?.dataset.act;
       if (act) take();
-      if (act === "start") start();
+      if (act === "start") { go("run"); if (calm) go("done"); }
       if (act === "later" || e.target.closest(".card-top svg")) go("idle");
     });
-    const take = () => { mine = true; run++; arrow.style.opacity = 0; };
-    const point = async (target) => {
-      const a = stage.getBoundingClientRect(), b = target.getBoundingClientRect();
-      arrow.style.opacity = 1;
-      arrow.style.transform = `translate(${b.left - a.left + b.width * .56}px, ${b.top - a.top + b.height * .5}px)`;
-      await wait(1000);
-      arrow.classList.add("press"); await wait(130); arrow.classList.remove("press");
-    };
-    async function play() {
-      const id = ++run, ok = () => id === run && !mine && seen;
-      while (ok()) {
-        go("idle");
-        arrow.style.transform = `translate(${stage.offsetWidth * .72}px, ${stage.offsetHeight * .82}px)`;
-        await wait(900); if (!ok()) return;
-        await point(hit); if (!ok()) return;
-        go("ask"); await wait(1300); if (!ok()) return;
-        await point($('[data-act="start"]', el)); if (!ok()) return;
-        go("run"); await wait(500); arrow.style.opacity = 0;
-        while (ok() && state !== "done") await wait(100);
-        await wait(3600);
-      }
-    }
     whileSeen(stage, (dt) => {
       if (state !== "run") return;
       share += dt / 5;
       if (share >= 1) go("done"); else card.set(share);
     });
-    new IntersectionObserver(([e]) => {
-      const was = seen;
-      seen = e.isIntersecting;
-      if (calm) { if (!mine) go("ask"); } else if (seen && !was && !mine) play();
-    }, { threshold: .35 }).observe(stage);
   }
 
   // ---------- The race ----------
@@ -224,35 +227,59 @@
   }
 
   // ---------- Video ----------
-  // Pick a quality, watch the player change, download it.
+  // "Download video" opens the card, pick a quality, download it.
   {
-    const player = $(".player"), ask = $("#film-ask"), busy = $("#film-run");
+    const box = $(".cinema"), player = $(".player"), chip = $("#film-chip"), el = $(".card", box), ask = $("#film-ask"), busy = $("#film-run"), go = $("#film-go");
     $(".wave", player).innerHTML = Array.from({ length: 33 }, (_, i) => `<i style="--h:${(12 + 34 * Math.abs(Math.sin(i * .9) * Math.cos(i * .37))).toFixed(0)};--d:${(-i * .23).toFixed(2)}s"></i>`).join("");
-    const choice = () => $(".quals :checked");
-    document.querySelectorAll(".quals input").forEach((i) => i.addEventListener("change", () => {
-      const d = i.dataset;
+    const radios = [...document.querySelectorAll(".quals input")], choice = () => radios.find((r) => r.checked);
+    const pick = (r) => {
+      const d = r.dataset;
+      r.checked = true;
       $("#film-size").textContent = d.size;
       $("#film-badge").textContent = d.badge;
       player.classList.toggle("sound", d.badge === "Audio");
-    }));
-    let card, share = 0, rest = 0, at = 24;
-    const back = () => { card = null; busy.hidden = true; ask.hidden = false; };
-    $("#film-go").addEventListener("click", () => {
-      const d = choice().dataset, sound = d.badge === "Audio", mb = +d.mb;
-      card = makeCard(busy, { name: `Big Buck Bunny.${sound ? "m4a" : "mp4"}`, mb, speed: 28.8, icon: sound ? "music" : "video", color: sound ? "#ec4899" : "#8b5cf6", dir: sound ? "Music" : "Video", from: "youtube.com" });
-      ask.hidden = true; busy.hidden = false;
-      share = 0; rest = 0;
-      if (calm) { card.show("done"); setTimeout(back, 5000); } else { card.show("run"); card.set(0); }
+    };
+    let card, share = 0, state = "idle", at = 24;
+    const show = (next) => {
+      state = next;
+      const open = next !== "idle", run = next === "run" || next === "done";
+      box.classList.toggle("open", open);
+      chip.setAttribute("aria-expanded", open);
+      if (!open) return;
+      const from = el.offsetHeight, swap = ask.hidden !== run;
+      ask.hidden = run; busy.hidden = !run;
+      if (next === "run") {
+        const d = choice().dataset, sound = d.badge === "Audio";
+        share = 0;
+        card = makeCard(busy, { name: `Big Buck Bunny.${sound ? "m4a" : "mp4"}`, mb: +d.mb, speed: 28.8, icon: sound ? "music" : "video", color: sound ? "#ec4899" : "#8b5cf6", dir: sound ? "Music" : "Video", from: "youtube.com" });
+        card.show("run"); card.set(0);
+      }
+      if (next === "done") card.show("done");
+      if (swap && !calm) el.animate([{ height: `${from}px` }, { height: `${el.offsetHeight}px` }], { duration: 420, easing: "cubic-bezier(.2,.9,.25,1)" });
+    };
+    const take = selfPlay(box, async (p) => {
+      show("idle"); pick(radios[2]); p.home(.42, .7);
+      await p.wait(1100); await p.press(chip);
+      show("ask"); await p.wait(900); await p.press(radios[1].parentElement);
+      pick(radios[1]); await p.wait(700); await p.press(go);
+      show("run"); await p.wait(500); p.hide();
+      while (state !== "done") await p.wait(100);
+      await p.wait(3200);
     });
+    const close = () => { take(); show("idle"); chip.focus({ preventScroll: true }); };
+    chip.addEventListener("click", () => { const first = take(); if (state === "ask" && !first) return close(); show("ask"); choice().focus({ preventScroll: true }); });
+    radios.forEach((r) => r.addEventListener("change", () => { take(); pick(r); }));
+    go.addEventListener("click", () => { take(); show("run"); if (calm) show("done"); });
+    el.addEventListener("click", (e) => { if (e.target.closest(".card-top svg")) close(); });
+    box.addEventListener("keydown", (e) => { if (e.key === "Escape" && state !== "idle") close(); });
     whileSeen(player, (dt) => {
       at = at >= 100 ? 0 : at + dt / 6.34;
       $(".controls > i").style.setProperty("--at", at.toFixed(2));
       const s = Math.floor(at * 6.34);
       $("#film-at").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} / 10:34`;
-      if (!card) return;
-      if (rest > 0) { rest -= dt; if (rest <= 0) back(); return; }
+      if (state !== "run") return;
       share += dt / 4;
-      if (share >= 1) { card.show("done"); rest = 4.5; } else card.set(share);
+      if (share >= 1) show("done"); else card.set(share);
     });
   }
 

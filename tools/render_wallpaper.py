@@ -1,4 +1,5 @@
-"""Draws the site's wallpaper, misty mountains by day and by night:
+"""Draws the site's wallpapers: misty mountains by day and by night for the
+demos, and another range at dawn and at dusk for the top of the page:
 
     python tools/render_wallpaper.py site/assets
 """
@@ -16,11 +17,15 @@ def noise(n,oct,rough):
         o+=(pts[i]*(1-u)+pts[i+1]*u)*rough**k
     return o/np.abs(o).max()
 # far ridges are smooth and pale, near ones sharper and deeper
-L=9; ridges=[]
-for k in range(L):
-    p=k/(L-1); base=.40+.52*p**1.15
-    r=base-(.085-.02*p)*noise(2.2+1.5*p,7,.46+.05*p)-.035*np.sin(np.linspace(0,3.1+k*.7,W)+k*1.9)
-    ridges.append(r*H)
+L=9
+def mountains(lift=0):
+    out=[]
+    for k in range(L):
+        p=k/(L-1); base=.40-lift+.52*p**1.15
+        r=base-(.085-.02*p)*noise(2.2+1.5*p,7,.46+.05*p)-.035*np.sin(np.linspace(0,3.1+k*.7,W)+k*1.9)
+        out.append(r*H)
+    return out
+ridges=mountains()
 hx=lambda h:np.array([int(h[i:i+2],16) for i in(1,3,5)],float)
 def ramp(t,st):
     k=[s[0] for s in st]; c=np.array([hx(s[1]) for s in st]); return np.stack([np.interp(t,k,c[:,i]) for i in range(3)],-1)
@@ -42,3 +47,6 @@ def paint(name,sky,far,near,haze,glow,gx,ga,stars=0):
     Image.fromarray(np.clip(img,0,255).astype("uint8")).resize((1800,1170),Image.LANCZOS).save(name,quality=84,method=6)
 paint(OUT+"/hills-day.webp",[(0,"#5ea8f0"),(.28,"#a5d2fa"),(.5,"#e9f4fd"),(1,"#f4f9fe")],"#a8cdf0","#0c3f86","#d6eafb","#fff6e6",.7,.85)
 paint(OUT+"/hills-night.webp",[(0,"#0b1026"),(.28,"#1b2550"),(.5,"#46528a"),(1,"#5a6498")],"#3f4a80","#080c1c","#3b4678","#8d93c4",.7,.35,1)
+rng=np.random.default_rng(41); ridges=mountains(.13)
+paint(OUT+"/hills-dawn.webp",[(0,"#6f8df2"),(.16,"#a9b8fb"),(.34,"#e3dcff"),(1,"#f3efff")],"#b9bdf6","#2a2f9c","#e2ddff","#ffe3ee",.3,.8)
+paint(OUT+"/hills-dusk.webp",[(0,"#12123a"),(.16,"#2d2a6e"),(.34,"#7a5fb0"),(1,"#8a6fbc")],"#5a50a0","#0b0b26","#5b4f9c","#e79ac0",.3,.6)

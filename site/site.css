@@ -106,15 +106,8 @@ h3 { font-size: 19px; line-height: 1.3; font-weight: 550; letter-spacing: -.018e
 .hero .fine { margin-top: 18px; }
 .hero .stage { margin-top: clamp(44px, 4vw, 56px); text-align: left; }
 
-/* The stage: tall panes of colour, side by side like the parts of a file,
-   slowly drifting past each other. landing.js adds the panes. */
-.stage { position: relative; overflow: hidden; border-radius: var(--r); isolation: isolate; background: var(--f3); --f1: #e3f1ff; --f2: #9fcfff; --f3: #3d9bff; --f4: #0067ee; }
-.panes { position: absolute; inset: 0; z-index: -1; display: flex; }
-.panes i { position: relative; flex: 1; overflow: hidden; }
-.panes i::before { content: ""; position: absolute; inset: 0 -1px auto; height: 290%; background: linear-gradient(var(--f4), var(--f3) 18%, var(--f2) 38%, var(--f1) 52%, var(--f2) 66%, var(--f3) 84%, var(--f4)); transform: translateY(var(--y)); animation: drift 16s ease-in-out var(--d) infinite alternate; }
-.panes i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 38%, rgba(0, 25, 90, .07)); }
-@keyframes drift { to { transform: translateY(calc(var(--y) - 9%)); } }
-
+.hero .stage { background: #a9b8fb url(assets/hills-dawn.webp) center top / cover; }
+@media (prefers-color-scheme: dark) { .hero .stage { background: #2d2a6e url(assets/hills-dusk.webp) center top / cover; } }
 .hero .stage { padding: clamp(28px, 6vw, 88px) clamp(16px, 7vw, 104px) 0; }
 .shot { border-radius: clamp(8px, 1vw, 14px); overflow: hidden; background: light-dark(#fff, #101114); box-shadow: 0 0 0 1px var(--edge), 0 40px 90px -24px rgba(0, 30, 90, .5); }
 .shot img { width: 100%; }
@@ -205,13 +198,20 @@ section { padding-top: var(--gap); }
 .works img { width: 22px; height: 22px; }
 
 /* ---------- Video ---------- */
-/* The room takes its light from the film, like a player's ambient mode. */
-.cinema { display: grid; grid-template-columns: minmax(0, 1fr) 360px; align-items: center; gap: clamp(20px, 2.6vw, 36px); padding: clamp(16px, 3.4vw, 44px); border-radius: var(--r); background: #2b3324 url(assets/bunny-glow.webp) center / cover; }
-.player { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 16px; background: #000; color: #fff; box-shadow: 0 30px 70px -20px rgba(10, 20, 0, .6); }
-.player > img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.17); transform-origin: 44% 24%; transition: opacity .6s, transform 1.2s var(--spring); }
-.player.sound > img { opacity: .22; transform: scale(1.28); }
-.player::after { content: ""; position: absolute; inset: auto 0 0; height: 42%; background: linear-gradient(transparent, rgba(0, 0, 0, .62)); pointer-events: none; }
-.film-chip { position: absolute; right: 16px; top: 16px; display: inline-flex; align-items: center; gap: 9px; height: 38px; padding: 0 13px; border-radius: 11px; background: rgba(18, 18, 22, .86); color: #fff; font: 600 14px/1 var(--ui); letter-spacing: 0; }
+/* The film fills the section. "Download video" opens the card over it. */
+.cinema { position: relative; }
+.player { position: relative; overflow: hidden; aspect-ratio: 16 / 9; width: 100%; min-height: 560px; max-height: 680px; border-radius: var(--r); background: #000; color: #fff; isolation: isolate; }
+.player > img { width: 100%; height: 100%; object-fit: cover; object-position: 46% 50%; transform: scale(1.17); transform-origin: 44% 24%; transition: opacity .6s, transform 1s var(--spring), filter .6s; }
+.cinema.open .player > img { transform: translateX(-14%) scale(1.3); filter: brightness(.8); }
+.player.sound > img { opacity: .22; }
+.player::after { content: ""; position: absolute; inset: auto 0 0; height: 32%; background: linear-gradient(transparent, rgba(0, 0, 0, .62)); pointer-events: none; }
+.cinema > .card { text-align: left; position: absolute; right: clamp(16px, 2vw, 24px); top: 76px; z-index: 2; width: 350px; transform-origin: 88% 0; opacity: 0; visibility: hidden; transform: translateY(-10px) scale(.94); transition: opacity .25s, transform .5s var(--spring), visibility 0s .25s; }
+.cinema.open > .card { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.film-chip { position: absolute; right: clamp(16px, 2vw, 24px); top: clamp(16px, 2vw, 24px); z-index: 1; display: inline-flex; align-items: center; gap: 9px; height: 42px; padding: 0 15px; border-radius: 12px; background: rgba(18, 18, 22, .88); color: #fff; font: 600 15px/1 var(--ui); letter-spacing: 0; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); transition: background .2s, transform .15s; }
+.film-chip:hover { background: #2c2c33; }
+.film-chip:active { transform: scale(.97); }
+.film-chip [data-icon] { transition: transform .3s; }
+.open .film-chip [data-icon] { transform: rotate(180deg); }
 .film-chip .mark { font-size: 18px; }
 .controls { position: absolute; inset: auto 18px 14px; z-index: 1; display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 10px 14px; font: 500 14px/1 var(--ui); letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .controls > i { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .3); overflow: hidden; }
@@ -220,6 +220,7 @@ section { padding-top: var(--gap); }
 .controls b { grid-column: 4; padding: 5px 8px; border-radius: 6px; background: rgba(255, 255, 255, .2); font-size: 13px; font-weight: 600; }
 .wave { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: clamp(3px, .7vw, 8px); opacity: 0; transition: opacity .5s; }
 .player.sound .wave { opacity: 1; }
+.open .wave { right: 390px; }
 .wave i { width: clamp(3px, .55vw, 6px); height: calc(var(--h) * 1%); border-radius: 9px; background: #fff; animation: beat .9s ease-in-out var(--d) infinite alternate; }
 @keyframes beat { from { transform: scaleY(.35); } }
 .quals { display: grid; gap: 2px; margin-top: 8px; }
@@ -387,9 +388,6 @@ pre { margin: 14px 0 0; padding: 16px 18px; overflow-x: auto; border-radius: 14p
   .platform { padding: 28px 18px; }
   .platform .btn { padding: 0 10px; font-size: 15px; }
   .platform .btn small, .platform .alts small i { display: none; }
-  .cinema { grid-template-columns: minmax(0, 1fr); justify-items: center; }
-  .player { width: 100%; }
-  .cinema .card { width: min(440px, 100%); }
   .lane { grid-template-columns: 212px minmax(0, 1fr) 100px; }
   .race-foot { flex-direction: column; align-items: flex-start; }
 }
@@ -420,6 +418,12 @@ pre { margin: 14px 0 0; padding: 16px 18px; overflow-x: auto; border-radius: 14p
   #toc { display: none; }
 }
 @media (max-width: 620px) {
+  /* Like a phone held upright, with the card in the middle. */
+  .player { aspect-ratio: auto; height: 540px; min-height: 0; }
+  .cinema.open .player > img { transform: scale(1.17); filter: brightness(.6); }
+  .cinema > .card { left: 14px; right: 14px; top: 72px; width: auto; }
+  .player.sound .wave { right: 0; }
+  .open .player.sound .wave { opacity: 0; }
   .platforms { grid-template-columns: minmax(0, 1fr); }
   .platform, .platform:first-child, .platform:last-child { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 14px; padding: 18px 0; }
   .platform + .platform { border: 0; border-top: 1px solid var(--line); }
