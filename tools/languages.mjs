@@ -63,7 +63,7 @@ function fromPage(html) {
   root.kids.filter((k) => typeof k !== "string").forEach(walk);
 }
 
-for (const f of ["main.ts", "download.ts", "util.ts", "select.ts"]) fromScript(f, read("app/ui/src", f));
+for (const f of ["main.ts", "download.ts", "update.ts", "util.ts", "select.ts"]) fromScript(f, read("app/ui/src", f));
 fromPage(read("app/ui/index.html"));
 for (const m of read("app/ui/src/util.ts").matchAll(/^ {2}(\w+): \{ color:/gm)) use(m[1]); // category names
 const backend = [...read("app/ui/src/backend-text.ts").replace(/\/\/.*/g, "").split("BACKEND = [")[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => JSON.parse(`"${m[1]}"`));
