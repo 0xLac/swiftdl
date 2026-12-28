@@ -122,6 +122,16 @@ async function fit() {
 new ResizeObserver(fit).observe(view);
 // Again once the page has settled; some screens report their size late.
 window.addEventListener("load", () => [100, 400, 1200].forEach((t) => setTimeout(fit, t)));
+// A minimized window ignores fit_window, so a card that changes while
+// minimized (e.g. finishes and shrinks) keeps the old, taller window when
+// restored. Send the current height again once focus returns; resetting
+// shown/sent makes fit() do that even if the height itself hasn't changed
+// since it was last sent.
+window.addEventListener("focus", () => {
+  shown = 0;
+  sent = 0;
+  void fit();
+});
 
 const setTitle = (s: string) => { if (document.title === s) return; document.title = s; currentWindow()?.setTitle(s); };
 const closeWindow = () => (currentWindow() ? currentWindow()!.close() : window.close());
@@ -135,6 +145,7 @@ const params = new URLSearchParams(location.search);
 const put = (el: HTMLElement, text: string) => { if (el.textContent !== text) el.textContent = text; };
 const top = (title: string) => `<div class="card-top" data-tauri-drag-region>
   <img src="logo.svg" alt="" width="36" height="36" data-tauri-drag-region><strong class="num" id="w-title" data-tauri-drag-region>${title}</strong>
+  <button type="button" class="act" id="w-min" title="${t("Minimize")}" aria-label="${t("Minimize")}">${icon("minimize")}</button>
   <button type="button" class="act" id="w-close" title="${t("Close (Esc)")}" aria-label="${t("Close")}">${icon("x")}</button></div>`;
 const tile = (cat: string, badge = "") => `<span class="tile" style="--c:${catInfo(cat).color}">${icon(catInfo(cat).icon)}${badge}</span>`;
 const row = (label: string, value: string, button = "") => `<div class="opt"><span>${label}</span>${value}${button}</div>`;
@@ -411,17 +422,17 @@ function render() {
     const focus = !layout.startsWith(state);
     layout = key;
     if (state === "live") {
-      const facts = torrent ? row(t("Files"), text(it.torrentFiles!.length ? t("{n} selected", { n: it.torrentFiles!.length }) : t("All"))) : media ? row(t("Quality"), text(qualityLabel(it.format))) : row(t("Pause and resume"), text(it.resumable ? t("Yes") : t("Not on this server")));
+      const facts = torrent ? row(t("Files"), text(it.torrentFiles!.length ? t("{n} selected", { n: it.torrentFiles!.length }) : t("All"))) : media ? row(t("Quality"), text(qualityLabel(it.format))) : "";
       const open = view.querySelector("#p-more")?.classList.contains("on") || false;
       swap(`${top("")}
         <div class="filebox tall"><div class="who">${tile(cat)}${names("")}</div><div class="strip" id="p-bar"></div></div>
-        <div class="opts">${row(t("Save to"), text(dir, "path"))}${row(t("From"), text(host(it.url) || (torrent ? t("Torrent") : it.url)))}
+        <div class="opts">${row(t("Save to"), text(dir, "path"))}${!media ? row(t("Pause and resume"), text(it.resumable ? t("Yes") : t("Not on this server")).replace("<span ", '<span id="p-resumable" ')) : ""}
           <button type="button" class="morebtn" data-a="details" data-more="p-more" aria-expanded="${open}" aria-controls="p-more">${t("Details")} ${icon("chevDown")}</button>
-          <div class="unfold${open ? " on" : ""}" id="p-more" ${open ? "" : "inert"}><div>${facts}${row(t("Address"), text(it.url), copyBtn)}
+          <div class="unfold${open ? " on" : ""}" id="p-more" ${open ? "" : "inert"}><div>${facts}${row(t("From"), text(host(it.url) || (torrent ? t("Torrent") : it.url)))}${row(t("Address"), text(it.url), copyBtn)}
             ${media ? "" : `<div class="cscroll"><table class="ctable num"><thead><tr><th>${t("Part")}</th><th>${t("Size")}</th><th>${t("Received")}</th><th>${t("Status")}</th></tr></thead><tbody id="p-rows"></tbody></table></div>`}
-            <button type="button" class="btn quiet stop" data-a="cancel">${t("Cancel download")}</button></div></div>
+            <button type="button" class="btn quiet stop" data-a="show">${t("See in SwiftDL")}</button></div></div>
         </div>
-        <div class="two"><button type="button" class="btn" id="p-toggle"></button><button type="button" class="btn" data-a="show">${t("See in SwiftDL")}</button></div>`);
+        <div class="two"><button type="button" class="btn" id="p-toggle"></button><button type="button" class="btn cancel" data-a="cancel">${t("Cancel download")}</button></div>`);
     } else if (state === "done") {
       const secs = activeMs != null && activeMs >= 1000 ? activeMs / 1000 : 0;
       const stat = (k: string, v: string) => `<span><small>${k}</small>${esc(v)}</span>`;
@@ -459,6 +470,12 @@ function render() {
   const box = view.querySelector(".filebox")!;
   box.classList.toggle("paused", !running);
   box.classList.toggle("indet", running && !it.size);
+  const resumable = document.getElementById("p-resumable");
+  if (resumable) {
+    const value = it.resumable ? t("Yes") : t("Not on this server");
+    put(resumable, value);
+    resumable.title = value;
+  }
   const toggle = $("p-toggle"), paused = it.status === "paused";
   toggle.dataset.a = paused ? "resume" : "pause";
   put(toggle, paused ? t("Resume") : t("Pause"));
@@ -490,6 +507,7 @@ view.addEventListener("click", async (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>("button");
   if (!b) return;
   if (b.id === "w-close") return close();
+  if (b.id === "w-min") return currentWindow()?.minimize();
   if (b.dataset.more) return unfold(b.dataset.more, !$(b.dataset.more).classList.contains("on"));
   if (b.dataset.a === "copy") {
     await navigator.clipboard.writeText(b.previousElementSibling!.textContent || "");
