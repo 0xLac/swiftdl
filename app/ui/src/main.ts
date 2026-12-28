@@ -1567,7 +1567,6 @@ async function saveSettings(s: Settings) {
   await call("set_settings", { settings: s });
   // The backend tidies some values (categories), so keep its copy.
   try { state.settings = (await invoke("get_state")).settings; } catch { state.settings = s; }
-  scheduleUpdateChecks();
   render();
 }
 $("form-settings").addEventListener("submit", async (e) => {
@@ -1631,6 +1630,8 @@ $("form-settings").addEventListener("submit", async (e) => {
     autoCheckUpdates: $("set-auto-check-updates").checked,
     updateIntervalHours: setUpdateInterval,
     skippedUpdateVersion: settings().skippedUpdateVersion,
+    updateSnoozedVersion: settings().updateSnoozedVersion || "",
+    updateSnoozedUntil: settings().updateSnoozedUntil || 0,
     listSortBy: settings().listSortBy || "date",
     language: $("set-lang").value,
   });
@@ -1664,17 +1665,14 @@ function ingest(items: Item[]) {
   render();
   if (done.length && settings()?.notifyOnComplete && document.visibilityState === "visible") finishedToast(done[done.length - 1]);
 }
-// Updates: checked a few seconds after start, then on the interval from
-// Settings. A skipped version stays quiet; the next one shows again.
+// Updates: automatic checks run in the backend (even while this window is
+// hidden in the tray) and arrive as "update" events. A skipped version
+// stays quiet; the next one shows again.
 let update: UpdateInfo | null = null;
 // Legacy only: older builds kept the skipped version here. Migrated to
 // Settings on boot, then removed (see migrateSkippedUpdate).
 const SKIP_KEY = "swiftdl.skipUpdate";
 const UPDATE_INTERVALS = [1, 6, 12, 24];
-const updateIntervalHours = () => {
-  const h = settings().updateIntervalHours;
-  return UPDATE_INTERVALS.includes(h) ? h : 12;
-};
 // The install's phase lives here, not in renderUpdate's arguments, so a
 // periodic re-check or a re-render can never wipe an in-progress banner.
 type Phase =
@@ -1698,8 +1696,8 @@ async function persistSkippedVersion(version: string) {
 function clearLegacySkipKey() {
   try { localStorage.removeItem(SKIP_KEY); } catch {}
 }
-// One-time move of the old localStorage skip into Settings, before any
-// update check is scheduled. A failed write keeps the key for the next boot.
+// One-time move of the old localStorage skip into Settings, on boot. A
+// failed write keeps the key for the next boot.
 async function migrateSkippedUpdate() {
   let legacy = "";
   try { legacy = localStorage.getItem(SKIP_KEY) || ""; } catch { return; }
@@ -1709,25 +1707,6 @@ async function migrateSkippedUpdate() {
     await persistSkippedVersion(legacy);
     clearLegacySkipKey();
   } catch {}
-}
-let updateTimeout: ReturnType<typeof setTimeout> | null = null;
-let updateTimer: ReturnType<typeof setInterval> | null = null;
-let appliedCheck: { on: boolean; hours: number } | null = null;
-// Applies the saved automatic-check settings to the timers. Unchanged
-// settings leave the timers alone, so unrelated saves don't shift checks.
-function scheduleUpdateChecks() {
-  const on = settings().autoCheckUpdates !== false;
-  const hours = updateIntervalHours();
-  if (appliedCheck && appliedCheck.on === on && appliedCheck.hours === hours) return;
-  const wasOn = appliedCheck?.on ?? false;
-  if (updateTimeout) { clearTimeout(updateTimeout); updateTimeout = null; }
-  if (updateTimer) { clearInterval(updateTimer); updateTimer = null; }
-  appliedCheck = { on, hours };
-  if (!on) return;
-  // An interval-only change replaces the recurring timer without an extra
-  // check a few seconds later.
-  if (!wasOn) updateTimeout = setTimeout(() => { void checkUpdate("auto"); }, 5000);
-  updateTimer = setInterval(() => { void checkUpdate("auto"); }, hours * 3_600_000);
 }
 function renderUpdate() {
   const card = $("update");
@@ -1783,7 +1762,7 @@ function renderProgress(p: { downloaded: number; total: number | null }) {
     percentEl.textContent = ` ${fmtMb(p.downloaded)}`;
   }
 }
-async function checkUpdate(source: "auto" | "manual" | "recovery" = "auto") {
+async function checkUpdate(source: "manual" | "recovery" = "manual") {
   if (checking || installBusy()) return;
   checking = true;
   $("set-check-update").disabled = true;
@@ -1817,21 +1796,13 @@ async function checkUpdate(source: "auto" | "manual" | "recovery" = "auto") {
     let fresh: UpdateInfo | null;
     try { fresh = await invoke("check_update"); } catch { return; }
     if (installBusy()) return;
-    // Automatic checks turned off while this one was in flight: drop it.
-    if (source === "auto" && settings().autoCheckUpdates === false) return;
     if (phase.kind === "error" && fresh?.version !== update?.version) phase = { kind: "idle" };
     update = fresh;
     renderUpdate();
-    if (source === "recovery") setUpdateStatus(fresh ? t("SwiftDL {version} is available", { version: fresh.version }) : t("SwiftDL is up to date."));
+    setUpdateStatus(fresh ? t("SwiftDL {version} is available", { version: fresh.version }) : t("SwiftDL is up to date."));
   } finally {
     checking = false;
     $("set-check-update").disabled = installBusy();
-    // An automatic check doesn't own the Settings status line; put the
-    // plain summary back if it left t("Checking…") behind.
-    if (source === "auto" && $("set-update-status").textContent === t("Checking…")) {
-      const skipped = settings().skippedUpdateVersion || "";
-      setUpdateStatus(skipped ? t("Version {version} is skipped. Check for updates to look again.", { version: skipped }) : t("You have version {version}.", { version: state.version }));
-    }
   }
 }
 $("set-check-update").addEventListener("click", () => { void checkUpdate("manual"); });
@@ -1904,13 +1875,23 @@ async function boot() {
   setInterval(() => { if (!state.integration?.lastSeen || ++tick % 8 === 0) loadIntegration(); }, 2000);
   window.addEventListener("focus", () => { loadIntegration(); scheduleRefreshMissing(); });
   await migrateSkippedUpdate();
-  scheduleUpdateChecks();
+  // Automatic checks run in the backend; seed from its cache, then take
+  // live "update" events. Listening first keeps the seed from racing an
+  // event that lands while it is fetched.
+  await listen("update", (e) => {
+    if (installBusy()) return;
+    const fresh = e.payload;
+    if (phase.kind === "error" && fresh?.version !== update?.version) phase = { kind: "idle" };
+    update = fresh;
+    renderUpdate();
+  });
+  try { update = await invoke("get_update"); renderUpdate(); } catch {}
   await listen("downloads", (e) => { ingest(e.payload); });
   // "See in SwiftDL" on a download's card.
   await listen("reveal", (e) => reveal(e.payload));
   await listen("power", (e) => showPower(e.payload));
   // A one-time setting finished (when-done fired, or the queue's start time came).
-  await listen("settings", (e) => { state.settings = e.payload; renderWhenDone(); scheduleUpdateChecks(); if ($("dlg-settings").open) openSettings(); });
+  await listen("settings", (e) => { state.settings = e.payload; renderWhenDone(); if ($("dlg-settings").open) openSettings(); });
   await listen("incoming", () => invoke("get_state").then((s) => { state.pending.push(...s.pending); nextPending(); }));
   addEventListener("resize", () => render());
 }

@@ -97,6 +97,10 @@ export interface Settings {
   updateIntervalHours: number;
   /** The release the user skipped; empty = none. */
   skippedUpdateVersion: string;
+  /** The release the user chose "Later" for; empty = none. */
+  updateSnoozedVersion: string;
+  /** Ms since epoch until that version's reminder is snoozed; 0 = not snoozed. */
+  updateSnoozedUntil: number;
   /** How the list is ordered: "date", "name" or "size". */
   listSortBy: "date" | "name" | "size";
   /** A language's code, like "id" or "pt-BR"; "auto" = the computer's. */
@@ -115,7 +119,7 @@ export interface Incoming {
 }
 
 export interface AppState { items: Item[]; settings: Settings; pending: Incoming[]; version: string }
-export interface UpdateInfo { version: string; page: string; size: number; canInstall: boolean }
+export interface UpdateInfo { version: string; page: string; notes: string; size: number; canInstall: boolean }
 /** Phone pairing: "ready" with a link and QR code, or why not. */
 export interface PhoneLink { state: "ready" | "restart" | "offline" | "off"; url: string | null; qr: string | null }
 /** The AI assistant (MCP) connection, and the program assistants start. */
@@ -190,6 +194,7 @@ export interface Commands {
   /** Makes a download's card window as tall as the card needs. */
   fit_window: [{ height: number }, void];
   check_update: [void, UpdateInfo | null];
+  get_update: [void, UpdateInfo | null];
   set_skipped_update_version: [{ version: string }, void];
   install_update: [{ version: string }, void];
   check_files_exists: [{ ids: number[] }, number[]];
@@ -202,6 +207,7 @@ export interface Events {
   /** The countdown to sleep or shutdown, every second; null when it is over. */
   power: { action: "sleep" | "shutdown"; left: number } | null;
   "update-progress": { phase: "downloading" | "verifying" | "starting"; downloaded: number; total: number | null };
+  update: UpdateInfo | null;
 }
 
 // ---------- the Tauri globals (withGlobalTauri) ----------

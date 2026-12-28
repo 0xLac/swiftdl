@@ -6,6 +6,9 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Automatic update checks now run in the background, so they still happen while SwiftDL is hidden in the tray.
+
 ## [0.8.2] - 2026-12-27
 
 ### Changed

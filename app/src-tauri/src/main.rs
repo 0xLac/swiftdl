@@ -144,6 +144,7 @@ fn main() {
             }
             mgr.apply_autostart();
             mgr.start_ticker();
+            mgr.start_update_checker();
             rpc::start(&mgr);
             // Launched by the browser extension: show only the small
             // download window, like IDM. Otherwise open the main window.
@@ -211,6 +212,7 @@ fn main() {
             commands::show_item,
             commands::fit_window,
             commands::check_update,
+            commands::get_update,
             commands::install_update,
         ])
         .on_window_event(|window, event| match event {
