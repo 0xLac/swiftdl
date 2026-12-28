@@ -1685,7 +1685,12 @@ let checking = false;
 const installBusy = () => phase.kind !== "idle" && phase.kind !== "error";
 const notSkipped = () => update?.version !== (settings().skippedUpdateVersion || "");
 function setUpdateStatus(text: string) {
-  $("set-update-status").textContent = text;
+  const el = $("set-update-status");
+  if (el && el.textContent !== text) el.textContent = text;
+}
+function setUpdatePercent(text: string) {
+  const el = document.getElementById("set-update-percent");
+  if (el && el.textContent !== text) el.textContent = text;
 }
 const phaseStatus = () =>
   phase.kind === "downloading" ? t("Downloading the update…")
@@ -1710,9 +1715,15 @@ function syncSettingsUpdate(status?: string) {
   const show = showSettingsUpdate();
   btn.textContent = show ? updateInstallLabel() : t("Check for updates");
   btn.disabled = checking || installBusy();
+  if (phase.kind !== "downloading") setUpdatePercent("");
   const text = status ?? settingsUpdateStatus();
   if (text) setUpdateStatus(text);
 }
+const downloadDetail = (downloaded: number, total: number | null) => {
+  if (total == null || total <= 0) return fmtMb(downloaded);
+  const percent = Math.min(100, Math.max(0, (downloaded / total) * 100));
+  return `${Math.round(percent)}%, ${t("{done} of {total}", { done: fmtMb(downloaded), total: fmtMb(total) })}`;
+};
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 async function persistSkippedVersion(version: string) {
   await invoke("set_skipped_update_version", { version });
@@ -1773,17 +1784,19 @@ function renderProgress(p: { downloaded: number; total: number | null }) {
   if (!bar) return;
   const total = phase.total;
   bar.hidden = total == null || total === 0;
+  // The Settings live region only ever carries the phase, like the banner:
+  // the ticking percent goes to its own plain span outside it.
+  setUpdateStatus(phaseStatus());
+  const detail = downloadDetail(p.downloaded, total);
+  setUpdatePercent(` ${detail}`);
   if (total != null && total > 0) {
     const percent = Math.min(100, Math.max(0, (p.downloaded / total) * 100));
     bar.style.width = `${percent}%`;
     bar.setAttribute("aria-valuenow", String(Math.round(percent)));
-    const of = t("{done} of {total}", { done: fmtMb(p.downloaded), total: fmtMb(total) });
-    bar.setAttribute("aria-valuetext", of);
-    if (percentEl) percentEl.textContent = ` ${Math.round(percent)}%, ${of}`;
-    setUpdateStatus(phaseStatus() + ` ${Math.round(percent)}%, ${of}`);
-  } else {
-    if (percentEl) percentEl.textContent = ` ${fmtMb(p.downloaded)}`;
-    setUpdateStatus(phaseStatus() + ` ${fmtMb(p.downloaded)}`);
+    bar.setAttribute("aria-valuetext", t("{done} of {total}", { done: fmtMb(p.downloaded), total: fmtMb(total) }));
+    if (percentEl) percentEl.textContent = ` ${detail}`;
+  } else if (percentEl) {
+    percentEl.textContent = ` ${detail}`;
   }
 }
 async function startInstallUpdate() {
@@ -1794,6 +1807,7 @@ async function startInstallUpdate() {
   phase = { kind: "downloading", downloaded: 0, total: update.size || null };
   renderUpdate();
   syncSettingsUpdate();
+  setUpdatePercent(` ${downloadDetail(0, phase.total)}`);
   try {
     await invoke("install_update", { version: update.version });
     phase = { kind: "idle" };
