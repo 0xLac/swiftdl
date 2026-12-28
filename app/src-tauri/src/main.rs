@@ -209,6 +209,7 @@ fn main() {
             commands::integration_status,
             commands::open_store,
             commands::get_item,
+            commands::rename_download,
             commands::confirm_info,
             commands::forget_confirm,
             commands::show_main,
