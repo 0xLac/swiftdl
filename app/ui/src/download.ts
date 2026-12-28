@@ -412,13 +412,13 @@ function render() {
     const focus = !layout.startsWith(state);
     layout = key;
     if (state === "live") {
-      const facts = torrent ? row(t("Files"), text(it.torrentFiles!.length ? t("{n} selected", { n: it.torrentFiles!.length }) : t("All"))) : media ? row(t("Quality"), text(qualityLabel(it.format))) : row(t("Pause and resume"), text(it.resumable ? t("Yes") : t("Not on this server")));
+      const facts = torrent ? row(t("Files"), text(it.torrentFiles!.length ? t("{n} selected", { n: it.torrentFiles!.length }) : t("All"))) : media ? row(t("Quality"), text(qualityLabel(it.format))) : "";
       const open = view.querySelector("#p-more")?.classList.contains("on") || false;
       swap(`${top("")}
         <div class="filebox tall"><div class="who">${tile(cat)}${names("")}</div><div class="strip" id="p-bar"></div></div>
-        <div class="opts">${row(t("Save to"), text(dir, "path"))}${row(t("From"), text(host(it.url) || (torrent ? t("Torrent") : it.url)))}
+        <div class="opts">${row(t("Save to"), text(dir, "path"))}${!media ? row(t("Pause and resume"), text(it.resumable ? t("Yes") : t("Not on this server")).replace("<span ", '<span id="p-resumable" ')) : ""}
           <button type="button" class="morebtn" data-a="details" data-more="p-more" aria-expanded="${open}" aria-controls="p-more">${t("Details")} ${icon("chevDown")}</button>
-          <div class="unfold${open ? " on" : ""}" id="p-more" ${open ? "" : "inert"}><div>${facts}${row(t("Address"), text(it.url), copyBtn)}
+          <div class="unfold${open ? " on" : ""}" id="p-more" ${open ? "" : "inert"}><div>${facts}${row(t("From"), text(host(it.url) || (torrent ? t("Torrent") : it.url)))}${row(t("Address"), text(it.url), copyBtn)}
             ${media ? "" : `<div class="cscroll"><table class="ctable num"><thead><tr><th>${t("Part")}</th><th>${t("Size")}</th><th>${t("Received")}</th><th>${t("Status")}</th></tr></thead><tbody id="p-rows"></tbody></table></div>`}
             <button type="button" class="btn quiet stop" data-a="show">${t("See in SwiftDL")}</button></div></div>
         </div>
@@ -460,6 +460,12 @@ function render() {
   const box = view.querySelector(".filebox")!;
   box.classList.toggle("paused", !running);
   box.classList.toggle("indet", running && !it.size);
+  const resumable = document.getElementById("p-resumable");
+  if (resumable) {
+    const value = it.resumable ? t("Yes") : t("Not on this server");
+    put(resumable, value);
+    resumable.title = value;
+  }
   const toggle = $("p-toggle"), paused = it.status === "paused";
   toggle.dataset.a = paused ? "resume" : "pause";
   put(toggle, paused ? t("Resume") : t("Pause"));

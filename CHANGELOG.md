@@ -8,6 +8,7 @@ uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 - Download cards can now be minimised, and **Cancel download** sits directly in the card's footer instead of inside Details (#101).
+- On a download card, **Pause and resume** is now shown above the fold in place of **From**, which moves into Details, so it is clear before pressing Pause whether a link supports it (#101).
 
 ## [0.9.0] - 2026-12-28
 
