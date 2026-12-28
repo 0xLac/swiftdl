@@ -1,5 +1,5 @@
-// Shared by every page: release data from GitHub, OS detection, and the
-// small interactions (header border, reveal on scroll, benchmark bars).
+// Shared by every page: release data from GitHub, OS detection, icons, and
+// the header. The landing page's demos are in landing.js.
 
 const REPO = "harshsinghsv/swiftdl";
 const GITHUB = `https://github.com/${REPO}`;
@@ -83,18 +83,32 @@ const fmtDate = (s) => new Date(s).toLocaleDateString(undefined, { year: "numeri
 const version = (r) => r.tag_name.replace(/^v/, "");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
+// The app's own icons (app/ui/src/util.ts), plus a few for the site.
 const ICONS = {
   download: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>',
-  windows: '<path d="M4 5.5 11 4.5v7H4zM13 4.2 20 3v8.5h-7zM4 12.5h7v7l-7-1zM13 12.5h7V21l-7-1z"/>',
-  macos: '<path d="M15.5 3.5c-.9.1-2 .7-2.6 1.5-.6.7-1 1.7-.9 2.7 1 .1 2-.5 2.6-1.3.6-.8 1-1.8.9-2.9zM18.7 16.6c-.5 1.1-.7 1.6-1.4 2.6-.9 1.4-2.2 3.1-3.8 3.1-1.4 0-1.8-.9-3.7-.9s-2.4.9-3.8.9c-1.6 0-2.8-1.6-3.7-3-2.5-3.9-2.8-8.5-1.2-10.9 1.1-1.7 2.9-2.7 4.6-2.7 1.7 0 2.8.9 4.2.9 1.4 0 2.2-.9 4.2-.9 1.5 0 3.1.8 4.2 2.2-3.7 2-3.1 7.3.4 8.7z"/>',
-  linux: '<path d="M12 3c-2 0-3.2 1.7-3.2 4 0 1.4.4 2.3-.4 3.7C7.3 12.6 5.5 15 6 17.5c.3 1.5 1.5 2.5 3 2.5h6c1.5 0 2.7-1 3-2.5.5-2.5-1.3-4.9-2.4-6.8-.8-1.4-.4-2.3-.4-3.7 0-2.3-1.2-4-3.2-4z"/><path d="M10.5 7.5h.01M13.5 7.5h.01"/>',
-  github: '<path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/>',
-  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
-  star: '<path fill="currentColor" stroke="none" d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
-  external: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
-  puzzle: '<path d="M9 4h3.5a1.5 1.5 0 0 1 3 0H19v3.5a1.5 1.5 0 0 1 0 3V14h-3.5a1.5 1.5 0 0 0-3 0H9v-3.5a1.5 1.5 0 0 0 0-3z"/><path d="M9 14v6H4v-6"/>',
+  pause: '<path d="M9 6v12M15 6v12"/>',
+  play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+  globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5a13 13 0 0 1 0 17M12 3.5a13 13 0 0 0 0 17"/>',
+  chevDown: '<path d="m6 9.5 6 6 6-6"/>',
+  x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  folder: '<path d="M3.5 7.5A2 2 0 0 1 5.5 5.5H9l2 2h7.5a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+  check: '<path d="m5.5 12.5 4 4 9-9"/>',
+  gauge: '<path d="m12 14 3.5-3.5"/><path d="M4 18a8.5 8.5 0 1 1 16 0"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
+  video: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M7.5 4.5v15M16.5 4.5v15M3.5 9.5h4M3.5 14.5h4M16.5 9.5h4M16.5 14.5h4"/>',
+  music: '<path d="M9 17.5V6.3l10-1.8v11"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
+  app: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9h17"/><path d="M6.6 6.8h.01M9 6.8h.01" stroke-width="2.2"/>',
+  archive: '<path d="M12 3.3 20 7.4v9.2l-8 4.1-8-4.1V7.4z"/><path d="m4 7.4 8 4.1 8-4.1M12 11.5v9.2M8 5.3l8 4.1"/>',
+  doc: '<path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M9 12.5h6M9 16h6"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  keyboard: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/>',
+  tray: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 15.5h18M15.5 17.5h.01M18 17.5h.01"/>',
+  phone: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  magnet: '<path d="M5 4.5h4v8a3 3 0 0 0 6 0v-8h4v8a7 7 0 0 1-14 0zM5 8.5h4M15 8.5h4"/>',
+  wifi: '<path d="M3.5 9.5a12.5 12.5 0 0 1 17 0M6.5 13a8 8 0 0 1 11 0M9.5 16.3a3.8 3.8 0 0 1 5 0M12 19.3h.01"/>',
 };
-const icon = (name, cls = "") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+const icon = (name, cls = "") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
 
 // Fills every [data-version] with the latest version, and every
 // [data-download] button with the right installer for this visitor.
@@ -115,14 +129,12 @@ async function hydrateLatest() {
     const meta = el.parentElement.querySelector("[data-download-meta]");
     if (meta && main) meta.textContent = `v${version(latest)} · ${main.ext} · ${fmtSize(main.asset.size)}`;
   });
-  document.querySelectorAll("[data-os-icon]").forEach((el) => { el.innerHTML = icon(os); });
   document.querySelectorAll("[data-os-logo]").forEach((el) => el.classList.add(`os-${os}`));
-  document.querySelectorAll("[data-download]").forEach((el) => { if (main) el.href = main.asset.browser_download_url; });
   return latest;
 }
 
-// Three platform cells with the real OS logos: the recommended file as the
-// button, the other formats listed under it.
+// The three systems side by side: the recommended file as the button, the
+// other formats listed under it. The visitor's own system gets the solid one.
 const PLATFORM_SUB = { windows: "Windows 10 and 11", macos: "Apple silicon and Intel", linux: "64-bit, most distributions" };
 function renderPlatforms(el, release) {
   const here = isMobile() ? "" : detectOS();
@@ -131,122 +143,50 @@ function renderPlatforms(el, release) {
     const main = files.find((f) => f.primary) || files[0];
     const rest = files.filter((f) => f !== main);
     return `<div class="platform">
-      <div class="flex items-center gap-4">
-        <span class="logo os-${os} size-9 text-ink"></span>
-        <div><div class="text-lg font-medium text-ink">${OS_NAMES[os]}</div><div class="text-[13px] text-muted">${PLATFORM_SUB[os]}</div></div>
-      </div>
-      ${main ? `<a class="btn ${os === here ? "primary" : ""} h-11! w-full" href="${main.asset.browser_download_url}">${icon("download")}Download ${main.ext}<span class="font-normal opacity-55">${fmtSize(main.asset.size)}</span></a>` : `<a class="btn h-11! w-full" href="${release.html_url}">See files on GitHub</a>`}
-      <div>${rest.map((f) => `<a class="alt-link" href="${f.asset.browser_download_url}"><span>${f.label}</span><span class="ext">${f.ext} · ${fmtSize(f.asset.size)}</span></a>`).join("")}</div>
+      <span class="logo os-${os}"></span>
+      <h3>${OS_NAMES[os]}</h3>
+      <p>${PLATFORM_SUB[os]}</p>
+      ${main ? `<a class="btn ${os === here ? "primary" : ""}" href="${esc(main.asset.browser_download_url)}">Download ${main.ext}<small>${fmtSize(main.asset.size)}</small></a>` : `<a class="btn" href="${esc(release.html_url)}">See files on GitHub</a>`}
+      <div class="alts">${rest.map((f) => `<a href="${esc(f.asset.browser_download_url)}"><span>${f.label}</span><small>${f.ext} · ${fmtSize(f.asset.size)}</small></a>`).join("")}</div>
     </div>`;
   }).join("");
 }
 
-// GitHub stars on the hero button, once there are enough to be worth showing.
+// GitHub stars, wherever a page has a [data-stars] slot.
 async function showStars() {
-  const el = document.querySelector("[data-stars]");
-  if (!el) return;
+  const slots = document.querySelectorAll("[data-stars]");
+  if (!slots.length) return;
   try {
     const r = await fetch(`https://api.github.com/repos/${REPO}`);
     const n = (await r.json()).stargazers_count;
-    if (n >= 10) {
-      el.querySelector("[data-stars-n]").textContent = n >= 1000 ? `${(n / 1000).toFixed(1)}k` : n;
-      el.hidden = false;
-      el.style.display = "contents";
-    }
+    if (!(n >= 10)) return;
+    slots.forEach((el) => { el.querySelector("[data-stars-n]").textContent = n.toLocaleString("en"); el.hidden = false; });
   } catch {}
-}
-
-// The segment strips: a file split into parts that fill in, part by part,
-// in a loop. Purely decorative.
-function runStrips() {
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  document.querySelectorAll("[data-strip]").forEach((el) => {
-    const n = 48;
-    el.innerHTML = "<i></i>".repeat(n);
-    const cells = [...el.children];
-    if (reduce) { cells.forEach((c, i) => c.classList.toggle("on", i < 30)); return; }
-    let k = 0;
-    const step = () => {
-      cells.forEach((c, i) => { c.classList.toggle("on", i < k); c.classList.toggle("mid", i >= k && i < k + 3 && k < n); });
-      k = k > n + 8 ? 0 : k + 1;
-    };
-    let t;
-    new IntersectionObserver(([e]) => { clearInterval(t); if (e.isIntersecting) t = setInterval(step, 90); }).observe(el);
-  });
-}
-
-// The connections mockup: a 6.1 GB file over 8 connections. Each part fills
-// at its own pace; a connection that finishes takes half of the biggest part
-// left, like the engine. Loops.
-function runDemo() {
-  const lanes = document.getElementById("m-lanes");
-  if (!lanes) return;
-  const $m = (id) => document.getElementById(id);
-  const SIZE = 6.1;
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let segs, t;
-  const reset = () => { segs = Array.from({ length: 8 }, (_, i) => ({ start: i / 8, end: (i + 1) / 8, pos: i / 8, rate: .6 + Math.random() * .8 })); };
-  const draw = (moved = 0) => {
-    segs.sort((a, b) => a.start - b.start);
-    const done = segs.reduce((a, s) => a + (s.pos - s.start), 0);
-    const pct = Math.min(100, Math.floor(done * 100));
-    const active = segs.filter((s) => s.pos < s.end).length;
-    lanes.innerHTML = segs.map((s) => `<span class="slot ${s.pos >= s.end ? "done" : ""}" style="left:calc(${s.start * 100}% + 1px);width:calc(${(s.end - s.start) * 100}% - 2px)"><i style="width:${((s.pos - s.start) / (s.end - s.start)) * 100}%"></i></span>`).join("");
-    $m("m-rows").innerHTML = segs.slice(0, 5).map((s, i) => {
-      const f = (s.pos - s.start) / (s.end - s.start), fin = s.pos >= s.end;
-      return `<div class="crow"><span>${i + 1}</span><span>${((s.pos - s.start) * SIZE * 1024).toFixed(0)} MB</span><span class="mini"><i style="width:${f * 100}%"></i></span><span class="${fin ? "" : "live"}">${fin ? "Done" : "Receiving data…"}</span></div>`;
-    }).join("");
-    $m("m-bar").style.width = `${pct}%`;
-    $m("m-pct").textContent = `${pct}%`;
-    $m("m-title").textContent = `${pct}% · ubuntu-26.04-desktop-amd64.iso`;
-    $m("m-done").textContent = `${(done * SIZE).toFixed(2)} GB of ${SIZE.toFixed(2)} GB`;
-    $m("m-conns").textContent = active;
-    $m("m-parts").textContent = `${active} active · ${segs.length} parts`;
-    if (moved) $m("m-speed").textContent = `${(moved / (.0011 * 8) * 31.9).toFixed(1)} MB/s · ${Math.max(1, Math.round((1 - done) / (moved * 10)))}s left`;
-  };
-  const tick = () => {
-    let moved = 0;
-    for (const s of segs) {
-      if (s.pos >= s.end) continue;
-      const step = Math.min(s.end - s.pos, .0011 * s.rate);
-      s.pos += step; moved += step;
-    }
-    const busy = segs.filter((s) => s.pos < s.end);
-    if (busy.length && busy.length < 8) {
-      const big = busy.sort((a, b) => (b.end - b.pos) - (a.end - a.pos))[0];
-      if (big.end - big.pos > .02) {
-        const mid = big.pos + (big.end - big.pos) / 2;
-        segs.push({ start: mid, end: big.end, pos: mid, rate: .6 + Math.random() * .8 });
-        big.end = mid;
-      }
-    }
-    draw(moved);
-    if (!busy.length) { clearInterval(t); setTimeout(() => { reset(); draw(); t = setInterval(tick, 100); }, 1800); }
-  };
-  reset();
-  if (reduce) { segs.forEach((s) => { s.pos = s.start + (s.end - s.start) * .55; }); draw(.008); return; }
-  draw();
-  new IntersectionObserver(([e]) => { clearInterval(t); if (e.isIntersecting) t = setInterval(tick, 100); }).observe(lanes);
 }
 
 function initChrome() {
   const header = document.querySelector(".site-header");
   if (header) {
-    const onScroll = () => header.classList.toggle("scrolled", scrollY > 4);
+    const onScroll = () => header.classList.toggle("scrolled", scrollY > 8);
     addEventListener("scroll", onScroll, { passive: true });
     onScroll();
+    const menu = header.querySelector("details");
+    menu?.addEventListener("click", (e) => { if (e.target.closest("a")) menu.open = false; });
+    addEventListener("click", (e) => { if (menu && !menu.contains(e.target)) menu.open = false; });
+    addEventListener("keydown", (e) => { if (menu && e.key === "Escape") menu.open = false; });
   }
+  // Only what starts below the first screen eases in, so nothing already on
+  // screen blinks.
   const io = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (!e.isIntersecting) continue;
-      e.target.classList.add("in", "on");
-      io.unobserve(e.target);
-    }
-  }, { threshold: 0.15 });
-  document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+    for (const e of entries) if (e.isIntersecting) { e.target.classList.remove("wait"); io.unobserve(e.target); }
+  }, { rootMargin: "0px 0px -8% 0px" });
+  document.querySelectorAll(".reveal").forEach((el) => {
+    if (el.getBoundingClientRect().top < innerHeight) return;
+    el.classList.add("wait");
+    io.observe(el);
+  });
   document.querySelectorAll("[data-icon]").forEach((el) => { el.innerHTML = icon(el.dataset.icon); });
-  const y = document.querySelector("[data-year]");
-  if (y) y.textContent = new Date().getFullYear();
+  document.querySelectorAll("[data-year]").forEach((el) => { el.textContent = new Date().getFullYear(); });
 }
 
-document.addEventListener("DOMContentLoaded", () => { initChrome(); runStrips(); showStars(); });
+document.addEventListener("DOMContentLoaded", () => { initChrome(); showStars(); });
