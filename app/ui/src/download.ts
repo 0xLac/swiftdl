@@ -27,31 +27,39 @@ let shown = 0, shrinkWait: (() => void) | null = null;
 // and sit half the delta away from where it belongs on screen, so hold it at
 // its old position with a matching translateY and let go once the viewport
 // agrees with the new window.
-async function fitWindow(height: number, shift: number): Promise<void> {
-  const expected = height + MARGIN;
+async function fitWindow(height: number, delta: number): Promise<void> {
+  // The viewport the invoke starts from, and where it should land: the inner
+  // height need not equal height + MARGIN exactly (borders, scale rounding).
+  const expected = window.innerHeight + delta;
+  const shift = delta / 2;
   let held = "";
   try {
-    await invoke("fit_window", { height: expected });
+    await invoke("fit_window", { height: height + MARGIN });
     if (!shift || Math.abs(window.innerHeight - expected) <= 2) return;
     held = `translateY(${shift}px)`;
     root.style.transform = held;
     await new Promise<void>((resolve) => {
       let done = false;
+      let raf = 0;
       const finish = () => {
         if (done) return;
         done = true;
-        window.removeEventListener("resize", check);
+        window.removeEventListener("resize", onResize);
+        cancelAnimationFrame(raf);
         clearTimeout(timer);
         resolve();
       };
-      const check = () => {
+      const loop = () => {
         if (done) return;
         if (Math.abs(window.innerHeight - expected) <= 2) finish();
-        else requestAnimationFrame(check);
+        else raf = requestAnimationFrame(loop);
+      };
+      const onResize = () => {
+        if (!done && Math.abs(window.innerHeight - expected) <= 2) finish();
       };
       const timer = window.setTimeout(finish, 120);
-      window.addEventListener("resize", check);
-      requestAnimationFrame(check);
+      window.addEventListener("resize", onResize);
+      raf = requestAnimationFrame(loop);
     });
   } catch {
     shown = 0;
@@ -71,20 +79,20 @@ async function fit() {
   shown = height;
   shrinkWait?.();
   shrinkWait = null;
-  const shift = first ? 0 : (height - prev) / 2;
-  if (first || grows) await fitWindow(height, shift);
+  const delta = first ? 0 : height - prev;
+  if (first || grows) await fitWindow(height, delta);
   if (shown && shown !== height) return;
   root.style.height = `${height}px`;
   if (first) requestAnimationFrame(() => root.classList.add("ready"));
   else if (!grows) {
-    const shrink = calm() ? () => void fitWindow(height, shift) : () => {
+    const shrink = calm() ? () => void fitWindow(height, delta) : () => {
       let done = false;
       const finish = () => {
         if (done) return;
         done = true;
         clean();
         if (shrinkWait === clean) shrinkWait = null;
-        void fitWindow(height, shift);
+        void fitWindow(height, delta);
       };
       const onEnd = (e: TransitionEvent) => {
         if (e.target === root && e.propertyName === "height") finish();
