@@ -296,7 +296,9 @@ static MAIN_MAXIMIZE_PENDING: AtomicBool = AtomicBool::new(false);
 /// save that lands while the window is maximized — which reports its
 /// maximized rect, not the normal one — can only flip the maximized flag
 /// and never overwrites the normal bounds. Seeded from `window.json` at
-/// restore, then from every normal save.
+/// restore, then updated by every normal state `remember_main` sees —
+/// including ones whose file write is throttled away, so a quick move
+/// followed by a maximize still finds the moved rect here.
 static MAIN_NORMAL: Mutex<Option<MainWindowState>> = Mutex::new(None);
 
 /// Whether the window is maximized right now, including during a maximize
@@ -404,7 +406,9 @@ fn load_main_state(app: &AppHandle) -> Option<MainWindowState> {
 }
 
 /// Writes `window.json` the way `manager::save_json` writes the other
-/// files: to a temp file, then renamed over the old one.
+/// files: to a temp file, then renamed over the old one. Only called from
+/// `remember_main`, which is also where `MAIN_NORMAL` is updated — before
+/// the write throttle below can skip this call.
 fn save_main_state(app: &AppHandle, state: &MainWindowState) {
     let Some(path) = main_window_path(app) else {
         return;
@@ -417,13 +421,6 @@ fn save_main_state(app: &AppHandle, state: &MainWindowState) {
     }
     if let Ok(mut saved) = MAIN_SAVED.lock() {
         *saved = Some((*state, Instant::now()));
-    }
-    // A normal save is what a maximized save falls back on, so remember it
-    // here too, not just in the file: the file may lag it by the throttle.
-    if !state.maximized {
-        if let Ok(mut normal) = MAIN_NORMAL.lock() {
-            *normal = Some(*state);
-        }
     }
 }
 
@@ -582,7 +579,9 @@ pub fn maximize_main_if_pending(app: &AppHandle) {
 /// save on close rather than by writing on every event. A change of the
 /// maximized flag is never coalesced away, though: it is a single event,
 /// not a drag, and writing the normal rect under it (or dropping the
-/// un-maximized rect) is exactly the loss this guards against.
+/// un-maximized rect) is exactly the loss this guards against. Every
+/// normal rect seen updates `MAIN_NORMAL` first, throttled or not, so
+/// maximizing right after a quick move keeps the moved rect.
 pub fn remember_main(app: &AppHandle, force: bool) {
     if !MAIN_RESTORED.load(Ordering::SeqCst) {
         return;
@@ -595,6 +594,12 @@ pub fn remember_main(app: &AppHandle, force: bool) {
     let Some(state) = current_main_state(app) else {
         return;
     };
+    // Remember every normal rect, even when the write below is skipped.
+    if !state.maximized {
+        if let Ok(mut normal) = MAIN_NORMAL.lock() {
+            *normal = Some(state);
+        }
+    }
     if !force {
         if let Ok(saved) = MAIN_SAVED.lock() {
             if let Some((last, at)) = *saved {
