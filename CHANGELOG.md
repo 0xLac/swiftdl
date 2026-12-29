@@ -8,6 +8,7 @@ uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 - **Show window** opens a download's own window again after you close it: in the opened download, or in its right-click menu (#114).
+- **Remove missing files** in the Completed header removes finished downloads whose file is no longer at its saved location from the list. The files themselves are left alone, and the removal can be undone.
 
 ### Fixed
 - On Windows 11, the main window has a faint outline in the light theme, so its edges can be seen on a white background (#110).
