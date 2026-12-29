@@ -15,6 +15,7 @@ uses [Semantic Versioning](https://semver.org/).
 - The download cards look like the main window: the same ring around the icon, the speed and time left in the same place, thinner progress bars, and the buttons where the dialogs have them. The update card follows too.
 
 ### Fixed
+- On Linux, left-clicking the tray icon now opens the main window and right-clicking shows the menu, instead of every click opening the menu (#47).
 - The blue outline no longer comes and goes on the buttons of the download cards; it shows only when the keyboard is used to move between them.
 - A download card no longer fades when the download starts or its name changes, and it keeps its place when Details opens or closes: the window grows downwards instead of around its middle.
 - The buttons on the rows no longer pop in again each time the view changes.
