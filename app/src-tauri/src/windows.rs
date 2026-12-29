@@ -261,9 +261,14 @@ const MIN_VISIBLE_HEIGHT: i64 = 40;
 pub const MIN_MAIN_WIDTH: u32 = 640;
 pub const MIN_MAIN_HEIGHT: u32 = 440;
 
-/// The main window's last normal (unmaximized) bounds and whether it was
-/// maximized, in physical pixels. Kept in `window.json` beside
-/// `settings.json`, which the UI round-trips and must not carry these.
+/// The main window's last normal (unmaximized) position and size, and
+/// whether it was maximized, in physical pixels. The size is the inner
+/// size (what `set_size` takes on restore) and the position the outer
+/// position (what `set_position` takes); saving the outer size instead
+/// would grow the window a little on every restart, because the shadow's
+/// invisible border would be added again by `set_size`. Kept in
+/// `window.json` beside `settings.json`, which the UI round-trips and must
+/// not carry these.
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct MainWindowState {
@@ -278,11 +283,12 @@ pub struct MainWindowState {
 /// events) becomes at most one write every few hundred milliseconds.
 static MAIN_SAVED: Mutex<Option<(MainWindowState, Instant)>> = Mutex::new(None);
 
-/// The rect to restore `state` with. Width and height are raised to the
-/// configured minimums. The rect must overlap some monitor's work area by at
-/// least a grab-able strip, or None (keep the default centered window): a
-/// monitor may have been unplugged since the state was saved. With no
-/// monitors to check against, the saved rect is trusted as-is.
+/// The rect to restore `state` with: the outer position `set_position`
+/// takes and the inner size `set_size` takes. Width and height are raised
+/// to the configured minimums. The rect must overlap some monitor's work
+/// area by at least a grab-able strip, or None (keep the default centered
+/// window): a monitor may have been unplugged since the state was saved.
+/// With no monitors to check against, the saved rect is trusted as-is.
 fn restored_rect(
     state: &MainWindowState,
     monitors: &[(i32, i32, u32, u32)],
@@ -338,9 +344,11 @@ fn save_main_state(app: &AppHandle, state: &MainWindowState) {
     }
 }
 
-/// The main window's current state, to be remembered. None while minimized
-/// (Windows reports -32000 as its position then, which would restore it
-/// off-screen). While maximized only the flag is new: the normal bounds are
+/// The main window's current state, to be remembered: its outer position
+/// and its inner size, the two halves of what restore passes to
+/// `set_position` and `set_size`. None while minimized (Windows reports
+/// -32000 as its position then, which would restore it off-screen). While
+/// maximized only the flag is new: the normal position and size are
 /// whatever was last saved, so unmaximizing later lands back where it was.
 fn current_main_state(app: &AppHandle) -> Option<MainWindowState> {
     let w = app.get_webview_window("main")?;
@@ -353,7 +361,7 @@ fn current_main_state(app: &AppHandle) -> Option<MainWindowState> {
         return Some(state);
     }
     let pos = w.outer_position().ok()?;
-    let size = w.outer_size().ok()?;
+    let size = w.inner_size().ok()?;
     if size.width == 0 || size.height == 0 {
         return None;
     }
@@ -366,11 +374,12 @@ fn current_main_state(app: &AppHandle) -> Option<MainWindowState> {
     })
 }
 
-/// Restores the main window's last size, position and maximized state.
-/// Called in `setup`, before the window is shown, so nothing flashes at
-/// the default spot first. `maximized` is restored even when the saved
-/// normal bounds are off-screen (no monitor left): a maximized window lands
-/// on a connected screen by itself.
+/// Restores the main window's last size, position and maximized state:
+/// the saved inner size to `set_size` and the saved outer position to
+/// `set_position`. Called in `setup`, before the window is shown, so
+/// nothing flashes at the default spot first. `maximized` is restored even
+/// when the saved normal position and size are off-screen (no monitor
+/// left): a maximized window lands on a connected screen by itself.
 pub fn restore_main(app: &AppHandle) {
     // Set only at the end, whatever happens above: from here on the window
     // may be moved and resized by the user, and that must be remembered.
