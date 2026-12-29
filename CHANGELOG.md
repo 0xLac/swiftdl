@@ -8,6 +8,7 @@ uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 - Completed downloads can be renamed from the right-click menu or with **F2**; the file extension is kept by default and a name already in use is refused (#97).
+- The main window's size, position and maximised state are remembered across restarts (#105).
 - Download cards can now be minimised, and **Cancel download** sits directly in the card's footer instead of inside Details (#101).
 - On a download card, **Pause and resume** is now shown above the fold in place of **From**, which moves into Details, so it is clear before pressing Pause whether a link supports it (#101).
 

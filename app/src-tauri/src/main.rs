@@ -78,6 +78,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
             app.state::<Arc<DownloadManager>>().toggle_limit();
         }
         "quit" => {
+            windows::remember_main(app, true);
             app.state::<Arc<DownloadManager>>().save();
             app.exit(0);
         }
@@ -140,6 +141,8 @@ fn main() {
             if let Some(main) = app.get_webview_window("main") {
                 windows::polish(&main);
             }
+            // Before the window is shown, so it opens where it was left.
+            windows::restore_main(app.handle());
             main_zoom(app.handle(), mgr.settings().ui_scale);
             if let Err(e) = build_tray(app.handle()) {
                 crate::log::line(&format!("tray icon not available: {e:#}"));
@@ -220,8 +223,15 @@ fn main() {
             commands::install_update,
         ])
         .on_window_event(|window, event| match event {
+            // The main window remembers where it is; the cards do not.
+            tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_)
+                if window.label() == "main" =>
+            {
+                windows::remember_main(window.app_handle(), false);
+            }
             tauri::WindowEvent::CloseRequested { api, .. } if window.label() == "main" => {
                 let mgr = window.app_handle().state::<Arc<DownloadManager>>();
+                windows::remember_main(window.app_handle(), true);
                 mgr.save();
                 if mgr.settings().close_to_tray {
                     api.prevent_close();
@@ -244,6 +254,15 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("error while starting SwiftDL")
         .run(|_app, _event| {
+            // Safety net for every other way out (restart, update install):
+            // the close and tray-quit paths above already save, so this
+            // only matters where the app is asked to exit underneath them.
+            if matches!(
+                _event,
+                tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit
+            ) {
+                windows::remember_main(_app, true);
+            }
             // macOS hands over magnet links and .torrent files as an event,
             // not as arguments.
             #[cfg(target_os = "macos")]

@@ -1,6 +1,11 @@
 //! Small per-download windows, like IDM's: "New download" when the browser
 //! hands over a file, then live progress, then "Download complete".
 
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, Monitor, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 /// Frameless windows on Windows 11 get a 1px light border from the system,
@@ -241,6 +246,204 @@ fn show_without_focus(w: &WebviewWindow) {
     });
 }
 
+/// Whether the main window's bounds have been restored once. Save events
+/// arriving before that (the window opening at its configured spot) must not
+/// overwrite the saved state with default geometry.
+static MAIN_RESTORED: AtomicBool = AtomicBool::new(false);
+
+/// How far a restored window must overlap a monitor to count as visible:
+/// enough of a strip to grab and drag it back by.
+const MIN_VISIBLE_WIDTH: i64 = 80;
+const MIN_VISIBLE_HEIGHT: i64 = 40;
+
+/// The main window's size limits from `tauri.conf.json`, enforced on restore
+/// so an older or hand-edited file can't bring it back unusably small.
+pub const MIN_MAIN_WIDTH: u32 = 640;
+pub const MIN_MAIN_HEIGHT: u32 = 440;
+
+/// The main window's last normal (unmaximized) position and size, and
+/// whether it was maximized, in physical pixels. The size is the inner
+/// size (what `set_size` takes on restore) and the position the outer
+/// position (what `set_position` takes); saving the outer size instead
+/// would grow the window a little on every restart, because the shadow's
+/// invisible border would be added again by `set_size`. Kept in
+/// `window.json` beside `settings.json`, which the UI round-trips and must
+/// not carry these.
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MainWindowState {
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+    pub maximized: bool,
+}
+
+/// The last state written, and when, so a drag or resize (which fires many
+/// events) becomes at most one write every few hundred milliseconds.
+static MAIN_SAVED: Mutex<Option<(MainWindowState, Instant)>> = Mutex::new(None);
+
+/// The rect to restore `state` with: the outer position `set_position`
+/// takes and the inner size `set_size` takes. Width and height are raised
+/// to the configured minimums. The rect must overlap some monitor's work
+/// area by at least a grab-able strip, or None (keep the default centered
+/// window): a monitor may have been unplugged since the state was saved.
+/// With no monitors to check against, the saved rect is trusted as-is.
+fn restored_rect(
+    state: &MainWindowState,
+    monitors: &[(i32, i32, u32, u32)],
+) -> Option<(i32, i32, u32, u32)> {
+    if state.width == 0 || state.height == 0 {
+        return None;
+    }
+    let width = state.width.max(MIN_MAIN_WIDTH);
+    let height = state.height.max(MIN_MAIN_HEIGHT);
+    if monitors.is_empty() {
+        return Some((state.x, state.y, width, height));
+    }
+    let left = i64::from(state.x);
+    let top = i64::from(state.y);
+    let right = left + i64::from(width);
+    let bottom = top + i64::from(height);
+    let visible = monitors.iter().any(|&(mx, my, mw, mh)| {
+        let overlap_w = (right.min(i64::from(mx) + i64::from(mw)) - left.max(i64::from(mx))).max(0);
+        let overlap_h = (bottom.min(i64::from(my) + i64::from(mh)) - top.max(i64::from(my))).max(0);
+        overlap_w >= MIN_VISIBLE_WIDTH && overlap_h >= MIN_VISIBLE_HEIGHT
+    });
+    visible.then_some((state.x, state.y, width, height))
+}
+
+/// `window.json` in the app data dir. None where the dir can't be resolved,
+/// which just means the window is not remembered.
+fn main_window_path(app: &AppHandle) -> Option<PathBuf> {
+    app.path()
+        .app_data_dir()
+        .ok()
+        .map(|dir| dir.join("window.json"))
+}
+
+fn load_main_state(app: &AppHandle) -> Option<MainWindowState> {
+    let raw = std::fs::read_to_string(main_window_path(app)?).ok()?;
+    serde_json::from_str(&raw).ok()
+}
+
+/// Writes `window.json` the way `manager::save_json` writes the other
+/// files: to a temp file, then renamed over the old one.
+fn save_main_state(app: &AppHandle, state: &MainWindowState) {
+    let Some(path) = main_window_path(app) else {
+        return;
+    };
+    let tmp = path.with_extension("json.tmp");
+    if let Ok(bytes) = serde_json::to_vec_pretty(state) {
+        if std::fs::write(&tmp, bytes).is_ok() {
+            let _ = std::fs::rename(&tmp, &path);
+        }
+    }
+    if let Ok(mut saved) = MAIN_SAVED.lock() {
+        *saved = Some((*state, Instant::now()));
+    }
+}
+
+/// The main window's current state, to be remembered: its outer position
+/// and its inner size, the two halves of what restore passes to
+/// `set_position` and `set_size`. None while minimized (Windows reports
+/// -32000 as its position then, which would restore it off-screen). While
+/// maximized only the flag is new: the normal position and size are
+/// whatever was last saved, so unmaximizing later lands back where it was.
+fn current_main_state(app: &AppHandle) -> Option<MainWindowState> {
+    let w = app.get_webview_window("main")?;
+    if w.is_minimized().unwrap_or(false) {
+        return None;
+    }
+    if w.is_maximized().unwrap_or(false) {
+        let mut state = load_main_state(app).unwrap_or_default();
+        state.maximized = true;
+        return Some(state);
+    }
+    let pos = w.outer_position().ok()?;
+    let size = w.inner_size().ok()?;
+    if size.width == 0 || size.height == 0 {
+        return None;
+    }
+    Some(MainWindowState {
+        x: pos.x,
+        y: pos.y,
+        width: size.width,
+        height: size.height,
+        maximized: false,
+    })
+}
+
+/// Restores the main window's last size, position and maximized state:
+/// the saved inner size to `set_size` and the saved outer position to
+/// `set_position`. Called in `setup`, before the window is shown, so
+/// nothing flashes at the default spot first. `maximized` is restored even
+/// when the saved normal position and size are off-screen (no monitor
+/// left): a maximized window lands on a connected screen by itself.
+pub fn restore_main(app: &AppHandle) {
+    // Set only at the end, whatever happens above: from here on the window
+    // may be moved and resized by the user, and that must be remembered.
+    struct Ready;
+    impl Drop for Ready {
+        fn drop(&mut self) {
+            MAIN_RESTORED.store(true, Ordering::SeqCst);
+        }
+    }
+    let _ready = Ready;
+
+    let Some(w) = app.get_webview_window("main") else {
+        return;
+    };
+    let Some(state) = load_main_state(app) else {
+        return;
+    };
+    let monitors: Vec<(i32, i32, u32, u32)> = w
+        .available_monitors()
+        .unwrap_or_default()
+        .iter()
+        .map(|m| {
+            let area = m.work_area();
+            (
+                area.position.x,
+                area.position.y,
+                area.size.width,
+                area.size.height,
+            )
+        })
+        .collect();
+    if let Some((x, y, width, height)) = restored_rect(&state, &monitors) {
+        let _ = w.set_size(PhysicalSize::new(width, height));
+        let _ = w.set_position(PhysicalPosition::new(x, y));
+    }
+    if state.maximized {
+        let _ = w.maximize();
+    }
+}
+
+/// Remembers the main window's current bounds. A forced save (close, quit)
+/// always writes at once; an unforced one (a move or resize event) is
+/// skipped when nothing changed, and coalesced to about one write per
+/// 400 ms while dragging, so the final position is caught by the forced
+/// save on close rather than by writing on every event.
+pub fn remember_main(app: &AppHandle, force: bool) {
+    if !MAIN_RESTORED.load(Ordering::SeqCst) {
+        return;
+    }
+    let Some(state) = current_main_state(app) else {
+        return;
+    };
+    if !force {
+        if let Ok(saved) = MAIN_SAVED.lock() {
+            if let Some((last, at)) = *saved {
+                if last == state || at.elapsed() < Duration::from_millis(400) {
+                    return;
+                }
+            }
+        }
+    }
+    save_main_state(app, &state);
+}
+
 /// Whether the update reminder card's window already exists. The updater
 /// tick asks this each second, so it never re-shows a card that is up.
 pub fn update_card_open(app: &AppHandle) -> bool {
@@ -396,5 +599,81 @@ mod tests {
         assert_eq!(resize_around_middle(900, 300, 560, screen), 640);
         // An unknown screen.
         assert_eq!(resize_around_middle(370, 300, 560, (i32::MIN, i32::MAX)), 240);
+    }
+
+    #[test]
+    fn a_visible_saved_rect_is_restored_as_saved() {
+        let state = MainWindowState { x: 100, y: 80, width: 860, height: 560, maximized: false };
+        assert_eq!(restored_rect(&state, &[(0, 0, 1920, 1040)]), Some((100, 80, 860, 560)));
+    }
+
+    #[test]
+    fn a_saved_rect_off_every_screen_is_not_restored() {
+        // The monitor it was saved on is gone, so the window would open
+        // where nobody can see or grab it: keep the default centered one.
+        let state = MainWindowState { x: 3000, y: 80, width: 860, height: 560, maximized: false };
+        assert_eq!(restored_rect(&state, &[(0, 0, 1920, 1040)]), None);
+        // Just a sliver showing is not enough to grab hold of either.
+        let sliver = MainWindowState { x: 1880, y: 80, width: 860, height: 560, maximized: false };
+        assert_eq!(restored_rect(&sliver, &[(0, 0, 1920, 1040)]), None);
+    }
+
+    #[test]
+    fn a_saved_rect_on_a_secondary_screen_to_the_left_is_restored() {
+        let monitors = [(0, 0, 1920, 1040), (-1280, 0, 1280, 1024)];
+        let state = MainWindowState { x: -1000, y: 100, width: 860, height: 560, maximized: false };
+        assert_eq!(restored_rect(&state, &monitors), Some((-1000, 100, 860, 560)));
+        // Straddling the boundary between the two screens.
+        let straddling = MainWindowState { x: -40, y: 100, width: 860, height: 560, maximized: false };
+        assert_eq!(restored_rect(&straddling, &monitors), Some((-40, 100, 860, 560)));
+    }
+
+    #[test]
+    fn a_saved_rect_is_raised_to_the_minimum_size() {
+        let state = MainWindowState { x: 100, y: 80, width: 400, height: 300, maximized: false };
+        assert_eq!(restored_rect(&state, &[(0, 0, 1920, 1040)]), Some((100, 80, MIN_MAIN_WIDTH, MIN_MAIN_HEIGHT)));
+    }
+
+    #[test]
+    fn a_partly_visible_saved_rect_is_restored() {
+        // Half the window hangs off the right and bottom edges, but its
+        // title bar is well within reach.
+        let state = MainWindowState { x: 1600, y: 800, width: 860, height: 560, maximized: false };
+        assert_eq!(restored_rect(&state, &[(0, 0, 1920, 1040)]), Some((1600, 800, 860, 560)));
+        // Exactly the grab-able strip: 80 wide, 40 tall.
+        let edge = MainWindowState { x: 1840, y: 1000, width: 860, height: 560, maximized: false };
+        assert_eq!(restored_rect(&edge, &[(0, 0, 1920, 1040)]), Some((1840, 1000, 860, 560)));
+    }
+
+    #[test]
+    fn a_saved_rect_with_no_size_is_not_restored() {
+        // A missing or partial file parses to zeroes: no saved state.
+        for state in [
+            MainWindowState::default(),
+            MainWindowState { x: 100, y: 80, width: 0, height: 560, maximized: false },
+            MainWindowState { x: 100, y: 80, width: 860, height: 0, maximized: false },
+        ] {
+            assert_eq!(restored_rect(&state, &[(0, 0, 1920, 1040)]), None);
+            assert_eq!(restored_rect(&state, &[]), None);
+        }
+    }
+
+    #[test]
+    fn a_saved_rect_with_no_monitors_to_check_is_trusted() {
+        let state = MainWindowState { x: 3000, y: 80, width: 860, height: 560, maximized: false };
+        assert_eq!(restored_rect(&state, &[]), Some((3000, 80, 860, 560)));
+    }
+
+    #[test]
+    fn the_main_window_state_round_trips_and_tolerates_partial_files() {
+        let state = MainWindowState { x: -100, y: 80, width: 860, height: 560, maximized: true };
+        let json = serde_json::to_string(&state).unwrap();
+        assert_eq!(serde_json::from_str::<MainWindowState>(&json).unwrap(), state);
+        // A partial or older file still parses, the rest defaulting.
+        assert_eq!(
+            serde_json::from_str::<MainWindowState>(r#"{"width":860,"height":560}"#).unwrap(),
+            MainWindowState { x: 0, y: 0, width: 860, height: 560, maximized: false }
+        );
+        assert_eq!(serde_json::from_str::<MainWindowState>("{}").unwrap(), MainWindowState::default());
     }
 }
