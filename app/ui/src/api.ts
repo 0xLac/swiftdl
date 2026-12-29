@@ -173,6 +173,7 @@ export interface Commands {
   /** Cancels the countdown to sleep or shutdown. */
   cancel_power: [void, void];
   set_zoom: [{ percent: number }, void];
+  set_window_border: [{ light: boolean }, void];
   phone_link: [void, PhoneLink];
   connect_phone: [void, PhoneLink];
   restart_app: [void, void];

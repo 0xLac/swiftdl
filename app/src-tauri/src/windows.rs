@@ -8,30 +8,57 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, Monitor, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
+/// The outline around the main window on Windows. In the light theme a faint
+/// grey, so the window can be told apart from a white background; in the dark
+/// one the window's own color (`--panel` in styles.css), so it isn't seen.
+#[cfg_attr(not(windows), allow(dead_code))]
+const LIGHT_BORDER: (u8, u8, u8) = (207, 207, 212);
+#[cfg_attr(not(windows), allow(dead_code))]
+const DARK_BORDER: (u8, u8, u8) = (16, 17, 20);
+
 /// Frameless windows on Windows 11 get a 1px light border from the system,
-/// which looks like a white frame in dark mode. Ask for no border and
-/// rounded corners; the shadow stays.
+/// which looks like a white frame in dark mode. Ask for rounded corners and
+/// our own border; the page corrects its color once it knows which theme it
+/// shows (see `set_border`).
 pub fn polish(window: &WebviewWindow) {
     #[cfg(windows)]
     {
-        use std::ffi::c_void;
-        #[link(name = "dwmapi")]
-        unsafe extern "system" {
-            fn DwmSetWindowAttribute(hwnd: *mut c_void, attr: u32, value: *const c_void, size: u32) -> i32;
-        }
         const DWMWA_WINDOW_CORNER_PREFERENCE: u32 = 33;
-        const DWMWA_BORDER_COLOR: u32 = 34;
         const DWMWCP_ROUND: u32 = 2;
-        const DWMWA_COLOR_NONE: u32 = 0xFFFF_FFFE;
-        if let Ok(hwnd) = window.hwnd() {
-            unsafe {
-                DwmSetWindowAttribute(hwnd.0, DWMWA_WINDOW_CORNER_PREFERENCE, (&DWMWCP_ROUND as *const u32).cast(), 4);
-                DwmSetWindowAttribute(hwnd.0, DWMWA_BORDER_COLOR, (&DWMWA_COLOR_NONE as *const u32).cast(), 4);
-            }
-        }
+        set_dwm(window, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND);
+    }
+    set_border(window, false);
+}
+
+/// Colors the window's outline for the theme: without one, a white window on
+/// a white background has no visible edge (#110). Never "no border"
+/// (DWMWA_COLOR_NONE): that cuts the outer pixel off the window, which leaves
+/// its corners less round than other apps'.
+/// Only Windows 11 can do this; Linux draws its outline in the page.
+pub fn set_border(window: &WebviewWindow, light: bool) {
+    #[cfg(windows)]
+    {
+        const DWMWA_BORDER_COLOR: u32 = 34;
+        // Windows wants the color as 0x00BBGGRR.
+        let (r, g, b) = if light { LIGHT_BORDER } else { DARK_BORDER };
+        set_dwm(window, DWMWA_BORDER_COLOR, u32::from_le_bytes([r, g, b, 0]));
     }
     #[cfg(not(windows))]
-    let _ = window;
+    let _ = (window, light);
+}
+
+#[cfg(windows)]
+fn set_dwm(window: &WebviewWindow, attr: u32, value: u32) {
+    use std::ffi::c_void;
+    #[link(name = "dwmapi")]
+    unsafe extern "system" {
+        fn DwmSetWindowAttribute(hwnd: *mut c_void, attr: u32, value: *const c_void, size: u32) -> i32;
+    }
+    if let Ok(hwnd) = window.hwnd() {
+        unsafe {
+            DwmSetWindowAttribute(hwnd.0, attr, (&value as *const u32).cast(), 4);
+        }
+    }
 }
 
 /// The update reminder card's window label: one, singleton, unlike the

@@ -173,6 +173,7 @@ fn main() {
             commands::get_state,
             commands::language,
             commands::set_zoom,
+            commands::set_window_border,
             commands::phone_link,
             commands::connect_phone,
             commands::restart_app,
