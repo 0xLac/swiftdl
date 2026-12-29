@@ -283,6 +283,58 @@ pub struct MainWindowState {
 /// events) becomes at most one write every few hundred milliseconds.
 static MAIN_SAVED: Mutex<Option<(MainWindowState, Instant)>> = Mutex::new(None);
 
+/// A restore that ended maximized, applied by `show_main_window` once the
+/// window is actually shown. Maximizing a still-hidden window does not
+/// take on Windows: tao skips `ShowWindow(SW_MAXIMIZE)` for hidden
+/// windows, so only its maximized flag changes there, and when the window
+/// is shown later Windows falls back to the rect of the centered default
+/// window as its restore rect. Showing first and maximizing right after
+/// records the saved normal rect properly instead.
+static MAIN_MAXIMIZE_PENDING: AtomicBool = AtomicBool::new(false);
+
+/// The main window's last normal (unmaximized) state, kept in memory so a
+/// save that lands while the window is maximized — which reports its
+/// maximized rect, not the normal one — can only flip the maximized flag
+/// and never overwrites the normal bounds. Seeded from `window.json` at
+/// restore, then updated by every normal state `remember_main` sees —
+/// including ones whose file write is throttled away, so a quick move
+/// followed by a maximize still finds the moved rect here.
+static MAIN_NORMAL: Mutex<Option<MainWindowState>> = Mutex::new(None);
+
+/// Whether the window is maximized right now, including during a maximize
+/// Windows has already applied but tao has not caught up with yet. tao's
+/// `is_maximized` reads a flag it updates in its `WM_SIZE` handler, but
+/// the `Moved` that precedes it can already carry the maximized position
+/// (-8, -8); `IsZoomed` asks Windows itself, which knows at once.
+fn main_is_maximized(w: &WebviewWindow) -> bool {
+    if w.is_maximized().unwrap_or(false) {
+        return true;
+    }
+    #[cfg(windows)]
+    {
+        use std::ffi::c_void;
+        #[link(name = "user32")]
+        unsafe extern "system" {
+            fn IsZoomed(hwnd: *mut c_void) -> i32;
+        }
+        if let Ok(hwnd) = w.hwnd() {
+            return unsafe { IsZoomed(hwnd.0) } != 0;
+        }
+    }
+    false
+}
+
+/// The last normal bounds to fall back on while maximized: the most
+/// recent normal state this run, or the file, or the default.
+fn last_normal_state(app: &AppHandle) -> MainWindowState {
+    if let Ok(normal) = MAIN_NORMAL.lock() {
+        if let Some(state) = *normal {
+            return state;
+        }
+    }
+    load_main_state(app).unwrap_or_default()
+}
+
 /// The rect to restore `state` with: the outer position `set_position`
 /// takes and the inner size `set_size` takes. Width and height are raised
 /// to the configured minimums. The rect must overlap some monitor's work
@@ -313,6 +365,32 @@ fn restored_rect(
     visible.then_some((state.x, state.y, width, height))
 }
 
+/// The state to save for a window that reports its (outer position, inner
+/// size) as `(x, y, width, height)` and whether it is maximized. While
+/// maximized the reported rect is the maximized one, so only the flag is
+/// taken from it and the last normal rect is kept. Pure, so the maximize
+/// transitions (where the rect arrives before the flag) can be tested.
+fn state_to_save(
+    reported: (i32, i32, u32, u32),
+    maximized: bool,
+    last_normal: MainWindowState,
+) -> MainWindowState {
+    if maximized {
+        MainWindowState {
+            maximized: true,
+            ..last_normal
+        }
+    } else {
+        MainWindowState {
+            x: reported.0,
+            y: reported.1,
+            width: reported.2,
+            height: reported.3,
+            maximized: false,
+        }
+    }
+}
+
 /// `window.json` in the app data dir. None where the dir can't be resolved,
 /// which just means the window is not remembered.
 fn main_window_path(app: &AppHandle) -> Option<PathBuf> {
@@ -328,7 +406,9 @@ fn load_main_state(app: &AppHandle) -> Option<MainWindowState> {
 }
 
 /// Writes `window.json` the way `manager::save_json` writes the other
-/// files: to a temp file, then renamed over the old one.
+/// files: to a temp file, then renamed over the old one. Only called from
+/// `remember_main`, which is also where `MAIN_NORMAL` is updated — before
+/// the write throttle below can skip this call.
 fn save_main_state(app: &AppHandle, state: &MainWindowState) {
     let Some(path) = main_window_path(app) else {
         return;
@@ -349,37 +429,40 @@ fn save_main_state(app: &AppHandle, state: &MainWindowState) {
 /// `set_position` and `set_size`. None while minimized (Windows reports
 /// -32000 as its position then, which would restore it off-screen). While
 /// maximized only the flag is new: the normal position and size are
-/// whatever was last saved, so unmaximizing later lands back where it was.
+/// the last normal ones, kept in memory and in the file, so
+/// unmaximizing later lands back where it was.
 fn current_main_state(app: &AppHandle) -> Option<MainWindowState> {
     let w = app.get_webview_window("main")?;
     if w.is_minimized().unwrap_or(false) {
         return None;
     }
-    if w.is_maximized().unwrap_or(false) {
-        let mut state = load_main_state(app).unwrap_or_default();
-        state.maximized = true;
-        return Some(state);
+    if main_is_maximized(&w) {
+        return Some(state_to_save((0, 0, 0, 0), true, last_normal_state(app)));
     }
     let pos = w.outer_position().ok()?;
     let size = w.inner_size().ok()?;
     if size.width == 0 || size.height == 0 {
         return None;
     }
-    Some(MainWindowState {
-        x: pos.x,
-        y: pos.y,
-        width: size.width,
-        height: size.height,
-        maximized: false,
-    })
+    Some(state_to_save(
+        (pos.x, pos.y, size.width, size.height),
+        false,
+        last_normal_state(app),
+    ))
 }
 
 /// Restores the main window's last size, position and maximized state:
 /// the saved inner size to `set_size` and the saved outer position to
 /// `set_position`. Called in `setup`, before the window is shown, so
-/// nothing flashes at the default spot first. `maximized` is restored even
-/// when the saved normal position and size are off-screen (no monitor
-/// left): a maximized window lands on a connected screen by itself.
+/// nothing flashes at the default spot first. A saved maximized state is
+/// not applied here: tao ignores `maximize()` on a hidden window, and the
+/// window would then un-maximize to the default centered rect instead of
+/// the saved one. Instead the normal rect is put in place while hidden
+/// and `MAIN_MAXIMIZE_PENDING` asks `show_main_window` to maximize right
+/// after showing, which also lands correctly when the saved normal rect
+/// is off-screen (no monitor left): a maximized window fills a connected
+/// screen by itself. Windows additionally gets its position synchronously,
+/// so no later call can overtake it (see `place_main_at`).
 pub fn restore_main(app: &AppHandle) {
     // Set only at the end, whatever happens above: from here on the window
     // may be moved and resized by the user, and that must be remembered.
@@ -413,10 +496,79 @@ pub fn restore_main(app: &AppHandle) {
         .collect();
     if let Some((x, y, width, height)) = restored_rect(&state, &monitors) {
         let _ = w.set_size(PhysicalSize::new(width, height));
-        let _ = w.set_position(PhysicalPosition::new(x, y));
+        place_main_at(&w, x, y);
+    }
+    // Seed the in-memory normal bounds a maximized save falls back on.
+    if let Ok(mut normal) = MAIN_NORMAL.lock() {
+        *normal = Some(state);
     }
     if state.maximized {
-        let _ = w.maximize();
+        MAIN_MAXIMIZE_PENDING.store(true, Ordering::SeqCst);
+    }
+}
+
+/// Puts the main window at the saved outer position. On Windows this is a
+/// synchronous `SetWindowPos`: tao's `set_outer_position` posts
+/// `SWP_ASYNCWINDOWPOS`, so a `maximize()` right after it can be applied
+/// by Windows before the move is, and the window then falls back to the
+/// rect it had before — the centered default — when un-maximized.
+#[cfg(windows)]
+fn place_main_at(w: &WebviewWindow, x: i32, y: i32) {
+    use std::ffi::c_void;
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn SetWindowPos(
+            hwnd: *mut c_void,
+            after: *mut c_void,
+            x: i32,
+            y: i32,
+            cx: i32,
+            cy: i32,
+            flags: u32,
+        ) -> i32;
+    }
+    const SWP_NOSIZE: u32 = 0x0001;
+    const SWP_NOZORDER: u32 = 0x0004;
+    const SWP_NOACTIVATE: u32 = 0x0010;
+    if let Ok(hwnd) = w.hwnd() {
+        unsafe {
+            SetWindowPos(
+                hwnd.0,
+                std::ptr::null_mut(),
+                x,
+                y,
+                0,
+                0,
+                SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+            );
+        }
+    } else {
+        let _ = w.set_position(PhysicalPosition::new(x, y));
+    }
+}
+
+#[cfg(not(windows))]
+fn place_main_at(w: &WebviewWindow, x: i32, y: i32) {
+    let _ = w.set_position(PhysicalPosition::new(x, y));
+}
+
+/// Applies a restore that ended maximized, once the main window is shown:
+/// deferring the maximize until after `show` is what makes Windows record
+/// the saved normal rect as the one to return to on un-maximize. Called
+/// from `show_main_window`; a no-op otherwise (and consuming, so the
+/// window is not re-maximized every time it is shown again).
+pub fn maximize_main_if_pending(app: &AppHandle) {
+    if !MAIN_MAXIMIZE_PENDING.swap(false, Ordering::SeqCst) {
+        return;
+    }
+    if let Some(w) = app.get_webview_window("main") {
+        if w.is_visible().unwrap_or(false) {
+            let _ = w.maximize();
+        } else {
+            // Not actually on screen yet, so maximizing now would be the
+            // hidden-window case again: leave it for the real show.
+            MAIN_MAXIMIZE_PENDING.store(true, Ordering::SeqCst);
+        }
     }
 }
 
@@ -424,18 +576,37 @@ pub fn restore_main(app: &AppHandle) {
 /// always writes at once; an unforced one (a move or resize event) is
 /// skipped when nothing changed, and coalesced to about one write per
 /// 400 ms while dragging, so the final position is caught by the forced
-/// save on close rather than by writing on every event.
+/// save on close rather than by writing on every event. A change of the
+/// maximized flag is never coalesced away, though: it is a single event,
+/// not a drag, and writing the normal rect under it (or dropping the
+/// un-maximized rect) is exactly the loss this guards against. Every
+/// normal rect seen updates `MAIN_NORMAL` first, throttled or not, so
+/// maximizing right after a quick move keeps the moved rect.
 pub fn remember_main(app: &AppHandle, force: bool) {
     if !MAIN_RESTORED.load(Ordering::SeqCst) {
+        return;
+    }
+    // The deferred post-restore maximize has not happened yet: saving the
+    // still-normal rect as un-maximized would undo the restore.
+    if MAIN_MAXIMIZE_PENDING.load(Ordering::SeqCst) {
         return;
     }
     let Some(state) = current_main_state(app) else {
         return;
     };
+    // Remember every normal rect, even when the write below is skipped.
+    if !state.maximized {
+        if let Ok(mut normal) = MAIN_NORMAL.lock() {
+            *normal = Some(state);
+        }
+    }
     if !force {
         if let Ok(saved) = MAIN_SAVED.lock() {
             if let Some((last, at)) = *saved {
-                if last == state || at.elapsed() < Duration::from_millis(400) {
+                if last == state
+                    || (at.elapsed() < Duration::from_millis(400)
+                        && last.maximized == state.maximized)
+                {
                     return;
                 }
             }
@@ -675,5 +846,25 @@ mod tests {
             MainWindowState { x: 0, y: 0, width: 860, height: 560, maximized: false }
         );
         assert_eq!(serde_json::from_str::<MainWindowState>("{}").unwrap(), MainWindowState::default());
+    }
+
+    #[test]
+    fn maximizing_keeps_the_last_normal_rect() {
+        // The window at 137,91 sized 1003x701 is maximized: Windows reports
+        // the maximized rect (-8,-8, 1920x1021), but only the flag may be
+        // saved under it, so un-maximizing still finds 137,91.
+        let normal = MainWindowState { x: 137, y: 91, width: 1003, height: 701, maximized: false };
+        assert_eq!(
+            state_to_save((-8, -8, 1920, 1021), true, normal),
+            MainWindowState { x: 137, y: 91, width: 1003, height: 701, maximized: true }
+        );
+    }
+
+    #[test]
+    fn a_normal_rect_is_saved_as_reported() {
+        let normal = MainWindowState { x: 137, y: 91, width: 1003, height: 701, maximized: false };
+        assert_eq!(state_to_save((200, 150, 900, 600), false, normal), MainWindowState { x: 200, y: 150, width: 900, height: 600, maximized: false });
+        // Un-maximizing: the reported rect is the restored normal one.
+        assert_eq!(state_to_save((137, 91, 1003, 701), false, normal), normal);
     }
 }

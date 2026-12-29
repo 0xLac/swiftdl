@@ -36,6 +36,10 @@ pub fn show_main_window(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
         let _ = w.show();
+        // A restored maximized window is maximized only now that it is
+        // shown: maximizing it while hidden left Windows no normal rect
+        // to return to on un-maximize (see windows::restore_main).
+        windows::maximize_main_if_pending(app);
         let _ = w.set_focus();
     }
 }
