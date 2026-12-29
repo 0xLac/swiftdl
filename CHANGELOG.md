@@ -18,6 +18,7 @@ uses [Semantic Versioning](https://semver.org/).
 ### Fixed
 - On Linux, left-clicking the tray icon now opens the main window and right-clicking shows the menu, instead of every click opening the menu (#47).
 - The blue outline no longer comes and goes on the buttons of the download cards; it shows only when the keyboard is used to move between them.
+- Un-maximising the main window after a restart now returns it to where it was moved before maximising, instead of the middle of the screen (#105).
 - A download card no longer fades when the download starts or its name changes, and it keeps its place when Details opens or closes: the window grows downwards instead of around its middle.
 - The buttons on the rows no longer pop in again each time the view changes.
 - A download card that changes size while minimized (e.g. finishes and shrinks to its smaller complete size) now resizes correctly when restored, instead of keeping the old, taller window with clicks falling on its invisible area (#101).
