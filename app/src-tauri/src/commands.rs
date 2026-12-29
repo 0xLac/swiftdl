@@ -5,7 +5,7 @@ use crate::settings::Settings;
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::Arc;
-use tauri::State;
+use tauri::{Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
 type Mgr<'a> = State<'a, Arc<DownloadManager>>;
@@ -206,6 +206,14 @@ pub fn snooze_update_version(m: Mgr, version: String) {
 #[tauri::command]
 pub fn set_zoom(m: Mgr, percent: u32) {
     crate::main_zoom(m.app_handle(), percent);
+}
+
+/// The main window's outline follows the theme the page shows.
+#[tauri::command]
+pub fn set_window_border(app: tauri::AppHandle, light: bool) {
+    if let Some(w) = app.get_webview_window("main") {
+        crate::windows::set_border(&w, light);
+    }
 }
 
 /// The phone pairing link and QR code, as things stand.

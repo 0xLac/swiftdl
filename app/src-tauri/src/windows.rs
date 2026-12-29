@@ -8,30 +8,54 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, Monitor, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
+/// The outline around the main window in the light theme, on Windows: a faint
+/// grey, so the window can be told apart from a white background.
+#[cfg_attr(not(windows), allow(dead_code))]
+const LIGHT_BORDER: (u8, u8, u8) = (207, 207, 212);
+
 /// Frameless windows on Windows 11 get a 1px light border from the system,
 /// which looks like a white frame in dark mode. Ask for no border and
-/// rounded corners; the shadow stays.
+/// rounded corners; the shadow stays. The page asks for the light theme's
+/// border once it knows which theme it shows (see `set_border`).
 pub fn polish(window: &WebviewWindow) {
     #[cfg(windows)]
     {
-        use std::ffi::c_void;
-        #[link(name = "dwmapi")]
-        unsafe extern "system" {
-            fn DwmSetWindowAttribute(hwnd: *mut c_void, attr: u32, value: *const c_void, size: u32) -> i32;
-        }
         const DWMWA_WINDOW_CORNER_PREFERENCE: u32 = 33;
-        const DWMWA_BORDER_COLOR: u32 = 34;
         const DWMWCP_ROUND: u32 = 2;
+        set_dwm(window, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND);
+    }
+    set_border(window, false);
+}
+
+/// Gives the window a faint outline in the light theme, where a white window
+/// on a white background has no visible edge (#110), and none in the dark one.
+/// Only Windows 11 can do this; Linux draws its outline in the page.
+pub fn set_border(window: &WebviewWindow, light: bool) {
+    #[cfg(windows)]
+    {
+        const DWMWA_BORDER_COLOR: u32 = 34;
         const DWMWA_COLOR_NONE: u32 = 0xFFFF_FFFE;
-        if let Ok(hwnd) = window.hwnd() {
-            unsafe {
-                DwmSetWindowAttribute(hwnd.0, DWMWA_WINDOW_CORNER_PREFERENCE, (&DWMWCP_ROUND as *const u32).cast(), 4);
-                DwmSetWindowAttribute(hwnd.0, DWMWA_BORDER_COLOR, (&DWMWA_COLOR_NONE as *const u32).cast(), 4);
-            }
-        }
+        // Windows wants the color as 0x00BBGGRR.
+        let (r, g, b) = LIGHT_BORDER;
+        let color = u32::from_le_bytes([r, g, b, 0]);
+        set_dwm(window, DWMWA_BORDER_COLOR, if light { color } else { DWMWA_COLOR_NONE });
     }
     #[cfg(not(windows))]
-    let _ = window;
+    let _ = (window, light);
+}
+
+#[cfg(windows)]
+fn set_dwm(window: &WebviewWindow, attr: u32, value: u32) {
+    use std::ffi::c_void;
+    #[link(name = "dwmapi")]
+    unsafe extern "system" {
+        fn DwmSetWindowAttribute(hwnd: *mut c_void, attr: u32, value: *const c_void, size: u32) -> i32;
+    }
+    if let Ok(hwnd) = window.hwnd() {
+        unsafe {
+            DwmSetWindowAttribute(hwnd.0, attr, (&value as *const u32).cast(), 4);
+        }
+    }
 }
 
 /// The update reminder card's window label: one, singleton, unlike the

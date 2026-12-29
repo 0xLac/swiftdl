@@ -6,6 +6,9 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- On Windows 11, the main window has a faint outline in the light theme, so its edges can be seen on a white background (#110).
+
 ## [0.9.1] - 2026-12-29
 
 ### Added

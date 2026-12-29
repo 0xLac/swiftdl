@@ -1350,6 +1350,11 @@ function nextPending() {
 // The whole page is zoomed by the app: CSS zoom made the layout taller than the
 // window, cutting off its bottom when maximized (#29).
 const applyScale = (pct?: number) => { invoke("set_zoom", { percent: pct && pct >= 80 && pct <= 160 ? pct : 100 }).catch(() => {}); };
+// Windows draws the window's outline, so it has to know which theme is showing:
+// a faint line in the light one, none in the dark one (#110).
+const applyBorder = () => { invoke("set_window_border", { light: document.documentElement.dataset.theme === "light" }).catch(() => {}); };
+new MutationObserver(applyBorder).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+applyBorder();
 let setScale = 100, setDebridProvider = "realdebrid", setVideoDef = "ask", setSponsor = "off";
 function renderSponsor() { $("set-sponsor").querySelectorAll<HTMLElement>("[data-v]").forEach((b) => b.classList.toggle("on", b.dataset.v === setSponsor)); }
 $("set-sponsor").addEventListener("click", (e) => { const b = target(e).closest<HTMLElement>("[data-v]"); if (b) { setSponsor = b.dataset.v!; renderSponsor(); } });
