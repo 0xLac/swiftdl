@@ -1351,7 +1351,7 @@ function nextPending() {
 // window, cutting off its bottom when maximized (#29).
 const applyScale = (pct?: number) => { invoke("set_zoom", { percent: pct && pct >= 80 && pct <= 160 ? pct : 100 }).catch(() => {}); };
 // Windows draws the window's outline, so it has to know which theme is showing:
-// a faint line in the light one, none in the dark one (#110).
+// a faint line in the light one, one that isn't seen in the dark one (#110).
 const applyBorder = () => { invoke("set_window_border", { light: document.documentElement.dataset.theme === "light" }).catch(() => {}); };
 new MutationObserver(applyBorder).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 applyBorder();

@@ -8,6 +8,7 @@ uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - On Windows 11, the main window has a faint outline in the light theme, so its edges can be seen on a white background (#110).
+- The main window's corners are as round as other apps' on Windows 11. They were cut slightly flat, and a thin dark line showed along the top in the light theme.
 
 ## [0.9.1] - 2026-12-29
 
