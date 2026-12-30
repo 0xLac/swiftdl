@@ -135,6 +135,12 @@ pub fn resume(m: Mgr, ids: Vec<u64>) {
     m.resume(&ids);
 }
 
+/// Opens a download's own window again, or brings it forward (#114).
+#[tauri::command]
+pub fn show_download_window(m: Mgr, id: u64) {
+    m.show_progress_window(id);
+}
+
 #[tauri::command]
 pub fn restart(m: Mgr, ids: Vec<u64>) {
     m.restart(&ids);

@@ -390,6 +390,7 @@
   "Show a window for each download": "ダウンロードごとにウィンドウを表示",
   "Show code": "コードを表示",
   "Show in folder": "フォルダーで表示",
+  "Show window": "ウィンドウを表示",
   "Show New download before a download from the browser starts": "ブラウザーのダウンロードを始める前に「新しいダウンロード」を表示します",
   "Shut down": "シャットダウン",
   "Simultaneous downloads": "同時ダウンロード数",

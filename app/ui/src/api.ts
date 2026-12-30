@@ -165,6 +165,7 @@ export interface Commands {
   add_download: [{ req: AddRequest }, number];
   pause: [Ids, void];
   resume: [Ids, void];
+  show_download_window: [{ id: number }, void];
   restart: [Ids, void];
   remove: [Ids & { deleteFiles: boolean }, void];
   open_file: [{ id: number }, void];

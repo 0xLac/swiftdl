@@ -883,6 +883,24 @@ impl DownloadManager {
         }
     }
 
+    /// Opens a download's window because the user asked, whatever the settings
+    /// say about opening it by itself. One that is still open comes forward,
+    /// also when it began as the "New download" question.
+    pub fn show_progress_window(&self, id: u64) {
+        use tauri::Manager as _;
+        let (label, title) = {
+            let mut g = self.inner.lock().unwrap();
+            let Some(title) = g.items.iter().find(|i| i.id == id).map(|i| i.filename.clone()) else { return };
+            let open = g.windows.get(&id).filter(|label| self.app.get_webview_window(label).is_some()).cloned();
+            let label = open.unwrap_or_else(|| format!("dl-{id}"));
+            g.windows.insert(id, label.clone());
+            (label, title)
+        };
+        if let Err(e) = crate::windows::open(&self.app, &label, &format!("id={id}"), &title) {
+            crate::log::line(&format!("could not open the download window: {e:#}"));
+        }
+    }
+
     /// Starts queued downloads until `max_concurrent` are running.
     fn schedule(self: &Arc<Self>) {
         let to_start: Vec<(u64, Request, Kind, Arc<Progress>, crate::media::Note, CancellationToken)> = {

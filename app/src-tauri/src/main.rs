@@ -199,6 +199,7 @@ fn main() {
             commands::add_download,
             commands::pause,
             commands::resume,
+            commands::show_download_window,
             commands::restart,
             commands::remove,
             commands::check_files_exists,
