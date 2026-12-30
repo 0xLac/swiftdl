@@ -158,6 +158,7 @@ declare global { interface Window { __video?: unknown } }
       items.push(it); schedule(); return it.id;
     },
     pause: ({ ids }) => items.filter((i) => ids.includes(i.id) && ["downloading", "queued"].includes(i.status)).forEach((i) => { i.status = "paused"; i.speed = 0; }),
+    show_download_window: () => {},
     resume: ({ ids }) => { items.filter((i) => ids.includes(i.id) && ["paused", "error"].includes(i.status)).forEach((i) => { i.status = "queued"; i.error = null; }); schedule(); },
     restart: ({ ids }) => { items.filter((i) => ids.includes(i.id) && ["paused", "error"].includes(i.status) && !i.format && !i.torrentFiles).forEach((i) => { i.status = "queued"; i.error = null; i.downloaded = 0; i.remaining = []; i.segments = []; }); schedule(); },
     remove: ({ ids }) => { for (const id of ids) { const k = items.findIndex((i) => i.id === id); if (k >= 0) items.splice(k, 1); sims.delete(id); } },

@@ -390,6 +390,7 @@
   "Show a window for each download": "为每个下载显示窗口",
   "Show code": "显示二维码",
   "Show in folder": "在文件夹中显示",
+  "Show window": "显示窗口",
   "Show New download before a download from the browser starts": "浏览器发起的下载在开始前先显示“新建下载”窗口",
   "Shut down": "关机",
   "Simultaneous downloads": "同时下载数",

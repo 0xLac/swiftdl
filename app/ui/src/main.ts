@@ -378,6 +378,7 @@ function updateDetails(el: Row, box: HTMLElement, it: Item) {
         <button type="button" class="btn sm" data-ins="${main[0]}">${main[1]}</button>
         ${it.status === "error" ? `<button type="button" class="btn sm" data-ins="browser" title="${t("Open the link in your browser, which downloads it with your own session")}">${t("Download in browser")}</button>` : ""}
         <button type="button" class="btn sm" data-ins="folder">${t("Show in folder")}</button>
+        ${isActive(it) || it.status === "paused" ? `<button type="button" class="btn sm" data-ins="window">${t("Show window")}</button>` : ""}
         <button type="button" class="btn sm" data-ins="more">${t("More")}</button>
         <span class="grow"></span><button type="button" class="btn sm quiet" data-ins="remove">${t("Remove")}</button>
       </div>`;
@@ -759,6 +760,7 @@ function act(name: string, it: Item | null | undefined, anchor?: HTMLElement) {
     case "folder": return void call("open_folder", { id: it.id }).catch(() => { void refreshMissing(); });
     case "pause": return pause([it.id]);
     case "resume": return resume([it.id]);
+    case "window": return void call("show_download_window", { id: it.id });
     case "browser": return void call("open_in_browser", { url: it.url });
     case "copy": return void copy(it.url, t("Link copied"));
     case "copy-path": return void copy(it.path, t("Path copied"));
@@ -819,6 +821,7 @@ function itemMenu(it: Item, x: number, y: number, above = false) {
   showMenu(x, y, [
     { icon: "open", label: t("Open"), keys: ["Enter"], enabled: it.status === "completed", run: () => act("open", it) },
     { icon: "folder", label: t("Show in folder"), keys: ["O"], run: () => act("folder", it) },
+    ...(it.status !== "completed" ? [{ icon: "app", label: t("Show window"), run: () => act("window", it) } as MenuEntry] : []),
     ...(canRename(it) ? [{ icon: "pencil", label: t("Rename…"), keys: ["F2"], run: () => askRename(it) } as MenuEntry] : []),
     "-",
     isActive(it) ? { icon: "pause", label: t("Pause"), keys: ["Space"], run: () => pause([it.id]) }
