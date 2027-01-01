@@ -226,7 +226,7 @@ impl Api {
             .and_then(|raw| serde_json::from_slice::<crate::settings::Settings>(&raw).ok())
             .unwrap_or_default();
         if !s.api_enabled || s.api_secret.is_empty() {
-            return Err("SwiftDL's connection for AI assistants is off. In SwiftDL, open Settings → Browser → AI assistants and choose Set up.".into());
+            return Err("SwiftDL's connection for AI assistants is off. In SwiftDL, open Settings → Connections → Connect an AI assistant and choose Set up.".into());
         }
         Ok(Api { port: s.api_port, secret: s.api_secret })
     }

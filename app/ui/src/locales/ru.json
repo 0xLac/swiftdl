@@ -79,7 +79,6 @@
   },
   "Address": "Адрес",
   "After a torrent finishes": "Когда торрент загружен",
-  "AI assistants": "ИИ-помощники",
   "All": "Все",
   "All files": "Все файлы",
   "Allow other devices on my network": "Разрешить другим устройствам в моей сети",
@@ -589,6 +588,6 @@
   "You have version {version}.": "У вас версия {version}.",
   "You'll see the file's name and size before anything downloads.": "Имя и размер файла видны ещё до начала загрузки.",
   "Your own folders and file types": "Ваши собственные папки и типы файлов",
-  "Your phone": "Телефон",
-  "Your phone opens a page from SwiftDL over your Wi-Fi: paste a link there and it downloads on this PC, and you can follow and pause downloads.": "Телефон откроет страницу SwiftDL через ваш Wi-Fi: вставьте там ссылку, и файл загрузится на этот ПК. Там же видны загрузки и их можно ставить на паузу."
+  "Your phone opens a page from SwiftDL over your Wi-Fi: paste a link there and it downloads on this PC, and you can follow and pause downloads.": "Телефон откроет страницу SwiftDL через ваш Wi-Fi: вставьте там ссылку, и файл загрузится на этот ПК. Там же видны загрузки и их можно ставить на паузу.",
+  "Unsaved changes": "Несохранённые изменения"
 }

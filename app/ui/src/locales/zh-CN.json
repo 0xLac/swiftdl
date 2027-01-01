@@ -44,7 +44,6 @@
   "Adding {n} downloads": "正在添加 {n} 个下载",
   "Address": "地址",
   "After a torrent finishes": "种子下载完成后",
-  "AI assistants": "AI 助手",
   "All": "全部",
   "All files": "全部文件",
   "Allow other devices on my network": "允许局域网中的其他设备访问",
@@ -519,7 +518,7 @@
   "You have version {version}.": "当前版本为 {version}。",
   "You'll see the file's name and size before anything downloads.": "开始下载前会先显示文件名和大小。",
   "Your own folders and file types": "你自定义的文件夹和文件类型",
-  "Your phone": "手机",
   "Your phone opens a page from SwiftDL over your Wi-Fi: paste a link there and it downloads on this PC, and you can follow and pause downloads.": "手机通过 Wi-Fi 打开 SwiftDL 的页面：在那里粘贴链接，就会在此电脑上下载，还可以查看和暂停下载。",
+  "Unsaved changes": "未保存的更改",
   "Remove missing files": "移除丢失的文件"
 }
