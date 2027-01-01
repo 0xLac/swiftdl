@@ -65,7 +65,6 @@
   },
   "Address": "Adres",
   "After a torrent finishes": "Torrent tamamlandığında",
-  "AI assistants": "Yapay zekâ asistanları",
   "All": "Tümü",
   "All files": "Tüm dosyalar",
   "Allow other devices on my network": "Ağımdaki diğer cihazlara izin ver",
@@ -561,6 +560,6 @@
   "You have version {version}.": "Kullandığınız sürüm: {version}.",
   "You'll see the file's name and size before anything downloads.": "Hiçbir şey indirilmeden önce dosyanın adını ve boyutunu görürsünüz.",
   "Your own folders and file types": "Kendi klasörleriniz ve dosya türleriniz",
-  "Your phone": "Telefonunuz",
-  "Your phone opens a page from SwiftDL over your Wi-Fi: paste a link there and it downloads on this PC, and you can follow and pause downloads.": "Telefonunuz Wi-Fi üzerinden SwiftDL'nin bir sayfasını açar: oraya yapıştırdığınız bağlantı bu bilgisayara iner, indirmeleri izleyip duraklatabilirsiniz."
+  "Your phone opens a page from SwiftDL over your Wi-Fi: paste a link there and it downloads on this PC, and you can follow and pause downloads.": "Telefonunuz Wi-Fi üzerinden SwiftDL'nin bir sayfasını açar: oraya yapıştırdığınız bağlantı bu bilgisayara iner, indirmeleri izleyip duraklatabilirsiniz.",
+  "Unsaved changes": "Kaydedilmemiş değişiklikler"
 }

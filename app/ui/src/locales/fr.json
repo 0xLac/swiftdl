@@ -65,7 +65,6 @@
   },
   "Address": "Adresse",
   "After a torrent finishes": "Quand un torrent est terminé",
-  "AI assistants": "Assistants IA",
   "All": "Tous",
   "All files": "Tous les fichiers",
   "Allow other devices on my network": "Autoriser les autres appareils de mon réseau",
@@ -561,6 +560,6 @@
   "You have version {version}.": "Vous avez la version {version}.",
   "You'll see the file's name and size before anything downloads.": "Vous verrez le nom et la taille du fichier avant tout téléchargement.",
   "Your own folders and file types": "Vos propres dossiers et types de fichiers",
-  "Your phone": "Votre téléphone",
-  "Your phone opens a page from SwiftDL over your Wi-Fi: paste a link there and it downloads on this PC, and you can follow and pause downloads.": "Votre téléphone ouvre une page de SwiftDL via votre Wi-Fi : collez-y un lien et il se télécharge sur ce PC ; vous pouvez aussi suivre et mettre en pause les téléchargements."
+  "Your phone opens a page from SwiftDL over your Wi-Fi: paste a link there and it downloads on this PC, and you can follow and pause downloads.": "Votre téléphone ouvre une page de SwiftDL via votre Wi-Fi : collez-y un lien et il se télécharge sur ce PC ; vous pouvez aussi suivre et mettre en pause les téléchargements.",
+  "Unsaved changes": "Modifications non enregistrées"
 }

@@ -50,7 +50,6 @@
   },
   "Address": "Address",
   "After a torrent finishes": "After a torrent finishes",
-  "AI assistants": "AI assistants",
   "All": "All",
   "All downloads are finished. Save your work, or cancel to keep your computer on.": "All downloads are finished. Save your work, or cancel to keep your computer on.",
   "All files": "All files",
@@ -532,6 +531,7 @@
   "Unpack archives": "Unpack archives",
   "Unpacked": "Unpacked",
   "Unpacking {tool}": "Unpacking {tool}",
+  "Unsaved changes": "Unsaved changes",
   "Unselect": "Unselect",
   "Until ratio 1": "Until ratio 1",
   "Until ratio 2": "Until ratio 2",
@@ -572,6 +572,5 @@
   "Your computer shuts down in 60 seconds. You can cancel this in SwiftDL.": "Your computer shuts down in 60 seconds. You can cancel this in SwiftDL.",
   "Your computer shuts down when all downloads finish": "Your computer shuts down when all downloads finish",
   "Your own folders and file types": "Your own folders and file types",
-  "Your phone": "Your phone",
   "Your phone opens a page from SwiftDL over your Wi-Fi: paste a link there and it downloads on this PC, and you can follow and pause downloads.": "Your phone opens a page from SwiftDL over your Wi-Fi: paste a link there and it downloads on this PC, and you can follow and pause downloads."
 }

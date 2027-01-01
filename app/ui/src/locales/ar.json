@@ -94,7 +94,6 @@
   },
   "Address": "العنوان",
   "After a torrent finishes": "بعد اكتمال التورنت",
-  "AI assistants": "مساعدو الذكاء الاصطناعي",
   "All": "الكل",
   "All files": "كل الملفات",
   "Allow other devices on my network": "السماح للأجهزة الأخرى في شبكتي",
@@ -618,6 +617,6 @@
   "You have version {version}.": "لديك الإصدار {version}.",
   "You'll see the file's name and size before anything downloads.": "سترى اسم الملف وحجمه قبل تنزيل أي شيء.",
   "Your own folders and file types": "مجلداتك وأنواع ملفاتك الخاصة",
-  "Your phone": "هاتفك",
-  "Your phone opens a page from SwiftDL over your Wi-Fi: paste a link there and it downloads on this PC, and you can follow and pause downloads.": "يفتح هاتفك صفحة من SwiftDL عبر Wi-Fi: الصق رابطًا فيها فيُنزَّل على هذا الحاسوب، ويمكنك أيضًا متابعة التنزيلات وإيقافها مؤقتًا."
+  "Your phone opens a page from SwiftDL over your Wi-Fi: paste a link there and it downloads on this PC, and you can follow and pause downloads.": "يفتح هاتفك صفحة من SwiftDL عبر Wi-Fi: الصق رابطًا فيها فيُنزَّل على هذا الحاسوب، ويمكنك أيضًا متابعة التنزيلات وإيقافها مؤقتًا.",
+  "Unsaved changes": "تغييرات غير محفوظة"
 }

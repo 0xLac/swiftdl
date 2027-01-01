@@ -45,7 +45,6 @@
   "Adding {n} downloads": "Menambahkan {n} unduhan",
   "Address": "Alamat",
   "After a torrent finishes": "Setelah torrent selesai",
-  "AI assistants": "Asisten AI",
   "All": "Semua",
   "All files": "Semua file",
   "Allow other devices on my network": "Izinkan perangkat lain di jaringan saya",
@@ -530,6 +529,6 @@
   "You have version {version}.": "Anda memakai versi {version}.",
   "You'll see the file's name and size before anything downloads.": "Anda akan melihat nama dan ukuran file sebelum apa pun diunduh.",
   "Your own folders and file types": "Folder dan jenis file Anda sendiri",
-  "Your phone": "Ponsel Anda",
-  "Your phone opens a page from SwiftDL over your Wi-Fi: paste a link there and it downloads on this PC, and you can follow and pause downloads.": "Ponsel Anda membuka halaman dari SwiftDL lewat Wi-Fi: tempel tautan di sana dan file diunduh di PC ini, dan Anda bisa memantau serta menjeda unduhan."
+  "Your phone opens a page from SwiftDL over your Wi-Fi: paste a link there and it downloads on this PC, and you can follow and pause downloads.": "Ponsel Anda membuka halaman dari SwiftDL lewat Wi-Fi: tempel tautan di sana dan file diunduh di PC ini, dan Anda bisa memantau serta menjeda unduhan.",
+  "Unsaved changes": "Perubahan belum disimpan"
 }

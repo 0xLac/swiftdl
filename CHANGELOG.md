@@ -9,11 +9,15 @@ uses [Semantic Versioning](https://semver.org/).
 ### Added
 - **Show window** opens a download's own window again after you close it: in the opened download, or in its right-click menu (#114).
 
+### Changed
+- **Settings** is a page in the main window instead of a pop-up, in the same style as the download list. Its tabs are sorted by what they set, and Save and Cancel only show once something has changed.
+
 ### Fixed
 - On Windows 11, the main window has a faint outline in the light theme, so its edges can be seen on a white background (#110).
 - The main window's corners are as round as other apps' on Windows 11. They were cut slightly flat, and a thin dark line showed along the top in the light theme.
 - Age-restricted and private YouTube videos can use your browser's sign-in on PCs without Node.js. The first time one needs it, SwiftDL downloads Deno (about 40 MB), which yt-dlp needs for signed-in videos (#7).
 - The close button on the small download and update windows turns red when you point at it, like the main window's.
+- In Settings, the folder buttons of the categories no longer cover their file types.
 
 ## [0.9.1] - 2026-12-29
 
