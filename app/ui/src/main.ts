@@ -203,11 +203,12 @@ function buildTabs() {
   nav.append(document.createElement("hr"));
   for (const name of Object.keys(CATS)) add(name, t(name), true);
   glide(nav);
+  glide($("set-nav"));
   // In a very narrow window the last tabs are off the edge: the wheel reaches them.
-  nav.addEventListener("wheel", (e) => { if (!e.deltaX) nav.scrollLeft += e.deltaY; }, { passive: true });
+  for (const n of [nav, $("set-nav")]) n.addEventListener("wheel", (e) => { if (!e.deltaX) n.scrollLeft += e.deltaY; }, { passive: true });
 }
 const ORDER = () => [...tabs.keys()];
-let tab = "all", tabsKey = "";
+let tab = "all", tabsKey = "", inSettings = false;
 function renderNav() {
   const count: Record<string, number> = {};
   for (const [k, v] of Object.entries(VIEWS)) count[k] = state.items.filter(v.test).length;
@@ -235,6 +236,7 @@ function fitTabs() {
  *  new one comes in from the side you went to. */
 let turn = 0;
 async function turnTo(v: string) {
+  if (!closeSettings()) return;
   if (v === tab) return;
   const my = ++turn, way = ORDER().indexOf(v) > ORDER().indexOf(tab) !== rtl() ? 1 : -1, page = [$("rows"), $("empty")];
   tab = v;
@@ -249,6 +251,7 @@ async function turnTo(v: string) {
 }
 /** Shows a tab at once, with nothing moving. */
 function show(v: string) {
+  if (!closeSettings(true)) return;
   turn++;
   [$("rows"), $("empty")].forEach((p) => p.getAnimations().forEach((a) => a.cancel()));
   state.view = tab = v; state.open = state.selected = null; state.picked.clear();
@@ -455,7 +458,7 @@ async function loadIntegration() {
   }
   loadedOnce = true;
   renderOnboard();
-  if ($("dlg-settings").open) renderBrowserPanel();
+  if (inSettings) renderBrowserPanel();
 }
 const installedBrowsers = (): BrowserStatus[] => (state.integration?.browsers || []).filter((b) => b.installed);
 function renderOnboard() {
@@ -779,6 +782,7 @@ function select(id: number | null, focus = false) {
 }
 /** Brings a download into view, whatever is being shown now. */
 function reveal(id: number) {
+  if (!closeSettings(true)) return;
   const it = byId(id);
   if (!it) return;
   if (state.search) { state.search = $("q").value = ""; }
@@ -905,10 +909,12 @@ $("q").addEventListener("keydown", (e) => {
   if (e.key === "Escape") { e.preventDefault(); if ($("q").value) { $("q").value = state.search = ""; render(); } else $("q").blur(); }
   else if (e.key === "ArrowDown" || e.key === "Enter") { e.preventDefault(); state.selected = null; move(1); }
 });
+// Searching is for the list, so it comes back.
+$("q").addEventListener("focus", () => { if (!closeSettings()) $("q").blur(); });
 $("btn-add").onclick = () => openComposer();
 $("empty-add").onclick = () => openComposer(undefined, $("empty-add"));
 $("btn-palette").onclick = () => openPalette();
-$("btn-settings").onclick = () => openSettings();
+$("btn-settings").onclick = () => (inSettings ? closeSettings() : openSettings());
 $("empty-ext").onclick = () => openExtensionGuide();
 $("w-min").onclick = () => appWindow?.minimize();
 $("w-max").onclick = () => appWindow?.toggleMaximize();
@@ -921,7 +927,7 @@ if (appWindow && document.documentElement.dataset.corners) {
 $("w-close").onclick = () => appWindow?.close();
 if (!appWindow) $("win-ctrls").hidden = true;
 // Escape puts a window back where it came from, like its close button.
-for (const [id, close] of [["dlg-add", () => leave($("dlg-add"))], ["dlg-settings", () => closeSettings()], ["dlg-grab", () => leave($("dlg-grab"))], ["dlg-playlist", () => leave($("dlg-playlist"))]] as [string, () => void][])
+for (const [id, close] of [["dlg-add", () => leave($("dlg-add"))], ["dlg-grab", () => leave($("dlg-grab"))], ["dlg-playlist", () => leave($("dlg-playlist"))]] as [string, () => void][])
   $(id).addEventListener("cancel", (e) => { if (e.target === $(id)) { e.preventDefault(); close(); } });
 
 async function setLimit(k: number) {
@@ -933,6 +939,13 @@ document.addEventListener("keydown", (e) => {
   const mod = e.ctrlKey || e.metaKey, k = e.key;
   if (mod && k.toLowerCase() === "k") { e.preventDefault(); if (!document.querySelector("dialog[open]")) openPalette(); return; }
   if (document.querySelector("dialog[open]") || target(e).closest?.("input, textarea, select")) return;
+  // In Settings the list is away, so its keys do nothing.
+  if (inSettings) {
+    if (k === "Escape" || (mod && k === ",")) { e.preventDefault(); if (document.querySelector(".dd-menu")) document.body.click(); else closeSettings(); }
+    else if (mod && k.toLowerCase() === "n") { e.preventDefault(); openComposer(); }
+    else if (k === "/" || (mod && k.toLowerCase() === "f")) { e.preventDefault(); $("q").select(); }
+    return;
+  }
   // Space and Enter press the button that has the focus.
   if ((k === " " || k === "Enter") && target(e).closest?.("button") && !target(e).matches(".hit")) return;
   const it = byId(state.selected);
@@ -1103,7 +1116,7 @@ function openComposer(incoming?: ComposerInput, from: HTMLElement = $("btn-add")
 // Opt-in: switching back to SwiftDL after copying a download link offers to download it.
 let lastClip = "";
 window.addEventListener("focus", async () => {
-  if (!state.settings?.watchClipboard || $("dlg-add").open || $("dlg-settings").open) return;
+  if (!state.settings?.watchClipboard || $("dlg-add").open || inSettings) return;
   const u = await readClip();
   if (!u || u === lastClip) return;
   const file = /\.(zip|rar|7z|iso|exe|msi|dmg|pkg|deb|rpm|apk|mp4|mkv|mp3|flac|pdf|torrent)(\?|#|$)/i.test(u) || /^magnet:/i.test(u);
@@ -1421,8 +1434,80 @@ $("set-theme").addEventListener("click", (e) => {
   window.setTheme(setThemeChoice);
 });
 const restoreTheme = () => { window.setTheme(settings().theme); applyScale(settings().uiScale); };
-$("dlg-settings").addEventListener("close", () => { restoreTheme(); applyScale(state.settings?.uiScale); });
+// Settings is a page in the window, in the list's place. Nothing applies until
+// Save, and its bar is only there while something is changed.
+let saved = "";
+const formState = () => JSON.stringify([
+  [...$("settings").querySelectorAll<HTMLInputElement>("input, textarea, select")].filter((x) => x.id !== "set-limit-custom" && !x.closest("#set-cats")).map((x) => (x.type === "checkbox" ? x.checked : x.value)),
+  setDir, setCats, setLimitKib, setThemeChoice, setScale, setSeed, setWhenDone, setStartAt, setVideoDef, setSponsor, setDebridProvider, setUpdateInterval,
+]);
+const unsavedSettings = () => inSettings && formState() !== saved;
+function renderSaveBar() {
+  const on = unsavedSettings();
+  $("set-save").classList.toggle("on", on);
+  $("set-save").inert = !on;
+  document.body.classList.toggle("unsaved", on);
+  if (!on) settingsError("");
+}
+function settingsError(text: string) { $("set-err").textContent = text; $("set-dirty").hidden = !!text; }
+/** Changes the form for the app, not the user: what it sets isn't an unsaved change. */
+function adopt(change: () => void) {
+  const clean = !unsavedSettings();
+  change();
+  if (clean) saved = formState();
+  renderSaveBar();
+}
+// Escape first leaves the box being typed in.
+$("settings").addEventListener("keydown", (e) => { if (e.key === "Escape" && target(e).matches("input, textarea")) { e.preventDefault(); e.stopPropagation(); target(e).blur(); } });
+for (const ev of ["input", "change", "click"]) $("settings").addEventListener(ev, () => setTimeout(renderSaveBar));
+let swapping = 0, listTop = 0;
+/** Turns the page between the list and Settings. */
+async function swapPage(on: boolean, still = false) {
+  const my = ++swapping, from = on ? $("list") : $("settings"), to = on ? $("settings") : $("list"), way = on !== rtl() ? 1 : -1;
+  inSettings = on;
+  $("btn-settings").setAttribute("aria-pressed", String(on));
+  for (const p of [from, to]) p.getAnimations().forEach((a) => a.cancel());
+  // Where the list was: it forgets while it is hidden.
+  if (on && !$("list").hidden) listTop = $("list").scrollTop;
+  $("bar").hidden = on;
+  $("set-bar").hidden = !on;
+  if (!still && !calm()) {
+    from.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateX(${-14 * way}px)` }], { duration: 100, easing: "ease-in", fill: "forwards" });
+    await wait(100);
+    if (my !== swapping) return;
+    from.getAnimations().forEach((a) => a.cancel());
+  }
+  from.hidden = true;
+  to.hidden = false;
+  if (on) $("settings").querySelector(".set-page")!.scrollTop = 0;
+  else { tabsKey = ""; render(true); $("list").scrollTop = listTop; }
+  if (!still && !calm()) to.animate([{ opacity: 0, transform: `translateX(${26 * way}px)` }, { opacity: 1, transform: "none" }], { duration: 320, easing: EASE });
+}
 function openSettings(tab = "general") {
+  if (inSettings) return showTab(tab);
+  $("q").blur();
+  state.picked.clear();
+  state.selected = state.open = null;
+  render();
+  $("set-cats-panel").hidden = true;
+  $("set-cats-edit").textContent = t("Edit…");
+  void swapPage(true);
+  fillSettings();
+  showTab(tab);
+}
+/** Back to the list. Says no, and points at Save, while something is unsaved. */
+function closeSettings(still = false): boolean {
+  if (!inSettings) return true;
+  if (unsavedSettings()) {
+    renderSaveBar();
+    if (!calm()) $("set-save").animate([0, -7, 6, -4, 2, 0].map((x) => ({ translate: `${x}px` })), { duration: 380 });
+    return false;
+  }
+  void swapPage(false, still);
+  return true;
+}
+/** Puts the saved settings in the form. */
+function fillSettings() {
   const s = settings();
   setThemeChoice = s.theme || "system";
   renderThemeChoice();
@@ -1438,7 +1523,6 @@ function openSettings(tab = "general") {
   setDir = s.downloadDir; $("set-dir").textContent = setDir;
   $("set-sort").checked = s.sortIntoCategories;
   setCats = structuredClone(s.categories?.length ? s.categories : defaultCategories());
-  $("set-cats-panel").hidden = true;
   renderCats();
   $("set-ask").checked = s.askBeforeDownload;
   $("set-notify").checked = s.notifyOnComplete;
@@ -1476,9 +1560,8 @@ function openSettings(tab = "general") {
   $("set-concurrent").value = String(s.maxConcurrent);
   setLimitKib = s.speedLimitKib;
   renderLimits();
-  $("set-err").textContent = "";
-  showTab(tab);
-  enter($("dlg-settings"), $("btn-settings"));
+  saved = formState();
+  renderSaveBar();
 }
 function renderLimits() {
   const box = $("set-limits");
@@ -1490,15 +1573,15 @@ function renderLimits() {
 $("set-limits").addEventListener("click", (e) => { const b = target(e).closest<HTMLElement>("[data-k]"); if (b) { setLimitKib = Number(b.dataset.k); renderLimits(); } });
 $("set-limit-custom").addEventListener("input", (e) => { setLimitKib = Math.max(0, Number.parseInt($("set-limit-custom").value, 10) || 0); renderLimits(); });
 function showTab(tab: string) {
-  $("set-err").textContent = "";
+  settingsError("");
   $("set-nav").querySelectorAll<HTMLElement>("[data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
   document.querySelectorAll<HTMLElement>("[data-panel]").forEach((p) => {
     const on = p.dataset.panel === tab;
-    if (on && p.hidden && $("dlg-settings").open && !calm()) p.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: EASE });
+    if (on && p.hidden && !calm()) p.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: EASE });
     p.hidden = !on;
   });
-  // Nothing to save on these tabs (Browser has a setting only once the store listing exists).
-  ($("dlg-settings").querySelector(".set-foot") as HTMLElement).hidden = tab === "about" || (tab === "browser" && !state.integration?.storeAvailable);
+  $("settings").querySelector(".set-page")!.scrollTop = 0;
+  $("set-nav").querySelector(".on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 $("set-nav").addEventListener("click", (e) => { const b = target(e).closest<HTMLElement>("[data-tab]"); if (b) showTab(b.dataset.tab!); });
 document.querySelectorAll<HTMLElement>(".stepper").forEach((st) => st.addEventListener("click", (e) => {
@@ -1554,7 +1637,7 @@ $("set-cats").addEventListener("click", async (e) => {
   if (!b) return;
   const c = setCats[Number(b.dataset.pick)];
   const d = await call("pick_folder", { start: isAbsolute(c.folder) ? c.folder : setDir || null });
-  if (d) { c.folder = d; renderCats(); }
+  if (d) { c.folder = d; renderCats(); renderSaveBar(); }
 });
 // ---------- Connect your phone ----------
 // A QR code for the web remote, on this PC's network address, with the
@@ -1580,9 +1663,7 @@ async function showPhone() {
         const p2 = await invoke("connect_phone");
         const s = (state.settings = (await invoke("get_state")).settings);
         // Keep the open Settings form in step, or saving it would undo this.
-        $("set-api").checked = s.apiEnabled;
-        $("set-api-lan").checked = s.apiLan;
-        $("set-api-secret").value = s.apiSecret;
+        adopt(() => { $("set-api").checked = s.apiEnabled; $("set-api-lan").checked = s.apiLan; $("set-api-secret").value = s.apiSecret; });
         render(p2);
       };
     }
@@ -1601,8 +1682,7 @@ async function showAi(enable = false) {
   const a = await invoke("ai_setup", { enable });
   if (enable) {
     const s = (state.settings = (await invoke("get_state")).settings);
-    $("set-api").checked = s.apiEnabled;
-    $("set-api-secret").value = s.apiSecret;
+    adopt(() => { $("set-api").checked = s.apiEnabled; $("set-api-secret").value = s.apiSecret; });
   }
   if (a.state === "off") {
     body.innerHTML = `<p>${t("An assistant like Claude can then download links for you and tell you how your downloads are going. Downloads run in SwiftDL as usual.")}</p>
@@ -1631,21 +1711,24 @@ $("set-lang").innerHTML = [["auto", t("Same as this computer")], ...LANGUAGES].m
 styledSelect($("set-lang") as unknown as HTMLSelectElement);
 
 $("set-ai").onclick = () => showAi();
-$("set-browse").onclick = async () => { const d = await call("pick_folder", { start: setDir || null }); if (d) { setDir = d; $("set-dir").textContent = d; } };
-const closeSettings = () => { restoreTheme(); void leave($("dlg-settings")); };
-$("set-cancel").onclick = $("set-x").onclick = closeSettings;
+$("set-browse").onclick = async () => { const d = await call("pick_folder", { start: setDir || null }); if (d) { setDir = d; $("set-dir").textContent = d; renderSaveBar(); } };
+$("set-cancel").onclick = () => { restoreTheme(); fillSettings(); };
+$("set-back").onclick = () => closeSettings();
 async function saveSettings(s: Settings) {
+  const clean = !unsavedSettings();
   await call("set_settings", { settings: s });
   // The backend tidies some values (categories), so keep its copy.
   try { state.settings = (await invoke("get_state")).settings; } catch { state.settings = s; }
+  if (inSettings && clean) fillSettings();
   render();
 }
-$("form-settings").addEventListener("submit", async (e) => {
+$("settings").addEventListener("submit", async (e) => {
   e.preventDefault();
-  $("set-err").textContent = "";
+  if (!unsavedSettings()) return;
+  settingsError("");
   if (!!$("set-daily-start").value !== !!$("set-daily-end").value) {
-    showTab("speed");
-    $("set-err").textContent = t("Set both daily window times, or clear both.");
+    showTab("files");
+    settingsError(t("Set both daily window times, or clear both."));
     ($("set-daily-start").value ? $("set-daily-end") : $("set-daily-start")).focus();
     return;
   }
@@ -1655,7 +1738,7 @@ $("form-settings").addEventListener("submit", async (e) => {
     const name = match ? match[1].trim() : "";
     if (!match || !name || name.length > 60 || Number(match[2]) < 1 || Number(match[2]) > 10 || Object.hasOwn(queues, name)) {
       showTab("speed");
-      $("set-err").textContent = t("Use one unique queue per line: name = limit (1–10).");
+      settingsError(t("Use one unique queue per line: name = limit (1–10)."));
       $("set-queues").focus();
       return;
     }
@@ -1706,7 +1789,7 @@ $("form-settings").addEventListener("submit", async (e) => {
     listSortBy: settings().listSortBy || "date",
     language: $("set-lang").value,
   });
-  void leave($("dlg-settings"));
+  fillSettings();
   toast(t("Settings saved"), "ok");
 });
 
@@ -2027,7 +2110,10 @@ async function boot() {
   await listen("reveal", (e) => reveal(e.payload));
   await listen("power", (e) => showPower(e.payload));
   // A one-time setting finished (when-done fired, or the queue's start time came).
-  await listen("settings", (e) => { state.settings = e.payload; renderWhenDone(); if ($("dlg-settings").open) openSettings(); });
+  await listen("settings", (e) => { state.settings = e.payload; renderWhenDone(); if (!inSettings) return;
+    if (!unsavedSettings()) return fillSettings();
+    // Keep what is being changed, except the one-time settings that just ran out.
+    setWhenDone = e.payload.whenDone; setStartAt = e.payload.startAt; renderWhenDoneChoice(); renderStartAt(); renderSaveBar(); });
   await listen("incoming", () => invoke("get_state").then((s) => { state.pending.push(...s.pending); nextPending(); }));
   addEventListener("resize", () => render());
 }

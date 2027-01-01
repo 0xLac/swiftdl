@@ -66,7 +66,6 @@
   },
   "Address": "نشانی",
   "After a torrent finishes": "پس از پایان تورنت",
-  "AI assistants": "دستیارهای هوش مصنوعی",
   "All": "همه",
   "All files": "همهٔ فایل‌ها",
   "Allow other devices on my network": "اجازه به دستگاه‌های دیگر شبکهٔ من",
@@ -562,6 +561,6 @@
   "You have version {version}.": "نسخهٔ شما {version} است.",
   "You'll see the file's name and size before anything downloads.": "پیش از هر دانلود، نام و اندازهٔ فایل را می‌بینید.",
   "Your own folders and file types": "پوشه‌ها و نوع فایل‌های دلخواه شما",
-  "Your phone": "گوشی شما",
-  "Your phone opens a page from SwiftDL over your Wi-Fi: paste a link there and it downloads on this PC, and you can follow and pause downloads.": "گوشی از راه Wi-Fi صفحه‌ای از SwiftDL را باز می‌کند: پیوند را آنجا بچسبانید تا در این رایانه دانلود شود؛ همچنین می‌توانید دانلودها را ببینید و متوقف کنید."
+  "Your phone opens a page from SwiftDL over your Wi-Fi: paste a link there and it downloads on this PC, and you can follow and pause downloads.": "گوشی از راه Wi-Fi صفحه‌ای از SwiftDL را باز می‌کند: پیوند را آنجا بچسبانید تا در این رایانه دانلود شود؛ همچنین می‌توانید دانلودها را ببینید و متوقف کنید.",
+  "Unsaved changes": "تغییرات ذخیره‌نشده"
 }

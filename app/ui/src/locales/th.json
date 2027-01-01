@@ -44,7 +44,6 @@
   "Adding {n} downloads": "กำลังเพิ่ม {n} รายการดาวน์โหลด",
   "Address": "ที่อยู่",
   "After a torrent finishes": "เมื่อทอร์เรนต์เสร็จ",
-  "AI assistants": "ผู้ช่วย AI",
   "All": "ทั้งหมด",
   "All files": "ไฟล์ทั้งหมด",
   "Allow other devices on my network": "อนุญาตอุปกรณ์อื่นในเครือข่ายของฉัน",
@@ -519,6 +518,6 @@
   "You have version {version}.": "คุณใช้เวอร์ชัน {version}",
   "You'll see the file's name and size before anything downloads.": "คุณจะเห็นชื่อและขนาดไฟล์ก่อนเริ่มดาวน์โหลด",
   "Your own folders and file types": "โฟลเดอร์และชนิดไฟล์ที่คุณกำหนดเอง",
-  "Your phone": "โทรศัพท์ของคุณ",
-  "Your phone opens a page from SwiftDL over your Wi-Fi: paste a link there and it downloads on this PC, and you can follow and pause downloads.": "โทรศัพท์จะเปิดหน้าของ SwiftDL ผ่าน Wi-Fi วางลิงก์ที่นั่นแล้วไฟล์จะดาวน์โหลดลงพีซีเครื่องนี้ ทั้งยังดูและหยุดการดาวน์โหลดชั่วคราวได้"
+  "Your phone opens a page from SwiftDL over your Wi-Fi: paste a link there and it downloads on this PC, and you can follow and pause downloads.": "โทรศัพท์จะเปิดหน้าของ SwiftDL ผ่าน Wi-Fi วางลิงก์ที่นั่นแล้วไฟล์จะดาวน์โหลดลงพีซีเครื่องนี้ ทั้งยังดูและหยุดการดาวน์โหลดชั่วคราวได้",
+  "Unsaved changes": "การเปลี่ยนแปลงที่ยังไม่ได้บันทึก"
 }
